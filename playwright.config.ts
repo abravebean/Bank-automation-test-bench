@@ -34,6 +34,8 @@ export default defineConfig({
     ['html', { open: process.env.CI ? 'never' : 'on-failure' }],
     // Audit-ready evidence: requirement -> tests -> steps -> screenshots (compliance-report/index.html)
     ['./playwright/reporters/compliance-reporter.ts', { outputDir: 'compliance-report' }],
+    // Every run saved to PostgreSQL for the dashboard (no-op without DATABASE_URL).
+    ['./playwright/reporters/db-reporter.ts'],
     ...(process.env.CI
       ? ([
           ['junit', { outputFile: 'test-results/junit.xml' }],

@@ -74,14 +74,14 @@ Priority: P0 critical · P1 high · P2 medium · P3 low. Complexity: S (< ½ day
 - **Issue:** The README presents Selenium as a supported engine, but nothing proves the Selenium tests still pass. This is "documented but not verified".
 - **Solution:** One CI step that runs the Selenium tests headless via the existing dashboard API (`run-all`) against the built-in Ledgerline, using `setup-chrome`/`browser-actions` or the runner's preinstalled Chrome + `chromedriver` package.
 
-### A-09 Run history only records dashboard clicks — **P1 · M**
+### A-09 Run history only records dashboard clicks — **P1 · M · FIXED (P1-1)**
 - **Component:** `lib/db.js`, `db/schema.sql`, CI
 - **Current:** `test_runs` is written only by `runTestStreaming` in `server.js`. The Playwright regression (≈130 tests in CI) is never stored.
 - **Issue:** Any "command center" built on this table would show a handful of manual runs, not regression health. The brief requires metrics from actual execution data, so this is the foundation for Phase 3.
 - **Solution:** A small custom Playwright reporter (same pattern as the compliance reporter) that writes each result through `lib/db.js` with `run_id`, `project`, `outcome` (passed/failed/flaky/skipped), `attempts`, `requirement tags`, `commit`. No-op without `DATABASE_URL`.
 - **Files:** `playwright/reporters/db-reporter.ts` (new), `lib/db.js`, migration (see A-10), `playwright.config.ts`
 
-### A-10 No migrations — **P1 · S**
+### A-10 No migrations — **P1 · S · FIXED (P1-1)**
 - **Component:** `db/schema.sql` applied with `CREATE TABLE IF NOT EXISTS` at every start
 - **Issue:** Adding a column (A-09) would silently do nothing on an existing database.
 - **Solution:** `db/migrations/NNN_name.sql` + a `schema_migrations` table, applied in order inside a transaction by `db.init()`. ~40 lines, no new dependency. `001` = current schema, so existing databases upgrade cleanly.
@@ -133,3 +133,9 @@ Priority: P0 critical · P1 high · P2 medium · P3 low. Complexity: S (< ½ day
 
 ### A-22 Dashboard test timeout may leak browsers — **P2 · S (unverified)**
 - `withTimeout` in `server.js` rejects after 45 s but cannot stop the test's driver, so a hung Selenium test may leave a browser running. Verify by running a deliberately hanging test; fix by passing an `AbortSignal` the tests use to quit their driver.
+
+### A-23 PostgreSQL pool has no `error` listener — **P1 · S · FIXED (P1-1)**
+- **Component:** `lib/db.js` `init()`
+- **Issue:** Found while building P1-1. node-postgres re-throws an idle connection's error (database restart, network drop, admin termination) as an uncaught exception when the pool has no `error` listener, which exits the server. Reproduced in the migration tests: `DROP DATABASE … WITH (FORCE)` produced `terminating connection due to administrator command` as an uncaught error (2 failures in 30 runs before the fix, 0 in 100 after).
+- **Solution:** Log and continue; run history already degrades gracefully.
+- **Files:** `lib/db.js`

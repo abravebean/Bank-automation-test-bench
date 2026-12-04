@@ -1,5 +1,5 @@
--- Run history for the test bench.
--- Applied automatically at server startup (idempotent), and by docker-compose on first boot.
+-- 001: run history for dashboard-triggered test runs.
+-- IF NOT EXISTS so databases created before migrations existed adopt this version without changes.
 
 CREATE TABLE IF NOT EXISTS test_runs (
   id           SERIAL PRIMARY KEY,

@@ -9,7 +9,8 @@ Resume here. Plan: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) · Fin
 | Phase 1 audit | Done (2026-12-03) |
 | Phase 2 roadmap | Done (2026-12-03) |
 | P0-1 Ledgerline hardening (A-01..A-04) | Done (2026-12-03) |
-| **P1-1 Migrations + regression results in PostgreSQL** | **Next** |
+| P1-1 Migrations + regression results in PostgreSQL (A-09, A-10, A-23) | Done (2026-12-03) |
+| **P1-2 Dashboard run safety and headers** | **Next** |
 | Everything else | Not started |
 
 ## P0-1 Ledgerline hardening
@@ -27,8 +28,31 @@ Resume here. Plan: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) · Fin
 
 **Not executed in this session:** PostgreSQL run-history tests (no database), `chromium/firefox/webkit` specs, Selenium tests, CDK tests, Docker job. CI on push will cover all but Selenium (see A-08).
 
+## P1-1 Migrations + regression results in PostgreSQL
+
+**Changed files**
+- `db/schema.sql` → `db/migrations/001_initial.sql` (same SQL, `IF NOT EXISTS`, so existing databases adopt it unchanged)
+- `db/migrations/002_suite_runs.sql` (new): `suite_runs` (CHECK `total = passed + failed + flaky + skipped`), `test_results` (`first_attempt_status`, unique per run + test key)
+- `lib/db.js`: migration runner (`schema_migrations`, one transaction per migration, advisory lock), `recordSuiteRun` (one transaction, counts derived from rows, batched INSERT), `listSuiteRuns`, `getSuiteRun`, pool `error` listener (A-23)
+- `playwright/reporters/db-reporter.ts` (new), registered in `playwright.config.ts`
+- `server.js`: `GET /api/suite-runs`, `GET /api/suite-runs/:id`
+- `docker-compose.yml`: no longer mounts the schema; the app migrates
+- Tests: `playwright/api/suite-runs.spec.ts` (11), `playwright/unit/db-reporter.spec.ts` (6), schemas in `playwright/api/schemas.ts`
+- `compliance/requirements.json`, `TEST_PLAN.md`: R25 (run results stored, first attempt kept), R26 (versioned migrations)
+- `README.md`: Run History section and project tree
+
+**Tests executed** (local PostgreSQL 16, Chrome via `PLAYWRIGHT_CHROMIUM_PATH`, video off, retries 0)
+- `npm run typecheck`: pass
+- Projects `unit, api, a11y, dashboard, bdd-recorder, bank, bdd-bank` with `DATABASE_URL`: **160 passed, 0 skipped, 0 failed**
+- Reporter end to end: that run produced 1 `suite_runs` row (160/160) and 160 `test_results` rows; per-project counts match the run (unit 66, api 33, bank 36, bdd-bank 8, dashboard 8, bdd-recorder 6, a11y 3)
+- Migration tests under load: `--repeat-each=50 --workers=4` → 100/100 (was 28/30 before the A-23 fix)
+- Database unreachable: run still passes, reporter logs one line. No `DATABASE_URL`: reporter does nothing.
+
+**Note for local runs:** passing `--reporter=…` on the command line replaces the configured reporters, so nothing is saved. Run without it, or add `--reporter=line,./playwright/reporters/db-reporter.ts`.
+
 ## Known limitations
+- CI: only the `api` job has PostgreSQL, so only its run is stored. The `e2e` job (cross-browser) is not stored until it gets a database or results are merged (P3).
 - API contract change: `POST /bank/api/transfers` with a non-string `memo` now returns 400 (was accepted and stored as `[object Object]`). `POST /bank/api/test/customers` rejects non-integer balances with 400.
 
 ## Continuation point
-Start P1-1: create `db/migrations/001_initial.sql` from the current `db/schema.sql`, add the migration runner to `lib/db.js init()`, then `002_test_results.sql` and `playwright/reporters/db-reporter.ts`. Run `npm run db:up` and the `api` project with `DATABASE_URL` set to exercise the 10 skipped tests.
+Start P1-2 (A-05, A-06, A-07): a single-active-run guard for `POST /api/tests/:name/run` and `run-all` in `server.js` (409 while busy, same pattern as the Recorder), a small security-headers middleware plus `app.disable('x-powered-by')`, and a `COOKIE_SECURE` / `trust proxy` option for the Ledgerline cookie. Add API tests in `dashboard-api.spec.ts` and `bank-api.spec.ts`.

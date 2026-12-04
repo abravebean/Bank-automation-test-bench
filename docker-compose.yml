@@ -1,4 +1,5 @@
 # Full stack: dashboard + PostgreSQL run history.
+# The schema is created by the app's migrations (db/migrations) on startup, not by this file.
 #   docker compose up --build      -> http://localhost:3000
 #   docker compose up -d db        -> just the database, for running tests locally
 services:
@@ -12,7 +13,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U testbench"]
       interval: 5s
