@@ -190,3 +190,87 @@ test.describe('Idempotency', { tag: '@R22' }, () => {
     expect(() => bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '41' }, 'key-12345678')).toThrow(/already used/);
   });
 });
+
+test.describe('Opening balances are whole cents (ledger integrity)', { tag: '@R21' }, () => {
+  // Before this check, "999" (a string) made totalHoldingsCents() concatenate instead of add.
+  const bad: [string, unknown][] = [
+    ['fractional cents', 10.5],
+    ['negative', -500],
+    ['numeric string', '999'],
+    ['NaN', Number.NaN],
+    ['over the maximum', RULES.maxAmountCents + 1],
+  ];
+  for (const [why, value] of bad) {
+    test(`rejects ${why} (${String(value)}) and creates nothing`, () => {
+      const bank = new Bank();
+      const before = { customers: bank.customers.size, total: bank.totalHoldingsCents() };
+      expect(() => bank.createCustomer({ username: 'bad', password: 'pw', name: 'Bad', checkingCents: value })).toThrow(/whole number of cents/);
+      expect(bank.customers.size).toBe(before.customers);
+      expect(bank.totalHoldingsCents()).toBe(before.total);
+      expect(bank.ledgerMismatches()).toEqual([]);
+    });
+  }
+
+  test('accepts the boundaries 0 and the maximum', () => {
+    const bank = new Bank();
+    const { checking, savings } = customerWith(bank, 0, RULES.maxAmountCents);
+    expect([checking.balanceCents, savings.balanceCents]).toEqual([0, RULES.maxAmountCents]);
+    expect(bank.ledgerMismatches()).toEqual([]);
+  });
+});
+
+test.describe('Session expiry', { tag: '@R23' }, () => {
+  function signedIn() {
+    const c = clock();
+    const bank = new Bank({ now: c.now });
+    const { token } = bank.login('demo_user', 'demo_pass');
+    return { bank, c, token };
+  }
+
+  test('a session ends after the idle limit with no requests', () => {
+    const { bank, c, token } = signedIn();
+    c.advanceMinutes(RULES.sessionIdleMinutes - 1);
+    expect(bank.customerForSession(token)).not.toBeNull(); // one minute before the boundary
+    c.advanceMinutes(RULES.sessionIdleMinutes);
+    expect(bank.customerForSession(token)).toBeNull(); // idle for exactly the limit
+    expect(bank.sessions.has(token)).toBe(false); // and it is removed, not just refused
+  });
+
+  test('each request refreshes the idle timer', () => {
+    const { bank, c, token } = signedIn();
+    for (let i = 0; i < 4; i++) {
+      c.advanceMinutes(RULES.sessionIdleMinutes - 1);
+      expect(bank.customerForSession(token)?.username).toBe('demo_user');
+    }
+  });
+
+  test('an active session still ends at the absolute limit', () => {
+    const { bank, c, token } = signedIn();
+    const steps = (RULES.sessionMaxHours * 60) / 10;
+    for (let i = 1; i < steps; i++) {
+      c.advanceMinutes(10);
+      expect(bank.customerForSession(token), `minute ${i * 10}`).not.toBeNull();
+    }
+    c.advanceMinutes(10); // exactly sessionMaxHours after sign-in
+    expect(bank.customerForSession(token)).toBeNull();
+  });
+});
+
+test.describe('Memo validation', { tag: '@R17' }, () => {
+  test('a non-text memo is a 400 and moves no money', () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank);
+    for (const memo of [{ evil: 1 }, ['a'], 42, true]) {
+      expect(() => bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo })).toThrow(/Memo must be text/);
+    }
+    expect(checking.balanceCents).toBe(100_000);
+    expect(bank.transfers.size).toBe(0);
+  });
+
+  test(`a text memo is kept up to ${RULES.maxMemoLength} characters`, () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank);
+    const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo: 'x'.repeat(200) });
+    expect(transfer.memo).toHaveLength(RULES.maxMemoLength);
+  });
+});

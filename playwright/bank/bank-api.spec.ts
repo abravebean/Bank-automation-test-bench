@@ -228,3 +228,15 @@ test.describe('Double submits and race conditions', { tag: '@R22' }, () => {
     expect((await integrity(request)).ledgerMismatches).toEqual([]);
   });
 });
+
+test.describe('Test hook input validation', { tag: '@R21' }, () => {
+  test('the customer test hook rejects opening balances that are not whole cents', async ({ request }) => {
+    for (const checkingCents of [10.5, -1, '999']) {
+      const res = await request.post('/bank/api/test/customers', { data: { checkingCents } });
+      expect(res.status(), `checkingCents=${JSON.stringify(checkingCents)}`).toBe(400);
+      expect((await res.json()).field).toBe('checkingCents');
+    }
+    const body = await integrity(request);
+    expect(body.ledgerMismatches).toEqual([]);
+  });
+});
