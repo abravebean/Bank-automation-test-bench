@@ -10,7 +10,8 @@ Resume here. Plan: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) · Fin
 | Phase 2 roadmap | Done (2026-12-03) |
 | P0-1 Ledgerline hardening (A-01..A-04) | Done (2026-12-03) |
 | P1-1 Migrations + regression results in PostgreSQL (A-09, A-10, A-23) | Done (2026-12-03) |
-| **P1-2 Dashboard run safety and headers** | **Next** |
+| P1-2 Dashboard run safety and headers (A-05, A-06, A-07) | Done (2026-12-03) |
+| **P1-3 Honest quality gate (flaky = fail for financial tests; Selenium in CI)** | **Next** |
 | Everything else | Not started |
 
 ## P0-1 Ledgerline hardening
@@ -50,9 +51,26 @@ Resume here. Plan: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) · Fin
 
 **Note for local runs:** passing `--reporter=…` on the command line replaces the configured reporters, so nothing is saved. Run without it, or add `--reporter=line,./playwright/reporters/db-reporter.ts`.
 
+## P1-2 Dashboard run safety and headers
+
+**Changed files**
+- `lib/run-queue.js` (new): `RunQueue` (max concurrent, bounded FIFO queue, abort while waiting) and `withRunSlot` (429 + `Retry-After` before streaming; "Queued" log line while waiting)
+- `server.js`: queue around `POST /api/tests/:name/run`, `run-all` (one slot) and `POST /api/recordings/:name/run`; `runs` in `/api/health`; `x-powered-by` off; baseline security headers; `TRUST_PROXY`
+- `lib/demo-bank/router.js`: strict CSP on `/bank`, `Cache-Control: no-store` on `/bank/api`, `cookieSecure` option (`COOKIE_SECURE=true`)
+- `playwright.config.ts`: test server queues up to 20 (several files request runs at once)
+- Tests: `unit/run-queue.spec.ts` (7), `unit/bank-cookie.spec.ts` (4), `api/security-headers.spec.ts` (7), `api/dashboard-api.spec.ts` (+1); health schema
+- `compliance/requirements.json`, `TEST_PLAN.md`: R27 (run queue), R28 (headers); R23 now covers the Secure flag
+
+**Tests executed** (local PostgreSQL 16, Chrome, video off, retries 0)
+- `npm run typecheck`: pass
+- All 7 CI projects with `DATABASE_URL`: **179 passed, 0 failed, 0 skipped**
+- New tests that share server state, `--repeat-each=5`: 105/105
+
+**New environment variables:** `MAX_CONCURRENT_RUNS`, `MAX_QUEUED_RUNS`, `TRUST_PROXY`, `COOKIE_SECURE` (all optional; defaults keep today's behaviour apart from the queue).
+
 ## Known limitations
 - CI: only the `api` job has PostgreSQL, so only its run is stored. The `e2e` job (cross-browser) is not stored until it gets a database or results are merged (P3).
 - API contract change: `POST /bank/api/transfers` with a non-string `memo` now returns 400 (was accepted and stored as `[object Object]`). `POST /bank/api/test/customers` rejects non-integer balances with 400.
 
 ## Continuation point
-Start P1-2 (A-05, A-06, A-07): a single-active-run guard for `POST /api/tests/:name/run` and `run-all` in `server.js` (409 while busy, same pattern as the Recorder), a small security-headers middleware plus `app.disable('x-powered-by')`, and a `COOKIE_SECURE` / `trust proxy` option for the Ledgerline cookie. Add API tests in `dashboard-api.spec.ts` and `bank-api.spec.ts`.
+Start P1-3 (A-12, A-08): in `.github/workflows/playwright.yml`, fail the build when a test in `unit`, `bank` or `bdd-bank` only passed on retry (Playwright `failOnFlakyTests` for those projects, or a step that reads the compliance summary), write the flaky count to `$GITHUB_STEP_SUMMARY`, and add a step that runs the Selenium tests in `tests/` headless against the built-in Ledgerline.

@@ -183,6 +183,20 @@
       "category": "Data integrity",
       "control": "Change management for the system of record",
       "risk": "P2"
+    },
+    {
+      "id": "R27",
+      "title": "The dashboard runs one browser test at a time; extra requests wait in a short queue, and a full queue answers 429 with Retry-After",
+      "category": "Availability",
+      "control": "OWASP API Security API4: Unrestricted Resource Consumption",
+      "risk": "P2"
+    },
+    {
+      "id": "R28",
+      "title": "Every response sends security headers; bank pages have a strict Content-Security-Policy and bank API responses are never cached",
+      "category": "Security configuration",
+      "control": "OWASP Top 10 A05: Security Misconfiguration",
+      "risk": "P2"
     }
   ]
 }

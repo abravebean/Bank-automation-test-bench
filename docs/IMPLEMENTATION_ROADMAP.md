@@ -21,8 +21,8 @@ Principles: reuse `Bank` (domain) / `router.js` (HTTP) / `playwright/support/ban
 - **Files:** `db/migrations/*`, `lib/db.js`, `playwright/reporters/db-reporter.ts`, `playwright.config.ts`, `playwright/api/run-history.spec.ts`
 - **Dependencies:** none. **Risks:** two writers to one table; keep dashboard runs and reporter runs distinguishable by `source`.
 
-### P1-2 Dashboard run safety and headers (A-05, A-06, A-07)
-- **Acceptance:** second concurrent run → 409; security headers present on `/` and `/bank`; no `X-Powered-By`; cookie `Secure` when `COOKIE_SECURE=true` or trusted proxy says HTTPS.
+### P1-2 Dashboard run safety and headers (A-05, A-06, A-07) — **DONE**
+- **Acceptance:** one run at a time, others queue, full queue → 429 + Retry-After; security headers present on `/` and `/bank`; no `X-Powered-By`; cookie `Secure` when `COOKIE_SECURE=true` or trusted proxy says HTTPS.
 - **Files:** `server.js`, `lib/demo-bank/router.js`, `playwright/api/dashboard-api.spec.ts`, `playwright/bank/bank-api.spec.ts`
 
 ### P1-3 Honest quality gate (A-12, A-08)
