@@ -106,6 +106,32 @@ app.get('/api/stats', requireDb, async (req, res) => {
   }
 });
 
+// Playwright Test runs (local and CI), saved by playwright/reporters/db-reporter.ts.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+app.get('/api/suite-runs', requireDb, async (req, res) => {
+  const limit = req.query.limit === undefined ? 20 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    return res.status(400).json({ error: 'limit must be an integer from 1 to 100' });
+  }
+  try {
+    res.json(await db.listSuiteRuns({ limit }));
+  } catch (err) {
+    res.status(500).json({ error: 'Could not read suite runs' });
+  }
+});
+
+app.get('/api/suite-runs/:id', requireDb, async (req, res) => {
+  if (!UUID.test(req.params.id)) return res.status(400).json({ error: 'id must be a UUID' });
+  try {
+    const run = await db.getSuiteRun(req.params.id);
+    if (!run) return res.status(404).json({ error: 'Suite run not found' });
+    res.json(run);
+  } catch (err) {
+    res.status(500).json({ error: 'Could not read suite run' });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Recorder: Playwright Codegen driven from the dashboard.
 // These routes start processes and write files, so they only answer requests

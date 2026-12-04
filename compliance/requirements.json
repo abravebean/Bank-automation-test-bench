@@ -169,6 +169,20 @@
       "category": "Accessibility",
       "control": "WCAG 2.1 Level AA",
       "risk": "P2"
+    },
+    {
+      "id": "R25",
+      "title": "Every automated test run is stored with each test's final outcome, and a test that passed only on retry keeps its first failed attempt",
+      "category": "Audit trail",
+      "control": "Execution records retained in the system of record",
+      "risk": "P1"
+    },
+    {
+      "id": "R26",
+      "title": "Database schema changes are applied by versioned migrations, once, without losing existing data",
+      "category": "Data integrity",
+      "control": "Change management for the system of record",
+      "risk": "P2"
     }
   ]
 }

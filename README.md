@@ -297,12 +297,21 @@ These tests need no bank credentials, so they pass on every build, including for
 
 ## Run History (PostgreSQL)
 
-Set `DATABASE_URL` and every test run is saved to the `test_runs` table (`db/schema.sql`). The dashboard shows the last 10 runs, and two endpoints expose the data:
+Set `DATABASE_URL` and results are saved in two places:
+
+- **Dashboard runs** (clicking Run) go to the `test_runs` table. The dashboard shows the last 10.
+- **Playwright Test runs** (`npx playwright test`, locally or in CI) go to `suite_runs` (one row per run) and `test_results` (one row per test) through `playwright/reporters/db-reporter.ts`. Each result keeps its final outcome (`passed`, `failed`, `flaky`, `skipped`), the number of attempts and **the status of the first attempt**, so a test that only passed on retry is never counted as a plain pass. Error text is redacted the same way as the compliance report. The reporter writes the whole run in one transaction and never fails or slows a test run; set `RESULTS_DB=off` to turn it off.
+
+The schema lives in `db/migrations/` (`001_initial.sql`, `002_suite_runs.sql`, …). The server and the reporter apply any missing migration on start, each in its own transaction, recorded in `schema_migrations`. A PostgreSQL advisory lock stops two processes from applying the same migration twice. To change the schema, add the next numbered file; never edit one that has shipped.
+
+These endpoints expose the data:
 
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/runs?limit=20&test=<name>` | Recent runs, newest first. `limit` must be 1–100, otherwise 400. |
 | `GET /api/stats` | Per test: total runs, passed runs, pass rate, average duration, last run, and a `flaky` flag (has both passed and failed). |
+| `GET /api/suite-runs?limit=20` | Playwright Test runs, newest first, with pass/fail/flaky/skipped counts, commit, branch and CI job. |
+| `GET /api/suite-runs/:id` | One run with every test result. `id` must be a UUID (400), unknown id is 404. |
 | `GET /api/health` | `{ status, database: "up" \| "down" \| "disabled" }` |
 
 Without `DATABASE_URL` the dashboard works exactly as before and these endpoints return 503.
@@ -318,6 +327,8 @@ DATABASE_URL=postgres://testbench:testbench@localhost:5432/testbench npm start
 - Seed known rows with SQL, then check `/api/runs` returns the same ids in the same order and `/api/stats` matches a `COUNT(*)` / `AVG()` query, including the flaky flag.
 - Reject bad `limit` values with 400 and prove a SQL-injection payload is treated as plain text (all queries are parameterized).
 - Each run seeds its own uniquely named rows and deletes them afterwards, so tests are independent and safe to run in parallel.
+
+`playwright/api/suite-runs.spec.ts` does the same for suite runs (counts vs. `GROUP BY`, a retried pass keeps its first failure, a run with a bad row is rolled back completely) and tests the migrations on throwaway databases: two processes migrating at once apply each migration exactly once, and a database created before migrations keeps its existing run history.
 
 ## Performance Tests
 
@@ -638,7 +649,8 @@ bank-login-automation/
 │   │   ├── LoginPage.ts   # Typed Page Object for the login page
 │   │   └── RecorderPage.ts # Page Object for the Recorder
 │   ├── reporters/
-│   │   └── compliance-reporter.ts # Builds the compliance evidence report
+│   │   ├── compliance-reporter.ts # Builds the compliance evidence report
+│   │   └── db-reporter.ts # Saves every run to PostgreSQL (suite_runs, test_results)
 │   ├── support/
 │   │   ├── api-types.ts   # Types for API responses
 │   │   ├── evidence.ts    # Screenshot evidence + env helpers
@@ -662,7 +674,7 @@ bank-login-automation/
 │       ├── recording.spec.ts      # Unit tests for the Codegen clean-up
 │       └── steps.spec.ts          # Unit tests for code -> plain-English steps
 ├── db/
-│   └── schema.sql         # test_runs table
+│   └── migrations/        # 001_initial (test_runs), 002_suite_runs (suite_runs, test_results)
 ├── scripts/
 │   ├── record.js          # npm run record: Codegen + clean-up
 │   └── run-postman.js     # npm run test:postman: Newman runner

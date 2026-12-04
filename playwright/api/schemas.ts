@@ -97,7 +97,63 @@ const notFoundSchema = {
   },
 };
 
+const OUTCOME = { enum: ['passed', 'failed', 'flaky', 'skipped'] };
+const COUNT = { type: 'integer', minimum: 0 };
+
+const suiteRunSchema = {
+  type: 'object',
+  required: ['id', 'source', 'status', 'startedAt', 'durationMs', 'commitSha', 'branch', 'ciJob', 'total', 'passed', 'failed', 'flaky', 'skipped'],
+  additionalProperties: false,
+  properties: {
+    id: { type: 'string', pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+    source: { enum: ['local', 'ci'] },
+    status: { enum: ['passed', 'failed', 'timedout', 'interrupted'] },
+    startedAt: { type: 'string', pattern: ISO_DATE },
+    durationMs: COUNT,
+    commitSha: { type: ['string', 'null'] },
+    branch: { type: ['string', 'null'] },
+    ciJob: { type: ['string', 'null'] },
+    total: COUNT,
+    passed: COUNT,
+    failed: COUNT,
+    flaky: COUNT,
+    skipped: COUNT,
+  },
+};
+
+const suiteRunListSchema = { type: 'array', items: suiteRunSchema };
+
+const suiteRunDetailSchema = {
+  ...suiteRunSchema,
+  required: [...suiteRunSchema.required, 'results'],
+  properties: {
+    ...suiteRunSchema.properties,
+    results: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['testKey', 'title', 'file', 'project', 'tags', 'outcome', 'attempts', 'firstAttemptStatus', 'durationMs', 'errorMessage'],
+        additionalProperties: false,
+        properties: {
+          testKey: { type: 'string', minLength: 1 },
+          title: { type: 'string' },
+          file: { type: 'string' },
+          project: { type: 'string' },
+          tags: { type: 'array', items: { type: 'string' } },
+          outcome: OUTCOME,
+          attempts: COUNT,
+          firstAttemptStatus: { type: ['string', 'null'] },
+          durationMs: COUNT,
+          errorMessage: { type: ['string', 'null'] },
+        },
+      },
+    },
+  },
+};
+
 export {
+  suiteRunListSchema,
+  suiteRunDetailSchema,
   testListSchema,
   logEventSchema,
   resultEventSchema,

@@ -15,7 +15,7 @@ Principles: reuse `Bank` (domain) / `router.js` (HTTP) / `playwright/support/ban
 
 ## P1 — High-value platform improvements (recommended order)
 
-### P1-1 Migrations + regression results in PostgreSQL (A-10, A-09)
+### P1-1 Migrations + regression results in PostgreSQL (A-10, A-09) — **DONE**
 - **Objective:** Every CI/local Playwright run is stored per test, so dashboards use real regression data.
 - **Acceptance:** `schema_migrations` table; `001_initial.sql` equals today's schema (existing DBs upgrade without loss); `002_test_results.sql` adds `run_id`, `project`, `outcome`, `attempts`, `tags`, `commit_sha`; `db-reporter.ts` writes results only when `DATABASE_URL` is set and never fails a run; R7/R8 extended to cover reporter rows.
 - **Files:** `db/migrations/*`, `lib/db.js`, `playwright/reporters/db-reporter.ts`, `playwright.config.ts`, `playwright/api/run-history.spec.ts`
