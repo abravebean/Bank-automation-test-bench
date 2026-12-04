@@ -17,7 +17,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 **[▶ Live test results](https://abravebean.github.io/Bank-automation-test-bench/)**: rebuilt by CI on every push to `main`.
 
-![Dashboard running a test, then the Recorder turning clicks into code and moving secrets to .env](docs/demo.gif)
+![A 30-second walkthrough: the Test Bench dashboard runs a transfer test live and saves the result, then the Ledgerline bank signs in, rejects a transfer for insufficient funds, completes a valid transfer with a receipt and shows the transaction history, then the compliance report traces 28 requirements to tests with one gap flagged.](docs/demo.gif)
 
 ## At a glance
 
