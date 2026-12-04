@@ -84,6 +84,17 @@ const healthSchema = {
   properties: {
     status: { const: 'ok' },
     database: { enum: ['up', 'down', 'disabled'] },
+    runs: {
+      type: 'object',
+      required: ['active', 'queued', 'maxConcurrent', 'maxQueued'],
+      additionalProperties: false,
+      properties: {
+        active: { type: 'integer', minimum: 0 },
+        queued: { type: 'integer', minimum: 0 },
+        maxConcurrent: { type: 'integer', minimum: 1 },
+        maxQueued: { type: 'integer', minimum: 0 },
+      },
+    },
   },
 };
 

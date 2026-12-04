@@ -50,20 +50,20 @@ Priority: P0 critical · P1 high · P2 medium · P3 low. Complexity: S (< ½ day
 - **Solution:** 400 `Memo must be text` before any money moves; length limit moved to `RULES.maxMemoLength`.
 - **Files:** `lib/demo-bank/bank.js`, `playwright/unit/demo-bank.spec.ts`
 
-### A-05 Dashboard run endpoints are open and unthrottled — **P1 · S**
+### A-05 Dashboard run endpoints are open and unthrottled — **P1 · S · FIXED (P1-2)**
 - **Component:** `server.js` `POST /api/tests/:name/run`, `POST /api/tests/run-all`
 - **Current:** Recorder routes are `localOnly`; run routes are not. Nothing stops two `run-all` requests at once.
 - **Issue:** Each run launches a real browser. Concurrent `run-all` calls start unbounded browsers (resource exhaustion). On AWS the CDK CIDR allowlist mitigates outside access, but the process itself has no guard.
-- **Solution:** One active run at a time (409 `A run is already in progress`), reusing the same pattern the Recorder already uses. No new dependency.
+- **Solution (as built):** one run at a time with a short FIFO queue (`lib/run-queue.js`); a full queue answers 429 with `Retry-After`. A plain 409 was rejected during implementation: two people (or two test files) clicking Run at the same moment would get an error instead of a result. Covers single runs, Run all (one slot for the whole suite) and saved recordings. Limits: `MAX_CONCURRENT_RUNS` (default 1), `MAX_QUEUED_RUNS` (default 3). Queue state is in `/api/health`.
 - **Files:** `server.js`, `playwright/api/dashboard-api.spec.ts`
 - **Benefit:** Predictable resource use; also a prerequisite for a reliable "active runs" metric.
 
-### A-06 No security headers; `X-Powered-By` exposed — **P1 · S**
+### A-06 No security headers; `X-Powered-By` exposed — **P1 · S · FIXED (P1-2)**
 - **Component:** `server.js`
 - **Solution:** `app.disable('x-powered-by')` plus a ~10-line middleware for `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`, and a CSP for `/bank`. Avoid adding `helmet` for five headers.
 - **Files:** `server.js`, new API test asserting headers
 
-### A-07 Session cookie `Secure` flag depends on `req.secure` without `trust proxy` — **P1 · S**
+### A-07 Session cookie `Secure` flag depends on `req.secure` without `trust proxy` — **P1 · S · FIXED (P1-2)**
 - **Component:** `lib/demo-bank/router.js` login
 - **Issue:** Behind a TLS-terminating proxy, `req.secure` is false, so the cookie is never `Secure`. Only matters if deployed with HTTPS.
 - **Solution:** `app.set('trust proxy', …)` from an env var (default off), or `COOKIE_SECURE=true` override.

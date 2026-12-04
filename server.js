@@ -7,9 +7,16 @@ const path = require('path');
 const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
+const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
 const { Recorder, listRecordings, readRecording, deleteRecording, existingFileFor, recordingsDir, BROWSERS, DEVICES } = require('./lib/recorder');
 
 const PORT = process.env.PORT || 3000;
+
+// Dashboard test runs: each one opens a browser, so they run one at a time with a short queue.
+const runQueue = new RunQueue({
+  maxConcurrent: Number(process.env.MAX_CONCURRENT_RUNS) || 1,
+  maxQueued: process.env.MAX_QUEUED_RUNS === undefined ? 3 : Number(process.env.MAX_QUEUED_RUNS),
+});
 
 // The built-in Ledgerline demo bank, always on this server (used by the Banking dashboard tests).
 process.env.LEDGERLINE_URL = `http://localhost:${PORT}/bank/`;
@@ -25,6 +32,26 @@ const TESTS_DIR = path.join(__dirname, 'tests');
 const TEST_TIMEOUT_MS = 45000;
 
 const app = express();
+app.disable('x-powered-by');
+
+// Behind a reverse proxy or load balancer that terminates HTTPS, set TRUST_PROXY (e.g. "1"
+// for one proxy hop) so req.secure and req.ip come from X-Forwarded-*. Off by default:
+// without a proxy those headers could be forged by any client.
+if (process.env.TRUST_PROXY) {
+  const v = process.env.TRUST_PROXY;
+  app.set('trust proxy', /^\d+$/.test(v) ? Number(v) : v === 'true' ? true : v);
+}
+
+// Baseline security headers on every response (no extra dependency needed for these).
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  });
+  next();
+});
 
 // Ledgerline: the fictional demo bank used as the system under test (http://localhost:3000/bank/).
 app.use('/bank', createBankRouter());
@@ -64,7 +91,7 @@ function withTimeout(promise, ms) {
 }
 
 app.get('/api/health', async (req, res) => {
-  res.json({ status: 'ok', database: await db.ping() });
+  res.json({ status: 'ok', database: await db.ping(), runs: runQueue.snapshot() });
 });
 
 app.get('/api/tests', (req, res) => {
@@ -235,37 +262,51 @@ app.post('/api/recordings/:name/run', localOnly, (req, res) => {
     return sendError(res, err);
   }
   const name = req.params.name;
-  startStream(res);
-  const start = Date.now();
-  const child = spawn(
-    'npx',
-    ['playwright', 'test', '-c', path.join(__dirname, 'playwright', 'recorded.config.ts'), path.basename(file), '--reporter=list'],
-    { env: { ...process.env, RECORDINGS_DIR: recordingsDir(), FORCE_COLOR: '0' }, shell: process.platform === 'win32' }
-  );
-  let output = '';
-  const onData = (chunk) => {
-    output += chunk;
-    chunk
-      .toString()
-      .split('\n')
-      .map((l) => l.trimEnd())
-      .filter((l) => l.trim())
-      .forEach((message) => writeEvent(res, { type: 'log', test: name, message }));
-  };
-  child.stdout.on('data', onData);
-  child.stderr.on('data', onData);
-  child.on('close', (code) => {
-    const skipped = /\d+ skipped/.test(output) && !/\d+ passed/.test(output);
-    writeEvent(res, {
-      type: 'result',
-      name,
-      passed: code === 0 && !skipped,
-      message: code !== 0 ? 'Failed: see the log above' : skipped ? 'Skipped: BANK_URL is not set' : 'Passed',
-      durationMs: Date.now() - start,
-    });
-    res.end();
-  });
+  withRunSlot(req, res, name, () => runRecording(name, file, res)).then(() => res.end());
 });
+
+function runRecording(name, file, res) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const child = spawn(
+      'npx',
+      ['playwright', 'test', '-c', path.join(__dirname, 'playwright', 'recorded.config.ts'), path.basename(file), '--reporter=list'],
+      { env: { ...process.env, RECORDINGS_DIR: recordingsDir(), FORCE_COLOR: '0' }, shell: process.platform === 'win32' }
+    );
+    let output = '';
+    const onData = (chunk) => {
+      output += chunk;
+      chunk
+        .toString()
+        .split('\n')
+        .map((l) => l.trimEnd())
+        .filter((l) => l.trim())
+        .forEach((message) => writeEvent(res, { type: 'log', test: name, message }));
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', onData);
+    child.on('close', (code) => {
+      const skipped = /\d+ skipped/.test(output) && !/\d+ passed/.test(output);
+      writeEvent(res, {
+        type: 'result',
+        name,
+        passed: code === 0 && !skipped,
+        message: code !== 0 ? 'Failed: see the log above' : skipped ? 'Skipped: BANK_URL is not set' : 'Passed',
+        durationMs: Date.now() - start,
+      });
+      resolve();
+    });
+  });
+}
+
+
+/** Runs fn() in a run slot, streaming NDJSON (429 before streaming when the queue is full). */
+function withRunSlot(req, res, label, fn) {
+  return withSlot(runQueue, res, {
+    start: () => startStream(res),
+    queued: () => writeEvent(res, { type: 'log', test: label, message: 'Queued: waiting for another run to finish' }),
+  }, fn);
+}
 
 function startStream(res) {
   res.writeHead(200, {
@@ -310,19 +351,18 @@ app.post('/api/tests/:name/run', async (req, res) => {
     return res.status(404).json({ name: req.params.name, passed: false, message: 'Test not found' });
   }
 
-  startStream(res);
-  await runTestStreaming(test, res);
+  await withRunSlot(req, res, test.name, () => runTestStreaming(test, res));
   res.end();
 });
 
 app.post('/api/tests/run-all', async (req, res) => {
   const tests = loadTests();
-  startStream(res);
-
-  for (const test of tests) {
-    await runTestStreaming(test, res);
-  }
-
+  // One slot for the whole suite: "Run all" is already sequential.
+  await withRunSlot(req, res, 'run-all', async () => {
+    for (const test of tests) {
+      await runTestStreaming(test, res);
+    }
+  });
   res.end();
 });
 

@@ -62,6 +62,9 @@ export default defineConfig({
       FAKE_CODEGEN_STEP_MS: '400',
       // Lets bank tests create their own isolated customers (never enabled outside tests).
       DEMO_BANK_TEST_HOOKS: 'true',
+      // Several test files request dashboard runs at the same time; let them all queue
+      // (still one browser at a time). The default limits are covered by unit/run-queue.spec.ts.
+      MAX_QUEUED_RUNS: '20',
       RECORDINGS_DIR: path.join(os.tmpdir(), `testbench-recordings-${API_PORT}`),
     },
     reuseExistingServer: !process.env.CI,
