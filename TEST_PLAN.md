@@ -97,7 +97,7 @@ The requirement catalog lives in [`compliance/requirements.json`](compliance/req
 | R20 | Lockout after 3 failures; no username enumeration | OWASP A07 | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
 | R21 | Money never created or destroyed; ledgers reconcile | Ledger reconciliation | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts` |
 | R22 | No double spending (idempotency, concurrency) | CWE-362 | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
-| R23 | Secure session cookie; sign-out ends the session | CWE-1004, OWASP A07 | `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
+| R23 | Secure session cookie; sessions expire (15 min idle, 8 h max); sign-out ends the session | CWE-1004, CWE-613, OWASP A07 | `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts`, `unit/demo-bank.spec.ts` |
 | R24 | Bank pages meet WCAG 2.1 AA | WCAG 2.1 AA | `bank/bank-ui.spec.ts` |
 
 ## 6. Test data

@@ -158,7 +158,7 @@
     },
     {
       "id": "R23",
-      "title": "Session cookies can't be read by scripts or sent by other sites, and signing out ends the session",
+      "title": "Session cookies can't be read by scripts or sent by other sites; sessions expire after 15 minutes idle or 8 hours, and signing out ends the session",
       "category": "Session management",
       "control": "CWE-1004: Sensitive Cookie Without HttpOnly; OWASP Top 10 A07",
       "risk": "P2"
