@@ -362,6 +362,8 @@ A small fictional bank, built into the server at `http://localhost:3000/bank/`, 
 | Money is never created or destroyed | 500 seeded random transfers keep total holdings constant and every account reconciled to its ledger |
 | No double spending | Same `Idempotency-Key` moves money once; 20 simultaneous $100 transfers from $1,000 → exactly 10 succeed, balance never negative; double-clicking Transfer moves money once |
 | Session safety | Cookie is `HttpOnly` and `SameSite=Strict`, unreadable from page scripts; sign-out deletes the session on the server, so a replayed cookie gets 401 |
+| API errors are JSON, never internals | Malformed JSON, a bare string and a body over 10 kB get 400/413 as `{"error": "..."}`, with no stack trace or file path |
+| Memos are valid Unicode | Cut at 80 characters by code point, so an emoji at the limit is kept or dropped whole, never split |
 
 Money is stored as **integer cents**, never floating point, so `0.10 + 0.20` is exactly `0.30`.
 
