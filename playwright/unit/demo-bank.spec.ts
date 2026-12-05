@@ -273,4 +273,23 @@ test.describe('Memo validation', { tag: '@R17' }, () => {
     const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo: 'x'.repeat(200) });
     expect(transfer.memo).toHaveLength(RULES.maxMemoLength);
   });
+
+  // The limit counts characters (code points), not UTF-16 units: cutting by UTF-16 units can
+  // split an emoji and store half of it, a lone surrogate that is invalid Unicode.
+  const unicodeMemos: [string, string, string][] = [
+    ['an emoji straddling the limit is kept whole', 'a'.repeat(79) + '\u{1F600}', 'a'.repeat(79) + '\u{1F600}'],
+    ['an emoji just past the limit is dropped whole', 'a'.repeat(80) + '\u{1F600}', 'a'.repeat(80)],
+    ['80 emoji fit (160 UTF-16 units)', '\u{1F331}'.repeat(81), '\u{1F331}'.repeat(80)],
+    ['accents, CJK and Hebrew are untouched', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea'],
+  ];
+  for (const [name, memo, stored] of unicodeMemos) {
+    test(`memo: ${name}`, () => {
+      const bank = new Bank();
+      const { customer, checking, savings } = customerWith(bank);
+      const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo });
+      expect(transfer.memo).toBe(stored);
+      expect(transfer.memo.isWellFormed?.() ?? !/[\uD800-\uDFFF]/u.test(transfer.memo)).toBe(true);
+      expect(bank.history(customer, checking.id)[0].description).toBe(`Transfer to High-Yield Savings: ${stored}`);
+    });
+  }
 });
