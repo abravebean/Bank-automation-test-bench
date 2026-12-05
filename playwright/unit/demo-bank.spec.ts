@@ -256,6 +256,44 @@ test.describe('Session expiry', { tag: '@R23' }, () => {
   });
 });
 
+test.describe('Per-customer test clock', { tag: '@R23' }, () => {
+  test("moving one customer's clock expires only that customer's session", () => {
+    const bank = new Bank();
+    const a = customerWith(bank);
+    const b = customerWith(bank);
+    const tokenA = bank.login(a.customer.username, 'pw-123456').token;
+    const tokenB = bank.login(b.customer.username, 'pw-123456').token;
+
+    bank.advanceClock(a.customer.username, RULES.sessionIdleMinutes);
+
+    expect(bank.customerForSession(tokenA)).toBeNull();
+    expect(bank.customerForSession(tokenB)?.username).toBe(b.customer.username);
+  });
+
+  test("the daily limit resets when that customer's clock passes midnight UTC", () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank, 0, 1_000_000);
+    const transfer = (amount: string) => bank.transfer(customer, { fromAccountId: savings.id, toAccountId: checking.id, amount });
+    transfer('2500.00');
+    expect(() => transfer('0.01')).toThrow(/Daily transfer limit/);
+
+    bank.advanceClock(customer.username, 24 * 60);
+
+    expect(transfer('2500.00').transfer.amountCents).toBe(250_000);
+    // The ledger entry is dated on the customer's (moved) day.
+    expect(bank.history(customer, savings.id)[0].createdAt.slice(0, 10)).toBe(bank.nowFor(customer.username).toISOString().slice(0, 10));
+  });
+
+  test('only forward, by a sensible amount, for a customer that exists', () => {
+    const bank = new Bank();
+    const { customer } = customerWith(bank);
+    for (const minutes of [0, -1, 7 * 24 * 60 + 1, Number.NaN, '5' as unknown as number]) {
+      expect(() => bank.advanceClock(customer.username, minutes), String(minutes)).toThrow(/minutes must be/);
+    }
+    expect(() => bank.advanceClock('nobody', 5)).toThrow(/Customer not found/);
+  });
+});
+
 test.describe('Memo validation', { tag: '@R17' }, () => {
   test('a non-text memo is a 400 and moves no money', () => {
     const bank = new Bank();
@@ -273,4 +311,23 @@ test.describe('Memo validation', { tag: '@R17' }, () => {
     const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo: 'x'.repeat(200) });
     expect(transfer.memo).toHaveLength(RULES.maxMemoLength);
   });
+
+  // The limit counts characters (code points), not UTF-16 units: cutting by UTF-16 units can
+  // split an emoji and store half of it, a lone surrogate that is invalid Unicode.
+  const unicodeMemos: [string, string, string][] = [
+    ['an emoji straddling the limit is kept whole', 'a'.repeat(79) + '\u{1F600}', 'a'.repeat(79) + '\u{1F600}'],
+    ['an emoji just past the limit is dropped whole', 'a'.repeat(80) + '\u{1F600}', 'a'.repeat(80)],
+    ['80 emoji fit (160 UTF-16 units)', '\u{1F331}'.repeat(81), '\u{1F331}'.repeat(80)],
+    ['accents, CJK and Hebrew are untouched', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea'],
+  ];
+  for (const [name, memo, stored] of unicodeMemos) {
+    test(`memo: ${name}`, () => {
+      const bank = new Bank();
+      const { customer, checking, savings } = customerWith(bank);
+      const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo });
+      expect(transfer.memo).toBe(stored);
+      expect(transfer.memo.isWellFormed?.() ?? !/[\uD800-\uDFFF]/u.test(transfer.memo)).toBe(true);
+      expect(bank.history(customer, checking.id)[0].description).toBe(`Transfer to High-Yield Savings: ${stored}`);
+    });
+  }
 });

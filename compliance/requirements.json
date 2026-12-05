@@ -197,6 +197,27 @@
       "category": "Security configuration",
       "control": "OWASP Top 10 A05: Security Misconfiguration",
       "risk": "P2"
+    },
+    {
+      "id": "R29",
+      "title": "Bank API errors are always JSON with a plain message, including malformed or oversized requests, and never reveal stack traces or file paths",
+      "category": "Security configuration",
+      "control": "OWASP Top 10 A05: Security Misconfiguration; CWE-209",
+      "risk": "P2"
+    },
+    {
+      "id": "R30",
+      "title": "Sign-in failures are limited per client: after too many in a window (default 100 in 10 minutes) the client gets 429 with Retry-After, so one password can't be sprayed across many usernames",
+      "category": "Authentication",
+      "control": "OWASP API Security API4: Unrestricted Resource Consumption; OWASP Top 10 A07",
+      "risk": "P1"
+    },
+    {
+      "id": "R31",
+      "title": "The bank API is described by an OpenAPI 3.1 document that lists exactly the routes served, and real responses match its status codes and schemas",
+      "category": "API contract",
+      "control": "OWASP API Security API9: Improper Inventory Management",
+      "risk": "P2"
     }
   ]
 }

@@ -358,13 +358,16 @@ A small fictional bank, built into the server at `http://localhost:3000/bank/`, 
 | Customers only see and move their own money | IDOR tests: another customer's account returns 404 (not 403, so its existence isn't confirmed) and no money moves |
 | Lockout after 3 failed sign-ins, for 15 minutes | Lockout, refusal of the right password while locked, unlock after 15 minutes (injected clock) |
 | No username enumeration | An unknown username gets exactly the same responses as a real one |
+| Failed sign-ins limited per client (password spraying) | After 100 failures in 10 minutes from one client (IP; settable with `LOGIN_FAILURES_PER_CLIENT` / `LOGIN_FAILURE_WINDOW_MINUTES`) every sign-in gets 429 with `Retry-After`, even with the right password. Successes don't count, and one client being limited doesn't affect others |
 | Money is never created or destroyed | 500 seeded random transfers keep total holdings constant and every account reconciled to its ledger |
 | No double spending | Same `Idempotency-Key` moves money once; 20 simultaneous $100 transfers from $1,000 → exactly 10 succeed, balance never negative; double-clicking Transfer moves money once |
 | Session safety | Cookie is `HttpOnly` and `SameSite=Strict`, unreadable from page scripts; sign-out deletes the session on the server, so a replayed cookie gets 401 |
+| API errors are JSON, never internals | Malformed JSON, a bare string and a body over 10 kB get 400/413 as `{"error": "..."}`, with no stack trace or file path |
+| Memos are valid Unicode | Cut at 80 characters by code point, so an emoji at the limit is kept or dropped whole, never split |
 
 Money is stored as **integer cents**, never floating point, so `0.10 + 0.20` is exactly `0.30`.
 
-**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters.
+**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters. Time-based rules are tested without waiting: a second test-only route moves one customer's clock forward (`POST /bank/api/test/customers/:username/clock` with `{ "minutes": 15 }`), which expires that customer's lockout or session, or rolls over their daily limit, without touching anyone else's time.
 
 ```bash
 npm run test:bank     # API, UI and BDD tests for the bank
@@ -374,6 +377,7 @@ npm run test:bank     # API, UI and BDD tests for the bank
 | --- | --- |
 | `lib/demo-bank/bank.js` | Business rules, independent of HTTP (unit-tested directly) |
 | `lib/demo-bank/router.js` | REST API at `/bank/api` |
+| `lib/demo-bank/openapi.json` | The API's contract (OpenAPI 3.1), served at `GET /bank/api/openapi.json` and checked against the router and real responses in `playwright/unit/bank-openapi.spec.ts` |
 | `public/bank/` | The bank's pages |
 | `playwright/unit/demo-bank.spec.ts` | 28 unit tests on the rules |
 | `playwright/bank/bank-api.spec.ts` | 23 API tests: rules, authorization, lockout, cookies, integrity, idempotency, concurrency |
