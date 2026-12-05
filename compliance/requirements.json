@@ -197,6 +197,13 @@
       "category": "Security configuration",
       "control": "OWASP Top 10 A05: Security Misconfiguration",
       "risk": "P2"
+    },
+    {
+      "id": "R29",
+      "title": "Bank API errors are always JSON with a plain message, including malformed or oversized requests, and never reveal stack traces or file paths",
+      "category": "Security configuration",
+      "control": "OWASP Top 10 A05: Security Misconfiguration; CWE-209",
+      "risk": "P2"
     }
   ]
 }

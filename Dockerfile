@@ -18,6 +18,8 @@ RUN npm ci --omit=dev
 COPY . .
 
 ENV HEADLESS=true
+# Production mode: Express and its dependencies never put stack traces in responses.
+ENV NODE_ENV=production
 ENV CHROME_BIN=/usr/bin/chromium
 ENV PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium
 EXPOSE 3000

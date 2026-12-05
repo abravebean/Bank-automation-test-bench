@@ -103,6 +103,7 @@ The requirement catalog lives in [`compliance/requirements.json`](compliance/req
 | R26 | Schema changes via versioned migrations, applied once, no data loss | Change management | `api/suite-runs.spec.ts` |
 | R27 | One dashboard run at a time; short queue; 429 + Retry-After when full | OWASP API4 | `unit/run-queue.spec.ts`, `api/dashboard-api.spec.ts` |
 | R28 | Security headers everywhere; strict CSP on bank pages; bank API never cached | OWASP A05 | `api/security-headers.spec.ts` |
+| R29 | Bank API errors are JSON, even for malformed or oversized requests; no stack traces | OWASP A05, CWE-209 | `unit/bank-router.spec.ts` |
 
 ## 6. Test data
 
