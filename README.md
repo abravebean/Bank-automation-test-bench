@@ -358,6 +358,7 @@ A small fictional bank, built into the server at `http://localhost:3000/bank/`, 
 | Customers only see and move their own money | IDOR tests: another customer's account returns 404 (not 403, so its existence isn't confirmed) and no money moves |
 | Lockout after 3 failed sign-ins, for 15 minutes | Lockout, refusal of the right password while locked, unlock after 15 minutes (injected clock) |
 | No username enumeration | An unknown username gets exactly the same responses as a real one |
+| Failed sign-ins limited per client (password spraying) | After 100 failures in 10 minutes from one client (IP; settable with `LOGIN_FAILURES_PER_CLIENT` / `LOGIN_FAILURE_WINDOW_MINUTES`) every sign-in gets 429 with `Retry-After`, even with the right password. Successes don't count, and one client being limited doesn't affect others |
 | Money is never created or destroyed | 500 seeded random transfers keep total holdings constant and every account reconciled to its ledger |
 | No double spending | Same `Idempotency-Key` moves money once; 20 simultaneous $100 transfers from $1,000 → exactly 10 succeed, balance never negative; double-clicking Transfer moves money once |
 | Session safety | Cookie is `HttpOnly` and `SameSite=Strict`, unreadable from page scripts; sign-out deletes the session on the server, so a replayed cookie gets 401 |

@@ -204,6 +204,13 @@
       "category": "Security configuration",
       "control": "OWASP Top 10 A05: Security Misconfiguration; CWE-209",
       "risk": "P2"
+    },
+    {
+      "id": "R30",
+      "title": "Sign-in failures are limited per client: after too many in a window (default 100 in 10 minutes) the client gets 429 with Retry-After, so one password can't be sprayed across many usernames",
+      "category": "Authentication",
+      "control": "OWASP API Security API4: Unrestricted Resource Consumption; OWASP Top 10 A07",
+      "risk": "P1"
     }
   ]
 }
