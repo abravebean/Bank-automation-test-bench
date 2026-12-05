@@ -109,7 +109,7 @@ The requirement catalog lives in [`compliance/requirements.json`](compliance/req
 ## 6. Test data
 
 - **Login:** credentials come from environment variables / CI secrets, never from source code. Negative tests use obviously fake values.
-- **Bank:** every bank test creates its own customer through a test-only route, so balances, daily limits and lockout counters never leak between tests running in parallel. Time-based rules (lockout expiry, daily limit reset) use an injected clock.
+- **Bank:** every bank test creates its own customer through a test-only route, so balances, daily limits and lockout counters never leak between tests running in parallel. Time-based rules (lockout expiry, session timeouts, daily limit reset) use an injected clock in unit tests and, over HTTP, a test-only route that moves one customer's clock forward (`POST /bank/api/test/customers/:username/clock`), so no test waits and no other test's time changes.
 - **Database:** `run-history.spec.ts` seeds its own rows with a unique test name, asserts against them, and deletes them afterwards, so tests never depend on leftover data and can run in parallel.
 
 ## 7. Environments

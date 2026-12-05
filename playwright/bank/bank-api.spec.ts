@@ -1,6 +1,6 @@
 // API tests for the Ledgerline demo bank: business rules, authorization, security,
 // data integrity, idempotency and concurrency. Every test uses its own fresh customer.
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 import { balances, createCustomer, integrity, newIdempotencyKey, signedInClient } from '../support/bank';
 
 test.describe('Transfer amount validation (boundary values)', { tag: '@R17' }, () => {
@@ -238,5 +238,49 @@ test.describe('Test hook input validation', { tag: '@R21' }, () => {
     }
     const body = await integrity(request);
     expect(body.ledgerMismatches).toEqual([]);
+  });
+});
+
+// Time-based rules over HTTP, using the test hook that moves one customer's clock forward.
+// Only that customer's time moves, so these run in parallel with everything else.
+const advanceClock = (request: APIRequestContext, username: string, minutes: number) =>
+  request.post(`/bank/api/test/customers/${username}/clock`, { data: { minutes } });
+
+test.describe('Lockout expiry (test clock)', { tag: '@R20' }, () => {
+  test('a locked sign-in opens again after exactly 15 minutes', async ({ request }) => {
+    const customer = await createCustomer(request);
+    const login = (password: string) => request.post('/bank/api/login', { data: { username: customer.username, password } });
+    for (const p of ['wrong-1', 'wrong-2', 'wrong-3']) await login(p);
+    expect((await login(customer.password)).status()).toBe(423);
+
+    expect((await advanceClock(request, customer.username, 14)).status()).toBe(200);
+    expect((await login(customer.password)).status()).toBe(423);
+    await advanceClock(request, customer.username, 1);
+    expect((await login(customer.password)).status()).toBe(200);
+  });
+});
+
+test.describe('Session expiry (test clock)', { tag: '@R23' }, () => {
+  test('a session ends after 15 minutes idle, and only that customer is affected', async ({ request, playwright, baseURL }) => {
+    const idle = await createCustomer(request);
+    const other = await createCustomer(request);
+    const idleClient = await signedInClient(playwright, baseURL!, idle);
+    const otherClient = await signedInClient(playwright, baseURL!, other);
+
+    await advanceClock(request, idle.username, 14);
+    expect((await idleClient.get('/bank/api/accounts')).status()).toBe(200); // a request resets the idle timer
+    await advanceClock(request, idle.username, 15);
+    expect((await idleClient.get('/bank/api/accounts')).status()).toBe(401);
+    expect((await otherClient.get('/bank/api/accounts')).status()).toBe(200);
+  });
+
+  test('the clock hook refuses bad input and unknown customers', async ({ request }) => {
+    const customer = await createCustomer(request);
+    for (const minutes of [0, -5, 10_081, 'ten']) {
+      const res = await advanceClock(request, customer.username, minutes as number);
+      expect(res.status(), `minutes = ${minutes}`).toBe(400);
+      expect((await res.json()).field).toBe('minutes');
+    }
+    expect((await advanceClock(request, `ghost_${Date.now()}`, 5)).status()).toBe(404);
   });
 });

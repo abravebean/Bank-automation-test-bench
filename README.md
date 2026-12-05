@@ -365,7 +365,7 @@ A small fictional bank, built into the server at `http://localhost:3000/bank/`, 
 
 Money is stored as **integer cents**, never floating point, so `0.10 + 0.20` is exactly `0.30`.
 
-**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters.
+**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters. Time-based rules are tested without waiting: a second test-only route moves one customer's clock forward (`POST /bank/api/test/customers/:username/clock` with `{ "minutes": 15 }`), which expires that customer's lockout or session, or rolls over their daily limit, without touching anyone else's time.
 
 ```bash
 npm run test:bank     # API, UI and BDD tests for the bank
