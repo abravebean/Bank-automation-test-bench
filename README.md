@@ -375,6 +375,7 @@ npm run test:bank     # API, UI and BDD tests for the bank
 | --- | --- |
 | `lib/demo-bank/bank.js` | Business rules, independent of HTTP (unit-tested directly) |
 | `lib/demo-bank/router.js` | REST API at `/bank/api` |
+| `lib/demo-bank/openapi.json` | The API's contract (OpenAPI 3.1), served at `GET /bank/api/openapi.json` and checked against the router and real responses in `playwright/unit/bank-openapi.spec.ts` |
 | `public/bank/` | The bank's pages |
 | `playwright/unit/demo-bank.spec.ts` | 28 unit tests on the rules |
 | `playwright/bank/bank-api.spec.ts` | 23 API tests: rules, authorization, lockout, cookies, integrity, idempotency, concurrency |

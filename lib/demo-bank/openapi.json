@@ -1,0 +1,902 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ledgerline API",
+    "version": "1.0.0",
+    "description": "Ledgerline is a fictional demo bank used as a system under test. Nothing here is a real bank. Money is always given twice: as integer cents (`...Cents`) for calculation and as a display string (`\"$1,250.00\"`). Routes tagged `test-hooks` exist only when the server runs with DEMO_BANK_TEST_HOOKS=true, never on a shared deployment."
+  },
+  "servers": [
+    {
+      "url": "/bank/api"
+    }
+  ],
+  "tags": [
+    {
+      "name": "session"
+    },
+    {
+      "name": "accounts"
+    },
+    {
+      "name": "transfers"
+    },
+    {
+      "name": "meta"
+    },
+    {
+      "name": "test-hooks",
+      "description": "Only with DEMO_BANK_TEST_HOOKS=true."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ll_session",
+        "description": "Set by POST /login. HttpOnly, SameSite=Strict, Path=/bank. Ends after 15 minutes idle or 8 hours."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "description": "The request field that was wrong, when there is one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Money": {
+        "type": "string",
+        "pattern": "^-?\\$\\d{1,3}(,\\d{3})*\\.\\d{2}$",
+        "examples": [
+          "$1,250.00",
+          "-$5.00"
+        ]
+      },
+      "Cents": {
+        "type": "integer"
+      },
+      "Customer": {
+        "type": "object",
+        "required": [
+          "name",
+          "username"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "number",
+          "balanceCents",
+          "balance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^acc_\\d+$"
+          },
+          "type": {
+            "enum": [
+              "checking",
+              "savings"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "pattern": "^••••\\d{4}$",
+            "description": "Masked: only the last 4 digits."
+          },
+          "balanceCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Accounts": {
+        "type": "object",
+        "required": [
+          "accounts",
+          "dailyLimit",
+          "transferredToday"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          },
+          "dailyLimit": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "transferredToday": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Transaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "description",
+          "amountCents",
+          "amount",
+          "balanceAfterCents",
+          "balanceAfter"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^txn_\\d+$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amountCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "balanceAfterCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "balanceAfter": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "additionalProperties": false
+      },
+      "History": {
+        "type": "object",
+        "required": [
+          "account",
+          "transactions"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "description": "Newest first."
+          }
+        },
+        "additionalProperties": false
+      },
+      "TransferRequest": {
+        "type": "object",
+        "required": [
+          "fromAccountId",
+          "toAccountId",
+          "amount"
+        ],
+        "properties": {
+          "fromAccountId": {
+            "type": "string"
+          },
+          "toAccountId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "Dollars with up to two decimal places, more than 0 and at most 1,000,000.00. Commas allowed. Send a string.",
+            "examples": [
+              "25",
+              "25.50",
+              "1,250.00"
+            ]
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stored up to 80 characters (code points); longer memos are cut."
+          }
+        }
+      },
+      "Transfer": {
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "owner",
+          "fromAccountId",
+          "toAccountId",
+          "amountCents",
+          "amount",
+          "memo",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^trf_\\d+$"
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^LL-\\d+$"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "fromAccountId": {
+            "type": "string"
+          },
+          "toAccountId": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "memo": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TransferResult": {
+        "type": "object",
+        "required": [
+          "transfer",
+          "balances"
+        ],
+        "properties": {
+          "transfer": {
+            "$ref": "#/components/schemas/Transfer"
+          },
+          "balances": {
+            "type": "object",
+            "description": "New balance of both accounts, keyed by account id.",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "balanceCents",
+                "balance"
+              ],
+              "properties": {
+                "balanceCents": {
+                  "$ref": "#/components/schemas/Cents"
+                },
+                "balance": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewTestCustomer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "checkingCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "savingsCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          }
+        }
+      },
+      "TestCustomer": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "name",
+          "accounts"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^t_[0-9a-f]{10}$"
+          },
+          "password": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Integrity": {
+        "type": "object",
+        "required": [
+          "totalHoldingsCents",
+          "ledgerMismatches"
+        ],
+        "properties": {
+          "totalHoldingsCents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "ledgerMismatches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/login": {
+      "post": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Sign in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; sets the ll_session cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong username or password (the same answer for both)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Locked for 15 minutes after 3 failures in a row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed sign-ins from this client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Sign out (ends the session on the server)",
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "session"
+        ],
+        "summary": "The signed-in customer",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Accounts, balances and today's transfer total",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{id}/transactions": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "One account's history, newest first",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account, or another customer's (never 403)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Move money between two of the customer's own accounts",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,64}$"
+            },
+            "description": "Repeat a request with the same key to get the first result again instead of a second transfer."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transfer made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Replay of an earlier request with the same Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResult"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "schema": {
+                  "const": "true"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input (amount, memo, same account, malformed JSON, bad Idempotency-Key)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An account that isn't the customer's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency-Key already used for a different transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body over 10 kB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Insufficient funds or over the $2,500.00 daily limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "This description",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/customers": {
+      "post": {
+        "tags": [
+          "test-hooks"
+        ],
+        "summary": "Create an isolated customer for one test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTestCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new customer, with its generated username and password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Opening balance not a whole number of cents from 0 to 100000000",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/customers/{username}/clock": {
+      "post": {
+        "tags": [
+          "test-hooks"
+        ],
+        "summary": "Move one customer's clock forward (lockout expiry, session timeouts, daily limit)",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "minutes"
+                ],
+                "properties": {
+                  "minutes": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 10080
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The customer's new time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "username",
+                    "now"
+                  ],
+                  "properties": {
+                    "username": {
+                      "type": "string"
+                    },
+                    "now": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "minutes out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/integrity": {
+      "get": {
+        "tags": [
+          "test-hooks"
+        ],
+        "summary": "Ledger invariants",
+        "responses": {
+          "200": {
+            "description": "Totals and any account whose balance doesn't match its ledger",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integrity"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

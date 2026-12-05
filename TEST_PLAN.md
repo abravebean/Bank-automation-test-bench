@@ -105,6 +105,7 @@ The requirement catalog lives in [`compliance/requirements.json`](compliance/req
 | R28 | Security headers everywhere; strict CSP on bank pages; bank API never cached | OWASP A05 | `api/security-headers.spec.ts` |
 | R29 | Bank API errors are JSON, even for malformed or oversized requests; no stack traces | OWASP A05, CWE-209 | `unit/bank-router.spec.ts` |
 | R30 | Failed sign-ins limited per client (429 + Retry-After): stops password spraying | OWASP API4, A07 | `unit/bank-router.spec.ts` |
+| R31 | OpenAPI description matches the routes served and real responses | OWASP API9 | `unit/bank-openapi.spec.ts` |
 
 ## 6. Test data
 
