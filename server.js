@@ -7,6 +7,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
+const { trustProxySetting } = require('./lib/trust-proxy');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
 const { Recorder, listRecordings, readRecording, deleteRecording, existingFileFor, recordingsDir, BROWSERS, DEVICES } = require('./lib/recorder');
 
@@ -37,10 +38,8 @@ app.disable('x-powered-by');
 // Behind a reverse proxy or load balancer that terminates HTTPS, set TRUST_PROXY (e.g. "1"
 // for one proxy hop) so req.secure and req.ip come from X-Forwarded-*. Off by default:
 // without a proxy those headers could be forged by any client.
-if (process.env.TRUST_PROXY) {
-  const v = process.env.TRUST_PROXY;
-  app.set('trust proxy', /^\d+$/.test(v) ? Number(v) : v === 'true' ? true : v);
-}
+const trustProxy = trustProxySetting(process.env.TRUST_PROXY);
+if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
 
 // Baseline security headers on every response (no extra dependency needed for these).
 app.use((req, res, next) => {
