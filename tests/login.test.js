@@ -13,13 +13,13 @@ module.exports = {
   engine: 'selenium',
   area: 'Login',
   description: 'Logs in with valid credentials and confirms the welcome screen appears.',
-  async run(log) {
+  async run(log, signal) {
     if (!BANK_URL || !USERNAME || !PASSWORD) {
       throw new Error('Missing BANK_URL / BANK_USERNAME / BANK_PASSWORD in .env');
     }
 
     log('Launching browser...');
-    const driver = await buildDriver();
+    const driver = await buildDriver({ signal });
     try {
       log(`Navigating to ${BANK_URL}...`);
       await driver.get(BANK_URL);

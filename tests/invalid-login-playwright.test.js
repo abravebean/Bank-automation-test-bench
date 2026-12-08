@@ -9,13 +9,13 @@ module.exports = {
   engine: 'playwright',
   area: 'Login',
   description: 'Playwright version: confirms an incorrect password shows an error and does not reach the welcome screen.',
-  async run(log) {
+  async run(log, signal) {
     if (!BANK_URL) {
       throw new Error('Missing BANK_URL in .env');
     }
 
     log('Launching Chromium (Playwright)...');
-    const { browser, page } = await launchPage();
+    const { browser, page } = await launchPage({ signal });
     try {
       const loginPage = new LoginPage(page);
 

@@ -11,13 +11,13 @@ module.exports = {
   engine: 'selenium',
   area: 'Login',
   description: 'Confirms an incorrect password shows an error and does not reach the welcome screen.',
-  async run(log) {
+  async run(log, signal) {
     if (!BANK_URL) {
       throw new Error('Missing BANK_URL in .env');
     }
 
     log('Launching browser...');
-    const driver = await buildDriver();
+    const driver = await buildDriver({ signal });
     try {
       log(`Navigating to ${BANK_URL}...`);
       await driver.get(BANK_URL);
