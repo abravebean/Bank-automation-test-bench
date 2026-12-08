@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
 const { trustProxySetting } = require('./lib/trust-proxy');
+const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
 const { Recorder, listRecordings, readRecording, deleteRecording, existingFileFor, recordingsDir, BROWSERS, DEVICES } = require('./lib/recorder');
 
@@ -81,13 +82,6 @@ function loadTests() {
     });
 }
 
-function withTimeout(promise, ms) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`Test timed out after ${ms / 1000}s`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 app.get('/api/health', async (req, res) => {
   res.json({ status: 'ok', database: await db.ping(), runs: runQueue.snapshot() });
@@ -325,7 +319,7 @@ async function runTestStreaming(test, res) {
 
   let result;
   try {
-    const message = await withTimeout(test.run(log), TEST_TIMEOUT_MS);
+    const message = await runWithTimeout((signal) => test.run(log, signal), TEST_TIMEOUT_MS);
     result = { name: test.name, passed: true, message: message || 'Passed' };
   } catch (err) {
     result = { name: test.name, passed: false, message: err.message };

@@ -23,12 +23,12 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 139 Playwright tests (145 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 232 Playwright tests (238 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 24 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 31 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
-| **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 45 API tests for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
+| **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 153 test runs (API, BDD scenarios and unit tests) for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
 
 ## Where to look first
 
@@ -158,7 +158,7 @@ Tests are only useful if they find problems. These were found while building the
 | API contracts   | [Ajv](https://ajv.js.org) (JSON Schema validation)                    |
 | Database        | PostgreSQL 16, [pg](https://www.npmjs.com/package/pg)                  |
 | Accessibility   | [@axe-core/playwright](https://www.npmjs.com/package/@axe-core/playwright) |
-| Browser driver  | [chromedriver](https://www.npmjs.com/package/chromedriver)             |
+| Browser driver  | Selenium Manager (built into Selenium 4): finds or downloads the chromedriver that matches your Chrome |
 | Server / API    | [Express](https://www.npmjs.com/package/express)                       |
 | Configuration   | [dotenv](https://www.npmjs.com/package/dotenv)                         |
 | Dashboard       | HTML, CSS, vanilla JavaScript                                          |
@@ -174,7 +174,7 @@ Tests are only useful if they find problems. These were found while building the
 
 - [Node.js](https://nodejs.org/) (LTS recommended)
 - Google Chrome installed locally
-- A chromedriver version that matches your Chrome version (installed via npm)
+- No separate chromedriver: Selenium Manager fetches the matching one on first run (or uses a `chromedriver` already on your `PATH`)
 
 ### Installation
 
@@ -724,7 +724,7 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 
 | Problem                                              | Likely fix                                                                                     |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `session not created: This version of ChromeDriver only supports Chrome version X` | Chrome and chromedriver are out of sync. Update Chrome, or install the matching driver: `npm install chromedriver@<your-chrome-major-version>`. |
+| `session not created: This version of ChromeDriver only supports Chrome version X` | An older `chromedriver` on your `PATH` is being used instead of Selenium Manager's. Remove or update it so it matches your Chrome. |
 | Tests time out or can't find elements                | Check `BANK_URL`, then set `HEADLESS=false` to watch the run. The page may have changed; update `lib/selectors.js`. |
 | Port already in use                                   | Change `PORT` in `.env`.                                                                       |
 | `Executable doesn't exist` (Playwright)              | Run `npx playwright install --with-deps` to download Playwright's browsers.                    |

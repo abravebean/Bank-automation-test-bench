@@ -97,6 +97,63 @@ test.describe('Sign-in rate limit per client', { tag: '@R30' }, () => {
     }
   });
 
+  test('attempts on a locked account (423) count toward the limit too', async () => {
+    const bank = await startBank({ loginFailuresPerClient: 4 });
+    try {
+      const statuses: number[] = [];
+      // Three wrong passwords lock demo_user (401, 401, 423); trying the locked account is a 4th failure.
+      for (let i = 0; i < 4; i++) statuses.push((await login(bank.base, 'demo_user', 'wrong', 'locker')).status);
+      expect(statuses).toEqual([401, 401, 423, 423]);
+      expect((await login(bank.base, 'someone_else', 'x', 'locker')).status).toBe(429);
+    } finally {
+      await bank.close();
+    }
+  });
+
+  test('Retry-After is the time left in the window', async () => {
+    const bank = await startBank({ loginFailuresPerClient: 1, loginFailureWindowMinutes: 10 });
+    try {
+      await login(bank.base, 'r1', 'x', 'waiter');
+      const refused = await login(bank.base, 'r2', 'x', 'waiter');
+      expect(refused.status).toBe(429);
+      // Ten minutes is 600 s; a second may have passed since the window opened.
+      expect(Number(refused.headers.get('retry-after'))).toBeGreaterThanOrEqual(599);
+      expect(Number(refused.headers.get('retry-after'))).toBeLessThanOrEqual(600);
+    } finally {
+      await bank.close();
+    }
+  });
+
+  test('when the window ends, the client may sign in again', async () => {
+    let nowMs = Date.parse('2026-12-08T09:00:00Z');
+    const bank = await startBank({ loginFailuresPerClient: 2, loginFailureWindowMinutes: 10, now: () => nowMs });
+    try {
+      await login(bank.base, 'w1', 'x', 'patient');
+      await login(bank.base, 'w2', 'x', 'patient');
+      nowMs += 9 * 60_000 + 59_000; // 9:59 later: still inside the window
+      const refused = await login(bank.base, 'demo_user', 'demo_pass', 'patient');
+      expect(refused.status).toBe(429);
+      expect(refused.headers.get('retry-after')).toBe('1');
+      nowMs += 1_000; // exactly 10 minutes after the first failure
+      expect((await login(bank.base, 'demo_user', 'demo_pass', 'patient')).status).toBe(200);
+    } finally {
+      await bank.close();
+    }
+  });
+
+  test('the limiter tracks a bounded number of clients, forgetting the oldest first', async () => {
+    const bank = await startBank({ loginFailuresPerClient: 1, maxTrackedClients: 2 });
+    try {
+      for (const client of ['first', 'second', 'third']) await login(bank.base, `m_${client}`, 'x', client);
+      // 'third' pushed out 'first', the oldest; 'second' and 'third' are still limited.
+      expect((await login(bank.base, 'demo_user', 'demo_pass', 'first')).status).toBe(200);
+      expect((await login(bank.base, 'demo_user', 'demo_pass', 'second')).status).toBe(429);
+      expect((await login(bank.base, 'demo_user', 'demo_pass', 'third')).status).toBe(429);
+    } finally {
+      await bank.close();
+    }
+  });
+
   test('without test hooks, X-Test-Client is ignored and the limit is per IP', async () => {
     const bank = await startBank({ testHooks: false, loginFailuresPerClient: 2 });
     try {
