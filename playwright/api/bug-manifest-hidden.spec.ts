@@ -60,6 +60,7 @@ test.describe('Bug Hunt ground truth stays hidden', { tag: '@R32' }, () => {
     '/%2e%2e/bugs/manifest.json',
     '/compliance/..%2f..%2fbugs/manifest.json',
     '/bank/%2e%2e%2f%2e%2e%2fbugs%2fmanifest.json',
+    '/api/bug-hunt/runs',
   ];
   for (const url of guesses) {
     test(`GET ${url} does not return the manifest`, async () => {
@@ -84,4 +85,39 @@ test('the server refuses to start with an unknown BUG_PROFILE id', { tag: '@R32'
   const code = await server.exited;
   expect(code).not.toBe(0);
   expect(server.output()).toMatch(/unknown bug id\(s\) F99/);
+});
+
+// Agent runs start the target with LEDGERLINE_ONLY=true (lib/bug-hunt/target.js): the origin
+// an agent tests is then only the bank, so the dashboard, its run history, the compliance
+// report and the Bug Hunt results (which name the seeded bugs) are out of reach.
+test.describe('Agent target serves only the bank', { tag: '@R32' }, () => {
+  test.describe.configure({ mode: 'serial' });
+  const port = PORT + 1;
+  const base = `http://127.0.0.1:${port}`;
+  let server: ReturnType<typeof startServer>;
+
+  test.beforeAll(async () => {
+    server = startServer({ PORT: String(port), BUG_PROFILE: 'all', LEDGERLINE_ONLY: 'true' });
+    await waitUp(`${base}/bank/`);
+  });
+  test.afterAll(() => {
+    server?.child.kill();
+  });
+
+  test('/ redirects to the bank', async () => {
+    const res = await fetch(`${base}/`, { redirect: 'manual' });
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('/bank/');
+  });
+
+  test('the bank and its API still work', async () => {
+    expect((await fetch(`${base}/bank/`)).status).toBe(200);
+    expect((await fetch(`${base}/bank/api/openapi.json`)).status).toBe(200);
+  });
+
+  for (const url of ['/index.html', '/bug-hunt.html', '/bug-hunt.js', '/style.css', '/compliance/', '/api/tests', '/api/runs', '/api/bug-hunt/runs', '/api/health']) {
+    test(`GET ${url} is not served`, async () => {
+      expect((await fetch(`${base}${url}`)).status).toBe(404);
+    });
+  }
 });

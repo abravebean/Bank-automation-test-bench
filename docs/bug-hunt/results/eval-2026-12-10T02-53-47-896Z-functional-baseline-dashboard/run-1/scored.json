@@ -1,0 +1,175 @@
+{
+  "id": "33ce4a15-72cc-43de-9186-2f75b3d2c16d",
+  "evalId": "726453aa-1941-4ed3-8aaa-be3e5c9a23a2",
+  "agent": "functional",
+  "model": "baseline-dashboard",
+  "bugProfile": "all",
+  "createdAt": "2026-12-10T02:54:11.125Z",
+  "config": {
+    "agent": "functional",
+    "model": "baseline-dashboard",
+    "runs": 1,
+    "bugProfile": "all",
+    "chatModel": "mock",
+    "maxSteps": 40,
+    "maxUsd": 0.5,
+    "runDir": "docs/bug-hunt/results/eval-2026-12-10T02-53-47-896Z-functional-baseline-dashboard/run-1"
+  },
+  "stopReason": "finished",
+  "steps": 6,
+  "wallMs": 23000,
+  "findings": [
+    {
+      "id": "BH-1",
+      "summary": "Test failed: overdraft-blocked-playwright: Tries to transfer more than the checking balance and confirms Ledgerline refuses it and nothing moves.",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "overdraft-blocked-playwright: Tries to transfer more than the checking balance and confirms Ledgerline refuses it and nothing moves."
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "locator.fill: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByLabel('Amount')\n",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-2",
+      "summary": "Test failed: transfer-playwright: Moves $10.00 from checking to savings in Ledgerline and checks the receipt and both new balances.",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "transfer-playwright: Moves $10.00 from checking to savings in Ledgerline and checks the receipt and both new balances."
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "locator.fill: Timeout 10000ms exceeded.\nCall log:\n  - waiting for getByLabel('Amount')\n",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    }
+  ],
+  "testCases": [],
+  "testResults": [
+    {
+      "test": "invalid-login-rejected-playwright",
+      "engine": "playwright",
+      "status": "passed"
+    },
+    {
+      "test": "invalid-login-rejected",
+      "engine": "selenium",
+      "status": "not-run"
+    },
+    {
+      "test": "login-playwright",
+      "engine": "playwright",
+      "status": "passed"
+    },
+    {
+      "test": "login",
+      "engine": "selenium",
+      "status": "not-run"
+    },
+    {
+      "test": "overdraft-blocked-playwright",
+      "engine": "playwright",
+      "status": "failed"
+    },
+    {
+      "test": "transfer-playwright",
+      "engine": "playwright",
+      "status": "failed"
+    }
+  ],
+  "notRun": [
+    {
+      "test": "invalid-login-rejected",
+      "engine": "selenium",
+      "reason": "session not created: This version of ChromeDriver only supports Chrome version 147"
+    },
+    {
+      "test": "login",
+      "engine": "selenium",
+      "reason": "session not created: This version of ChromeDriver only supports Chrome version 147"
+    }
+  ],
+  "trace": [],
+  "scores": {
+    "bugsInScope": 12,
+    "found": 1,
+    "recall": 0.0833,
+    "precision": 0.5,
+    "truePositives": 1,
+    "falsePositives": 1,
+    "duplicates": 0,
+    "costUsd": 0,
+    "costPerTrueBugUsd": 0,
+    "wallSeconds": 23,
+    "foundBugIds": [
+      "F12"
+    ],
+    "missedBugIds": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11"
+    ],
+    "byCategory": {
+      "auth": {
+        "bugs": 4,
+        "found": 0,
+        "recall": 0
+      },
+      "money": {
+        "bugs": 4,
+        "found": 0,
+        "recall": 0
+      },
+      "validation": {
+        "bugs": 2,
+        "found": 0,
+        "recall": 0
+      },
+      "accessibility": {
+        "bugs": 1,
+        "found": 0,
+        "recall": 0
+      },
+      "ui": {
+        "bugs": 1,
+        "found": 1,
+        "recall": 1
+      }
+    },
+    "matches": [
+      {
+        "finding": "BH-2",
+        "bug": "F12",
+        "score": 2,
+        "summary": "Test failed: transfer-playwright: Moves $10.00 from checking to savings in Ledgerline and checks the receipt and both new balances."
+      }
+    ],
+    "findingStatus": {
+      "BH-2": {
+        "status": "true-positive",
+        "bug": "F12"
+      },
+      "BH-1": {
+        "status": "false-positive",
+        "bug": null
+      }
+    },
+    "falsePositiveExamples": [
+      {
+        "finding": "BH-1",
+        "summary": "Test failed: overdraft-blocked-playwright: Tries to transfer more than the checking balance and confirms Ledgerline refuses it and nothing moves."
+      }
+    ],
+    "duplicateExamples": []
+  }
+}

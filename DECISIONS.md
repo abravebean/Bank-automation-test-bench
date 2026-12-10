@@ -61,3 +61,16 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 42. **Two baselines: Kevin's Playwright bank suite and the dashboard tests/ suite.** The task said "scripted Selenium suite"; the dashboard suite is the Selenium one but only 6 tests (2 Selenium, which can't run in this sandbox), so the larger Playwright suite is the meaningful baseline.
 43. **Storage: one table `bug_hunt_runs` (migration 003) with JSONB findings/scores/trace, plus JSON files on disk.** Matches the existing migration pattern; disk copy works with no database.
 44. **New requirement R35 (scoring and storage).**
+
+## Phase 5: Showdown + dashboard
+
+45. **Smoke = functional F01,F06,F11 and redteam A02,A03,A04 on Haiku, 1 run.** One auth, one validation and one accessibility bug, and three different AI flaws, so the smoke touches varied checks. Reverse: edit `SMOKE` in lib/bug-hunt/matrix.js.
+46. **No key tonight, so the smoke ran with `--offline` (scripted agent in place of Haiku, labelled "scripted (for haiku)").** The real smoke command is refused without a key rather than silently swapped. Reverse: set ANTHROPIC_API_KEY and run `npm run matrix:smoke`.
+47. **Worst case = cap + one oversized call per run (60k in, 4,096 out), or 40 such calls if lower.** agent.js checks the budget before each call using the last call's cost, so one call can overshoot. Planning assumption, not a measurement.
+48. **The runner refuses to start when the worst case is over --budget ($10 default), and prints the run count and cap that would fit.** The full 5-run matrix is $10.43 expected / $18.05 worst, so it does not fit as specified. Reverse: `--allow-over-budget`.
+49. **Agent targets serve only the bank (LEDGERLINE_ONLY=true), the Bug Hunt API is off whenever BUG_PROFILE is on, and agent tools only reach paths under /bank/.** Found while building this tab: before, a target server also served the dashboard, compliance report and (now) results that name the bugs.
+50. **Dashboard reads PostgreSQL runs plus run files on disk (bug-hunt-runs/ and committed docs/bug-hunt/results/), de-duplicated by id.** The reference results show on a fresh clone and in CI even with an empty database.
+51. **Committed reference results: scripted plans (3 runs each) and both baselines, screenshots for run 1 only (~0.9 MB).** Gives the tab real data with no API spend. Reverse: delete docs/bug-hunt/results/.
+52. **Leaderboard groups runs by agent + model + bug set.** A 3-bug smoke run isn't comparable with a 20-bug run, so they are separate rows.
+53. **Chart: colour = agent (blue functional, orange red team), shape = AI (circle/square) vs not AI (hollow diamond), direct labels, table above as the accessible view.** Orange has a contrast warning on this surface, which the labels and table cover.
+54. **New requirement R36 (showdown runner and Bug Hunt tab).**

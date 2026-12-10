@@ -32,7 +32,11 @@
     "agent": "node scripts/bug-hunt-agent.js",
     "test:agents": "playwright test --project=bank --grep @R34",
     "eval": "node scripts/bug-hunt-eval.js",
-    "test:eval": "playwright test --project=unit --project=bank --grep @R35"
+    "test:eval": "playwright test --project=unit --project=bank --grep @R35",
+    "matrix": "node scripts/bug-hunt-matrix.js",
+    "matrix:estimate": "node scripts/bug-hunt-matrix.js --estimate-only",
+    "matrix:smoke": "node scripts/bug-hunt-matrix.js --smoke",
+    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36"
   },
   "keywords": [
     "selenium",

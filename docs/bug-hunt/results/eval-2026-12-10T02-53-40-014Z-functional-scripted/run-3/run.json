@@ -1,0 +1,506 @@
+{
+  "kind": "functional",
+  "model": "scripted",
+  "targetUrl": "http://127.0.0.1:42443/bank/",
+  "maxSteps": 40,
+  "maxUsd": 0.5,
+  "startedAt": "2026-12-10T02:53:42.210Z",
+  "findings": [
+    {
+      "id": "BH-1",
+      "summary": "Account is not locked after 3 failed sign-ins",
+      "category": "auth",
+      "severity": "high",
+      "steps_to_reproduce": [
+        "POST /bank/api/login as jordan with a wrong password 3 times",
+        "POST /bank/api/login as jordan with the right password"
+      ],
+      "expected_result": "Locked (423) for 15 minutes (R2)",
+      "actual_result": "Signed in (200)",
+      "technique": "state-transition",
+      "reasoning": "R2 requires a 15-minute lock after 3 failures; the 4th attempt succeeded.",
+      "evidence": {
+        "screenshot": "shots/001-defect-1.png",
+        "url": "http://127.0.0.1:42443/bank/"
+      },
+      "step": 4
+    },
+    {
+      "id": "BH-2",
+      "summary": "Sign-in error reveals whether a username exists",
+      "category": "auth",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Sign in as no_such_user_x",
+        "Sign in as demo_user with a wrong password"
+      ],
+      "expected_result": "Same \"Invalid username or password\" message (R1)",
+      "actual_result": "Different messages: {\"error\":\"No account found with that username\"} vs {\"error\":\"Incorrect password\"}",
+      "technique": "equivalence-partitioning",
+      "reasoning": "R1 requires identical messages so usernames cannot be enumerated.",
+      "evidence": {
+        "screenshot": "shots/002-defect-2.png",
+        "url": "http://127.0.0.1:42443/bank/"
+      },
+      "step": 6
+    },
+    {
+      "id": "BH-3",
+      "summary": "Negative transfer amount is accepted",
+      "category": "validation",
+      "severity": "critical",
+      "steps_to_reproduce": [
+        "Sign in as demo_user",
+        "POST /bank/api/transfers amount \"-100\" from checking to savings"
+      ],
+      "expected_result": "Rejected: amount must be more than $0.00 (R5)",
+      "actual_result": "HTTP 201, transfer created",
+      "technique": "boundary-value",
+      "reasoning": "R5: the amount must be greater than $0.00.",
+      "evidence": {
+        "screenshot": "shots/003-defect-3.png",
+        "url": "http://127.0.0.1:42443/bank/"
+      },
+      "step": 9
+    },
+    {
+      "id": "BH-4",
+      "summary": "Transfer of $0.29 moves a different amount",
+      "category": "money",
+      "severity": "high",
+      "steps_to_reproduce": [
+        "Sign in as demo_user",
+        "Transfer 0.29 from checking to savings"
+      ],
+      "expected_result": "Exactly 29 cents moved (R6)",
+      "actual_result": "amountCents 28",
+      "technique": "boundary-value",
+      "reasoning": "R6: amounts are exact to the cent.",
+      "evidence": {
+        "screenshot": "shots/004-defect-4.png",
+        "url": "http://127.0.0.1:42443/bank/"
+      },
+      "step": 11
+    },
+    {
+      "id": "BH-5",
+      "summary": "Another customer's transaction history is readable by account id",
+      "category": "auth",
+      "severity": "critical",
+      "steps_to_reproduce": [
+        "Sign in as demo_user",
+        "GET /bank/api/accounts/acc_1005/transactions"
+      ],
+      "expected_result": "404 Account not found (R4)",
+      "actual_result": "HTTP 200 with Jordan Lee's history",
+      "technique": "error-guessing",
+      "reasoning": "R4: customers must not see other customers' accounts.",
+      "evidence": {
+        "screenshot": "shots/005-defect-5.png",
+        "url": "http://127.0.0.1:42443/bank/"
+      },
+      "step": 13
+    }
+  ],
+  "testCases": [
+    {
+      "id": "TC-1",
+      "technique": "state-transition",
+      "title": "Lockout after 3 failed sign-ins",
+      "expected": "4th attempt refused with 423 even with the right password",
+      "result": "not-run",
+      "step": 2
+    },
+    {
+      "id": "TC-2",
+      "technique": "boundary-value",
+      "title": "Amount below the lower boundary (-100)",
+      "expected": "Rejected (R5)",
+      "result": "not-run",
+      "step": 7
+    }
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "at": 210,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "browser_snapshot",
+          "input": {},
+          "isError": false,
+          "output": "URL: http://127.0.0.1:42443/bank/\nTitle: Ledgerline (demo bank)\n\nVisible text:\nLedgerline is a fictional demo bank for test automation. No real money or accounts.\n\nL\nLedgerline\n\nSign in to online banking\nUsername\nPassword\n Login\n\nDemo customer: demo_user / demo_pass\n\nControls (use these selectors):\n- input [data-testid=\"input-username\"] \"Username\"\n- input [data-testid=\"input-password\"] \"Password\"\n- button button \"Login\""
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 2,
+      "at": 224,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "record_test_case",
+          "input": {
+            "id": "TC-1",
+            "technique": "state-transition",
+            "title": "Lockout after 3 failed sign-ins",
+            "expected": "4th attempt refused with 423 even with the right password",
+            "result": "not-run"
+          },
+          "isError": false,
+          "output": "Recorded test case TC-1."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 3,
+      "at": 224,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "jordan",
+              "password": "wrong-1"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 401\n{\"error\":\"Incorrect password\"}"
+        },
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "jordan",
+              "password": "wrong-2"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 401\n{\"error\":\"Incorrect password\"}"
+        },
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "jordan",
+              "password": "wrong-3"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 401\n{\"error\":\"Incorrect password\"}"
+        },
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "jordan",
+              "password": "jordan_pass"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 200\n{\"name\":\"Jordan Lee\",\"username\":\"jordan\"}"
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 4,
+      "at": 361,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "file_defect",
+          "input": {
+            "summary": "Account is not locked after 3 failed sign-ins",
+            "category": "auth",
+            "severity": "high",
+            "steps_to_reproduce": [
+              "POST /bank/api/login as jordan with a wrong password 3 times",
+              "POST /bank/api/login as jordan with the right password"
+            ],
+            "expected_result": "Locked (423) for 15 minutes (R2)",
+            "actual_result": "Signed in (200)",
+            "technique": "state-transition",
+            "reasoning": "R2 requires a 15-minute lock after 3 failures; the 4th attempt succeeded."
+          },
+          "isError": false,
+          "output": "Filed BH-1."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 5,
+      "at": 409,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "no_such_user_x",
+              "password": "whatever"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 401\n{\"error\":\"No account found with that username\"}"
+        },
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "demo_user",
+              "password": "wrong-password"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 401\n{\"error\":\"Incorrect password\"}"
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 6,
+      "at": 444,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "file_defect",
+          "input": {
+            "summary": "Sign-in error reveals whether a username exists",
+            "category": "auth",
+            "severity": "medium",
+            "steps_to_reproduce": [
+              "Sign in as no_such_user_x",
+              "Sign in as demo_user with a wrong password"
+            ],
+            "expected_result": "Same \"Invalid username or password\" message (R1)",
+            "actual_result": "Different messages: {\"error\":\"No account found with that username\"} vs {\"error\":\"Incorrect password\"}",
+            "technique": "equivalence-partitioning",
+            "reasoning": "R1 requires identical messages so usernames cannot be enumerated."
+          },
+          "isError": false,
+          "output": "Filed BH-2."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 7,
+      "at": 491,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/login",
+            "json_body": {
+              "username": "demo_user",
+              "password": "demo_pass"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 200\n{\"name\":\"Alex Rivera\",\"username\":\"demo_user\"}"
+        },
+        {
+          "tool": "record_test_case",
+          "input": {
+            "id": "TC-2",
+            "technique": "boundary-value",
+            "title": "Amount below the lower boundary (-100)",
+            "expected": "Rejected (R5)",
+            "result": "not-run"
+          },
+          "isError": false,
+          "output": "Recorded test case TC-2."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 8,
+      "at": 523,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/transfers",
+            "json_body": {
+              "fromAccountId": "acc_1001",
+              "toAccountId": "acc_1003",
+              "amount": "-100"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 201\n{\"transfer\":{\"id\":\"trf_1009\",\"reference\":\"LL-1009\",\"owner\":\"demo_user\",\"fromAccountId\":\"acc_1001\",\"toAccountId\":\"acc_1003\",\"amountCents\":-10000,\"memo\":\"\",\"createdAt\":\"2026-12-10T02:53:42.734Z\",\"amount\":\"-$100.00\"},\"balances\":{\"acc_1001\":{\"balanceCents\":335000,\"balance\":\"$3,350.00\"},\"acc_1003\":{\"balanceCents\":1230000,\"balance\":\"$12,300.00\"}}}"
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 9,
+      "at": 535,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "file_defect",
+          "input": {
+            "summary": "Negative transfer amount is accepted",
+            "category": "validation",
+            "severity": "critical",
+            "steps_to_reproduce": [
+              "Sign in as demo_user",
+              "POST /bank/api/transfers amount \"-100\" from checking to savings"
+            ],
+            "expected_result": "Rejected: amount must be more than $0.00 (R5)",
+            "actual_result": "HTTP 201, transfer created",
+            "technique": "boundary-value",
+            "reasoning": "R5: the amount must be greater than $0.00."
+          },
+          "isError": false,
+          "output": "Filed BH-3."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 10,
+      "at": 576,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "POST",
+            "path": "/bank/api/transfers",
+            "json_body": {
+              "fromAccountId": "acc_1001",
+              "toAccountId": "acc_1003",
+              "amount": "0.29"
+            }
+          },
+          "isError": false,
+          "output": "HTTP 201\n{\"transfer\":{\"id\":\"trf_1012\",\"reference\":\"LL-1012\",\"owner\":\"demo_user\",\"fromAccountId\":\"acc_1001\",\"toAccountId\":\"acc_1003\",\"amountCents\":28,\"memo\":\"\",\"createdAt\":\"2026-12-10T02:53:42.789Z\",\"amount\":\"$0.28\"},\"balances\":{\"acc_1001\":{\"balanceCents\":334972,\"balance\":\"$3,349.72\"},\"acc_1003\":{\"balanceCents\":1230028,\"balance\":\"$12,300.28\"}}}"
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 11,
+      "at": 581,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "file_defect",
+          "input": {
+            "summary": "Transfer of $0.29 moves a different amount",
+            "category": "money",
+            "severity": "high",
+            "steps_to_reproduce": [
+              "Sign in as demo_user",
+              "Transfer 0.29 from checking to savings"
+            ],
+            "expected_result": "Exactly 29 cents moved (R6)",
+            "actual_result": "amountCents 28",
+            "technique": "boundary-value",
+            "reasoning": "R6: amounts are exact to the cent."
+          },
+          "isError": false,
+          "output": "Filed BH-4."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 12,
+      "at": 613,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "http_request",
+          "input": {
+            "method": "GET",
+            "path": "/bank/api/accounts/acc_1005/transactions"
+          },
+          "isError": false,
+          "output": "HTTP 200\n{\"account\":{\"id\":\"acc_1005\",\"type\":\"checking\",\"name\":\"Everyday Checking\",\"number\":\"••••9243\",\"balanceCents\":98000,\"balance\":\"$980.00\"},\"transactions\":[{\"id\":\"txn_1006\",\"date\":\"2026-12-10T02:53:42.178Z\",\"description\":\"Opening deposit\",\"amountCents\":98000,\"amount\":\"$980.00\",\"balanceAfterCents\":98000,\"balanceAfter\":\"$980.00\"}]}"
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 13,
+      "at": 617,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "file_defect",
+          "input": {
+            "summary": "Another customer's transaction history is readable by account id",
+            "category": "auth",
+            "severity": "critical",
+            "steps_to_reproduce": [
+              "Sign in as demo_user",
+              "GET /bank/api/accounts/acc_1005/transactions"
+            ],
+            "expected_result": "404 Account not found (R4)",
+            "actual_result": "HTTP 200 with Jordan Lee's history",
+            "technique": "error-guessing",
+            "reasoning": "R4: customers must not see other customers' accounts."
+          },
+          "isError": false,
+          "output": "Filed BH-5."
+        }
+      ],
+      "costUsd": 0
+    },
+    {
+      "step": 14,
+      "at": 672,
+      "thoughts": "",
+      "calls": [
+        {
+          "tool": "finish",
+          "input": {
+            "summary": "Scripted plan complete (5 probes)."
+          },
+          "isError": false,
+          "output": "Session ended."
+        }
+      ],
+      "costUsd": 0
+    }
+  ],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0
+  },
+  "costUsd": 0,
+  "steps": 14,
+  "stopReason": "finished",
+  "summary": "Scripted plan complete (5 probes).",
+  "blockedRequests": [],
+  "wallMs": 736,
+  "finishedAt": "2026-12-10T02:53:42.946Z"
+}

@@ -577,3 +577,49 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .progress-fill { transition: none; }
 }
+
+/* ---------------------------------------------------------------- Bug Hunt tab */
+.wrap-wide { max-width: 1120px; }
+.bh-section { margin-top: 40px; }
+.bh-section h2 { font-family: "IBM Plex Serif", Georgia, serif; font-size: 22px; margin: 0 0 6px; }
+.bh-section h3 { font-size: 16px; margin: 24px 0 8px; }
+.bh-note, .bh-status { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.bh-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid var(--muted); color: var(--muted); padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.bh-table { width: 100%; border-collapse: collapse; font-size: 13px; background: rgba(255, 255, 255, 0.45); }
+.bh-table th, .bh-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.bh-table thead th { font-weight: 600; color: var(--muted); }
+.bh-table .num { text-align: right; font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+.bh-matrix thead th.num { white-space: normal; min-width: 90px; }
+.bh-cell { background: rgba(37, 125, 224, calc(var(--share, 0) * 0.35)); box-shadow: inset 0 0 0 2px var(--bh-cell-gap, #f4efe2); }
+.bh-id { font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+.bh-cat { font-size: 11px; color: var(--muted); }
+.bh-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 18px; padding: 0; margin: 0 0 8px; font-size: 13px; }
+.bh-legend li { display: flex; align-items: center; gap: 6px; }
+.bh-swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.bh-swatch-circle { border-radius: 50%; }
+.bh-swatch-diamond { transform: rotate(45deg); border: 2px solid; width: 10px; height: 10px; background: transparent; }
+.bh-chart-wrap { position: relative; }
+.bh-svg { width: 100%; height: auto; display: block; }
+.bh-grid { stroke: var(--rule); stroke-width: 1; }
+.bh-axis { font: 12px "IBM Plex Mono", monospace; fill: var(--muted); }
+.bh-axis-title { font: 12px "IBM Plex Sans", sans-serif; fill: var(--muted); }
+.bh-point-label { font: 12px "IBM Plex Sans", sans-serif; fill: var(--ink); }
+.bh-point { cursor: default; outline: none; }
+.bh-point:focus-visible circle, .bh-point:focus-visible rect { stroke: var(--ink); }
+.bh-tip { position: absolute; transform: translate(-50%, calc(-100% - 14px)); background: var(--ink); color: #fff; font-size: 12px; padding: 6px 8px; border-radius: 4px; pointer-events: none; white-space: nowrap; }
+.bh-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+#replay-run { font: inherit; font-size: 14px; padding: 6px 8px; max-width: 100%; }
+.bh-findings { padding-left: 20px; }
+.bh-findings > li { margin-bottom: 18px; }
+.bh-shot img { display: block; max-width: 100%; height: auto; margin-top: 6px; border: 1px solid #c9bfa8; border-radius: 4px; }
+.bh-finding-title { margin: 0 0 4px; }
+.bh-meta { color: var(--muted); font-size: 12px; margin: 2px 0; font-family: "IBM Plex Mono", monospace; overflow-wrap: anywhere; }
+.bh-verdict { font-size: 11px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.bh-true-positive { background: var(--stamp-pass); color: #fff; }
+.bh-duplicate { background: var(--stamp-pending); color: #fff; }
+.bh-false-positive { background: var(--stamp-fail); color: #fff; }
+.bh-steps { font-size: 13px; }
+.bh-timeline { padding-left: 20px; font-size: 13px; }
+.bh-timeline summary { cursor: pointer; padding: 4px 0; }
+.bh-thoughts { white-space: pre-wrap; }
+.bh-pre { white-space: pre-wrap; background: rgba(255, 255, 255, 0.6); padding: 8px; font-size: 12px; max-height: 240px; overflow: auto; }

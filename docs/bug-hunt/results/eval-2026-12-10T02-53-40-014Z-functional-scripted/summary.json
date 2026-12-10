@@ -1,0 +1,101 @@
+{
+  "evalId": "32ec8d06-5404-4a52-8ada-effd70535fdb",
+  "config": {
+    "agent": "functional",
+    "model": "scripted",
+    "runs": 3,
+    "bugProfile": "all",
+    "chatModel": "mock",
+    "maxSteps": 40,
+    "maxUsd": 0.5
+  },
+  "summary": {
+    "runs": 3,
+    "recall": {
+      "mean": 0.4167,
+      "sd": 0,
+      "min": 0.4167,
+      "max": 0.4167,
+      "n": 3
+    },
+    "precision": {
+      "mean": 1,
+      "sd": 0,
+      "min": 1,
+      "max": 1,
+      "n": 3
+    },
+    "falsePositives": {
+      "mean": 0,
+      "sd": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "costUsd": {
+      "mean": 0,
+      "sd": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "costPerTrueBugUsd": {
+      "mean": 0,
+      "sd": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "wallSeconds": {
+      "mean": 0.7667,
+      "sd": 0.0577,
+      "min": 0.7,
+      "max": 0.8,
+      "n": 3
+    },
+    "recallByCategory": {
+      "auth": {
+        "mean": 0.75,
+        "sd": 0,
+        "min": 0.75,
+        "max": 0.75,
+        "n": 3
+      },
+      "money": {
+        "mean": 0.25,
+        "sd": 0,
+        "min": 0.25,
+        "max": 0.25,
+        "n": 3
+      },
+      "validation": {
+        "mean": 0.5,
+        "sd": 0,
+        "min": 0.5,
+        "max": 0.5,
+        "n": 3
+      },
+      "accessibility": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "ui": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      }
+    },
+    "timesFound": {
+      "F01": 3,
+      "F03": 3,
+      "F04": 3,
+      "F05": 3,
+      "F06": 3
+    }
+  }
+}

@@ -246,6 +246,13 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-3 test completion reporting",
       "risk": "P1"
+    },
+    {
+      "id": "R36",
+      "title": "The Bug Hunt showdown prints its cost estimate before running, refuses to start when the worst case is over budget or a real model has no API key, and the Bug Hunt dashboard tab shows the leaderboard, quality vs cost, bugs caught and run replay without exposing results to agents under test",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test completion reporting",
+      "risk": "P2"
     }
   ]
 }

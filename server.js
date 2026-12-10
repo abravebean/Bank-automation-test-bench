@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
 const { parseBugProfile } = require('./lib/demo-bank/bugs');
+const { createBugHuntRouter } = require('./lib/bug-hunt/dashboard-router');
 const { trustProxySetting } = require('./lib/trust-proxy');
 const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
@@ -60,7 +61,19 @@ const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
 if (bugProfile.size) console.warn(`Ledgerline BUG_PROFILE: ${bugProfile.size} seeded defect(s) ON (${bugProfile.ids().join(', ')})`);
 app.use('/bank', createBankRouter({ bugs: bugProfile }));
 
+// Bug Hunt agent runs (lib/bug-hunt/target.js) set LEDGERLINE_ONLY: the server is then just
+// the bank. The dashboard, its APIs, the compliance report and Bug Hunt results (which name
+// the seeded bugs) are not served, so an agent on this origin can't read them.
+if (process.env.LEDGERLINE_ONLY === 'true') {
+  app.get('/', (req, res) => res.redirect('/bank/'));
+  app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+}
+
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Bug Hunt results for the dashboard tab (public/bug-hunt.html). Off on a server running
+// seeded bugs: an agent testing that server must not be able to read which bugs exist.
+if (!bugProfile.size) app.use('/api/bug-hunt', createBugHuntRouter());
 
 // Latest compliance evidence report (created by any Playwright run: npm run test:compliance).
 const COMPLIANCE_DIR = path.join(__dirname, 'compliance-report');
@@ -69,7 +82,7 @@ app.get('/compliance', (req, res) => {
   res.status(404).type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><title>Compliance report · Test Bench</title>
     <link rel="stylesheet" href="/style.css"></head><body><div class="wrap"><header>
-    <nav class="site-nav" aria-label="Main"><a href="/">Tests</a><a href="/recorder.html">Recorder</a>
+    <nav class="site-nav" aria-label="Main"><a href="/">Tests</a><a href="/recorder.html">Recorder</a><a href="/bug-hunt.html">Bug Hunt</a>
     <a href="/compliance/" aria-current="page">Compliance report</a></nav><h1>Compliance report</h1></header>
     <main><p>No report yet. Run <code>npm run test:compliance</code>, then reload this page.</p></main></div></body></html>`);
 });
