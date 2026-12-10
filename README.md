@@ -23,10 +23,10 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 232 Playwright tests (238 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 236 Playwright tests (242 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 31 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
-| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages |
+| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
 | **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 153 test runs (API, BDD scenarios and unit tests) for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
 
@@ -41,7 +41,10 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | Page Object Model in TypeScript | [`playwright/pages/bank/`](playwright/pages/bank/) · [`playwright/bank/bank-ui.spec.ts`](playwright/bank/bank-ui.spec.ts) |
 | API tested against the database with SQL | [`playwright/api/run-history.spec.ts`](playwright/api/run-history.spec.ts) |
 | Data-driven security tests | [`postman/data/malicious-names.csv`](postman/data/malicious-names.csv) |
-| The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+| How the framework is layered, and the test pyramid | [Framework design and test strategy](#framework-design-and-test-strategy) |
+| Cucumber scenarios for the core bank flows | [`features/bank-flows.feature`](features/bank-flows.feature) |
+| The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) · [`Jenkinsfile`](Jenkinsfile) |
+| Defect reports and a bug report template | [`docs/bugs/`](docs/bugs/) |
 
 ## Bugs this project caught
 
@@ -71,13 +74,104 @@ Tests are only useful if they find problems. These were found while building the
 6. **A test recorder** in the dashboard: click through the bank site and each step appears live as plain English and Playwright code (Codegen). Secrets are moved to `.env` automatically.
 7. **A compliance evidence report**: requirements → controls → tests → steps → screenshots, with coverage gaps and SHA-256 integrity hashes.
 8. **Postman collections** run with **Newman**: chained requests plus a data-driven security collection.
-9. **BDD scenarios** in Gherkin with Cucumber-style step definitions on the Page Objects.
+9. **BDD scenarios** in Gherkin (Cucumber) with step definitions on the Page Objects, including the four core bank flows: transfer, failed login, overdraft rejected, balance check.
 10. **AWS infrastructure as code** (CDK, TypeScript) with its own tests, validated in CI (not kept running, to avoid cost).
+
+## Framework design and test strategy
+
+This is a layered **test automation framework**: tests say *what* to check, and everything about *how* to reach the app lives in one shared layer below them. A UI change is fixed in one Page Object, an API change in one client helper, and a new requirement shows up in the report as soon as a test is tagged with it.
+
+```mermaid
+flowchart TB
+    subgraph Tests
+        specs[Playwright specs<br/>playwright/**/*.spec.ts]
+        bdd[Cucumber / Gherkin<br/>features/*.feature + steps]
+        sel[Selenium + Playwright scripts<br/>tests/*.test.js, run from the dashboard]
+        pm[Postman collections<br/>postman/]
+    end
+    subgraph Framework
+        po[Page Objects<br/>playwright/pages/, lib/selectors.js]
+        data[Test data<br/>per-test customers, Examples tables, CSV, .env]
+        api[API clients<br/>request fixture, signedInClient, JSON Schemas]
+    end
+    subgraph Reporting
+        rep[HTML · JUnit · blob · compliance report · PostgreSQL run history · Newman HTML]
+    end
+    Tests --> Framework --> sut[(Ledgerline demo bank<br/>+ dashboard API)]
+    Tests --> Reporting
+```
+
+### Layers
+
+| Layer | Where | What it does |
+| --- | --- | --- |
+| **Page objects** | [`playwright/pages/`](playwright/pages/): `LoginPage`, `RecorderPage`, `bank/AccountsPage`, `bank/TransferPage`, `bank/HistoryPage`. Selenium: [`lib/selectors.js`](lib/selectors.js) + [`lib/driver.js`](lib/driver.js) | One class per screen holds every locator and user action. Specs, BDD step definitions and the dashboard's Playwright scripts all go through them, so no test contains a raw selector. Locators prefer `data-testid`, roles and labels. |
+| **Test data** | [`playwright/support/bank.ts`](playwright/support/bank.ts) (`createCustomer`), Gherkin `Examples` tables, [`postman/data/malicious-names.csv`](postman/data/malicious-names.csv), `.env` | Every bank test creates its own customer with exact balances through a test-only route (`DEMO_BANK_TEST_HOOKS=true`, never enabled outside tests), so tests run in parallel without sharing balances, daily limits or lockout counters. Boundary values sit in tables next to the scenario. Real credentials only ever come from `.env` or CI secrets. |
+| **API clients** | Playwright's `request` fixture, `signedInClient()` in [`playwright/support/bank.ts`](playwright/support/bank.ts), [`playwright/support/schema.ts`](playwright/support/schema.ts), [`playwright/support/api-types.ts`](playwright/support/api-types.ts), Postman/Newman | Typed HTTP clients with their own cookie jars (one per customer, for IDOR tests). Responses are checked against JSON Schemas (Ajv) at runtime and TypeScript types at compile time; the bank API is also checked against its OpenAPI document. |
+| **Tests** | `playwright/{unit,api,bank,a11y,dashboard,specs}/`, `features/` | Specs and Gherkin scenarios. Each test is tagged with the requirement it proves (`@R18`). |
+| **Reporting** | [`playwright/reporters/`](playwright/reporters/), [`playwright/support/evidence.ts`](playwright/support/evidence.ts), `playwright.config.ts` | Playwright HTML report (traces, screenshots and video on failure), JUnit XML and blob reports in CI, the [compliance evidence report](#compliance-evidence-report) (requirement → tests → steps → screenshots), every run stored in PostgreSQL for flaky-test detection, and Newman HTML reports. |
+
+### What each suite covers
+
+| Suite (Playwright project or tool) | Covers | Runs |
+| --- | --- | --- |
+| `unit` | Bank rules and ledger maths, Codegen clean-up, reporters, run queue, OpenAPI document, README numbers. No browser, no server. | `npm run test:unit` |
+| `api` | Dashboard REST API: status codes, JSON Schema contracts, streaming, malicious input, security headers, run history vs. PostgreSQL, p95 latency | `npm run test:api` |
+| `bank` | Ledgerline API (business rules, IDOR, lockout, races, sessions) and UI (transfers, validation, sessions, accessibility) | `npm run test:bank` |
+| `a11y`, `dashboard` | Dashboard accessibility (axe-core, keyboard) and the Recorder end to end | `npm run test:a11y`, `npm run test:dashboard` |
+| `bdd-login`, `bdd-bank`, `bdd-recorder` | Gherkin scenarios for sign-in, transfer boundaries and the Recorder | `npm run test:bdd`, `npm run test:bank` |
+| `cucumber-bank` | Cucumber scenarios for the four core bank flows: successful transfer, failed login, overdraft rejected, balance check | `npm run test:cucumber` |
+| `chromium`, `firefox`, `webkit` | Login specs against `BANK_URL` (or Ledgerline when it isn't set) in three browser engines | `npm run test:pw` |
+| Postman (Newman) | The same API from a client's point of view, chained requests and data-driven security cases | `npm run test:postman` |
+| Selenium / Playwright scripts in `tests/` | The same login flows in both engines, run from the dashboard for side-by-side comparison | `npm start`, then **Run** |
+
+### Test pyramid
+
+Most checks sit at the bottom, where they are fast and point straight at the cause. Business rules such as the $2,500.00 daily limit are proven with boundary values in unit and API tests; the UI and BDD layers check only that a customer can actually reach those rules through the screens.
+
+```
+                 ┌───────────────────────────┐
+                 │   UI / end-to-end  (49)   │  bank UI, dashboard, a11y, login specs, 23 BDD scenarios
+             ┌───┴───────────────────────────┴───┐
+             │     Service / API  (68 + Postman)  │  dashboard API 41, bank API 27, 60 Postman assertions
+         ┌───┴───────────────────────────────────┴───┐
+         │              Unit  (119)                   │  rules, ledger, reporters, clean-up, contracts
+         └────────────────────────────────────────────┘
+```
+
+Counts are Playwright tests per layer from `npx playwright test --list` when this section was written (236 in total; the login specs run once per browser). The totals in [At a glance](#at-a-glance) are kept true by a unit test; these per-layer numbers are not, so treat them as the shape of the pyramid.
+
+### Test strategy
+
+The full **test strategy** (scope, risk-based priorities, traceability, entry and exit criteria) is in [`TEST_PLAN.md`](TEST_PLAN.md). The rules the code follows:
+
+- **Risk first.** Money movement, overdrafts, double spending, access to other customers' accounts and brute-force sign-in are P1 and covered at more than one layer.
+- **Lowest layer that can catch it.** A rule is tested where it's cheapest (unit or API, with boundary values and equivalence partitions). UI tests and BDD scenarios cover the flows a customer clicks through.
+- **Independent tests.** Fresh data per test, no shared state, no order dependence, so the suite runs fully parallel.
+- **No fixed sleeps.** Web-first assertions and explicit waits only.
+- **Flakiness is visible, not hidden.** CI retries a failing test up to twice, but a pass on retry is stored as "flaky" with its first failure, and the dashboard flags it.
+- **Traceable.** Every test carries a requirement tag; the compliance report shows each requirement's tests, steps and screenshots, and flags requirements with no test.
+- **Defects are written up** in a standard format: see [Bug reports](#bug-reports).
+
+## Bug reports
+
+[`docs/bugs/`](docs/bugs/) holds sample defect reports for problems found while building this suite (the ones in [Bugs this project caught](#bugs-this-project-caught)), each with title, steps to reproduce, expected and actual result, severity, priority, environment and a screenshot or log reference, plus the regression test that now guards it.
+
+| ID | Defect | Severity | Priority |
+| --- | --- | --- | --- |
+| [BUG-001](docs/bugs/BUG-001-run-buttons-same-accessible-name.md) | Every per-test "Run" button has the same accessible name | Medium | P2 |
+| [BUG-002](docs/bugs/BUG-002-unknown-api-route-returns-html.md) | Unknown `/api` routes return HTML instead of JSON | Medium | P3 |
+| [BUG-003](docs/bugs/BUG-003-passwords-in-compliance-report.md) | Typed passwords appear in the published compliance report | Critical | P1 |
+| [BUG-004](docs/bugs/BUG-004-list-overwrites-compliance-report.md) | `--list` overwrites the compliance report with "not run" | High | P2 |
+
+To file a new one, copy the [bug report template](docs/bugs/TEMPLATE.md).
 
 ---
 
 ## Table of Contents
 
+- [Framework design and test strategy](#framework-design-and-test-strategy)
+- [Bug reports](#bug-reports)
 - [Features](#features)
 - [How It Works](#how-it-works)
 - [Tech Stack](#tech-stack)
@@ -115,7 +209,7 @@ Tests are only useful if they find problems. These were found while building the
 - **Compliance evidence** — requirement tags on every test feed a custom reporter that builds an audit-ready traceability and evidence report, merged across CI jobs.
 - **Cross-browser** — the Playwright suite runs on Chromium, Firefox, and WebKit.
 - **API testing** — Playwright `request` tests validate the dashboard's REST API against JSON Schemas (Ajv), including negative and security-focused cases.
-- **CI/CD** — GitHub Actions runs API tests, then UI tests, on every push and pull request, and uploads both HTML reports.
+- **CI/CD** — GitHub Actions runs API tests, then UI tests, on every push and pull request, and uploads both HTML reports. A `Jenkinsfile` mirrors the pipeline for Jenkins.
 - **Failure artifacts** — traces, screenshots, and video are kept automatically when a Playwright test fails.
 - **Auto-discovered tests** — any `*.test.js` file in `/tests` appears in the dashboard automatically. No registration or wiring.
 - **Shared driver and selectors** — one WebDriver builder (`lib/driver.js`), one Playwright launcher (`lib/pw-browser.js`), and one locator map per framework, so a UI change on the bank page is fixed in one place.
@@ -258,8 +352,10 @@ npm run test:a11y          # accessibility tests
 npm run test:compliance    # suites that make up the compliance report
 npm run test:bdd           # BDD scenarios (Gherkin)
 npm run test:bank          # Ledgerline demo bank: API, UI and BDD
+npm run test:cucumber      # Cucumber: the four core bank flows
 npm run test:postman       # Postman collections with Newman
 npm run typecheck          # TypeScript type check
+npm run lint               # lint step of CI (strict type check, same as typecheck)
 npm run test:unit          # unit tests (Codegen clean-up)
 npm run record -- <name>   # record a new test with Codegen
 npm run test:ci            # everything that needs no bank credentials
@@ -453,14 +549,16 @@ Scenario Outline: Wrong credentials are rejected: <case>
 | --- | --- | --- |
 | `login.feature` (R1–R3) | Sign in and out; wrong credentials (Scenario Outline, 3 examples); password masking | Always (against your bank if the secrets are set, otherwise Ledgerline) |
 | `transfer.feature` (R17, R18) | Valid transfer; amount boundaries (Scenario Outline, 6 examples in Accepted / Rejected tables); daily limit | Always |
+| `bank-flows.feature` (R2, R18, R20, R21) | The four core bank flows: successful transfer, failed login, overdraft rejected, balance check | Always, as its own CI step (`npm run test:cucumber`) |
 | `recorder.feature` (R14, R15) | Record, review and save; stop early; invalid names (Scenario Outline, 4 examples) | Always, with the scripted Codegen stand-in |
 
-Step definitions (`features/steps/*.ts`) use Cucumber expressions such as `{string}` and `{int}` and work through the Page Objects (`LoginPage`, `RecorderPage`), so a UI change is still fixed in one place. `$BANK_USERNAME` in a table means "read it from `.env`", so no real credentials live in feature files.
+Step definitions (`features/steps/*.ts`) use Cucumber expressions such as `{string}` and `{int}` and work through the Page Objects (`LoginPage`, `RecorderPage`, `AccountsPage`, `TransferPage`, `HistoryPage`), so a UI change is still fixed in one place. `$BANK_USERNAME` in a table means "read it from `.env`", so no real credentials live in feature files.
 
 The scenarios run on the Playwright runner through [playwright-bdd](https://github.com/vitalets/playwright-bdd): `npx bddgen` turns each scenario into a Playwright test, so BDD gets the same traces, screenshots, parallel runs and CI as the rest of the suite. Gherkin tags such as `@R2` become Playwright tags, so **BDD scenarios show up in the compliance evidence report** with each `Given/When/Then` step listed as evidence.
 
 ```bash
-npm run test:bdd
+npm run test:bdd        # login and Recorder scenarios
+npm run test:cucumber   # core bank flows (features/bank-flows.feature)
 ```
 
 ## Postman Collections (Newman)
@@ -555,7 +653,7 @@ The clean-up logic has its own unit tests (`playwright/unit/recording.spec.ts`, 
 
 ## Continuous Integration
 
-`.github/workflows/playwright.yml` runs on every push and pull request:
+Continuous integration runs on GitHub Actions, and the same pipeline is defined for Jenkins. `.github/workflows/playwright.yml` runs on every push and pull request:
 
 ```mermaid
 flowchart LR
@@ -570,7 +668,7 @@ flowchart LR
 
 | Job | What it does |
 | --- | --- |
-| **Unit, API, database, dashboard, BDD, Postman and accessibility tests** | Type-checks, then runs everything that needs no bank credentials, against a throwaway PostgreSQL 16 service container. Runs the Postman collections with Newman. |
+| **Unit, API, database, dashboard, BDD, Postman and accessibility tests** | Type-checks, then runs everything that needs no bank credentials, against a throwaway PostgreSQL 16 service container. Runs the Cucumber bank flows as their own step, then the Postman collections with Newman. |
 | **UI tests** | Login specs and BDD login scenarios on Chromium, Firefox and WebKit. Runs only after the first job passes. |
 | **Docker image** | Builds the image, starts it, and runs the Postman collections against the running container. |
 | **AWS infrastructure** | Infrastructure tests and a full `cdk synth`. No AWS account needed. |
@@ -582,6 +680,21 @@ The UI tests need these repository secrets under **Settings → Secrets and vari
 - `BANK_URL`
 - `BANK_USERNAME`
 - `BANK_PASSWORD`
+
+### Jenkins
+
+The [`Jenkinsfile`](Jenkinsfile) is a declarative pipeline with the same continuous integration stages as the GitHub Actions workflow:
+
+| Stage | GitHub Actions equivalent |
+| --- | --- |
+| **Install** (`npm ci`, Playwright browsers) | "Install dependencies", "Install Playwright browsers" |
+| **Lint** (`npm run lint`, strict TypeScript check) | "Type-check the test suite" |
+| **Start PostgreSQL** (Docker `postgres:16` on a random local port) | `services: postgres` |
+| **API tests**, **Cucumber BDD**, **Postman (Newman)** | `api` job |
+| **E2E tests** (Chromium, Firefox, WebKit, BDD login) | `e2e` job |
+| **Publish report** (`post { always }`: merge results, JUnit, HTML Publisher, archived artifacts) | `compliance` job and report uploads |
+
+The agent needs Node.js 20 and Docker, plus the Pipeline, JUnit and HTML Publisher plugins. E2E tests run against the built-in Ledgerline bank unless you tick **USE_BANK_CREDENTIALS** and add `bank-url`, `bank-username` and `bank-password` as Secret text credentials. The Docker image, AWS CDK and GitHub Pages jobs are GitHub-only and are not mirrored.
 
 ## Running with Docker
 
@@ -683,9 +796,11 @@ bank-login-automation/
 │   ├── record.js          # npm run record: Codegen + clean-up
 │   └── run-postman.js     # npm run test:postman: Newman runner
 ├── docs/
-│   └── demo.gif           # Dashboard demo
+│   ├── demo.gif           # Dashboard demo
+│   └── bugs/              # Defect reports + bug report template
 ├── .github/workflows/
 │   └── playwright.yml     # CI pipeline: API job → UI job
+├── Jenkinsfile            # Same pipeline for Jenkins
 ├── public/
 │   ├── index.html         # Dashboard UI
 │   ├── recorder.html      # Recorder UI
@@ -697,6 +812,8 @@ bank-login-automation/
 ├── features/              # BDD: Gherkin feature files
 │   ├── login.feature
 │   ├── recorder.feature
+│   ├── transfer.feature
+│   ├── bank-flows.feature # Cucumber: core bank flows
 │   └── steps/             # Step definitions + fixtures (TypeScript)
 ├── postman/               # Postman collections, environment, CSV test data
 ├── infra/                 # AWS CDK app, infrastructure tests, deploy guide

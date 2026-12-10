@@ -10,3 +10,4 @@ compliance-report/
 all-blob-reports/
 reports/
 .features-gen/
+playwright-report-cucumber/
