@@ -232,6 +232,13 @@
       "category": "AI security",
       "control": "OWASP Top 10 for LLM Applications 2025 (LLM01, LLM02, LLM05, LLM06, LLM07, LLM09, LLM10)",
       "risk": "P1"
+    },
+    {
+      "id": "R34",
+      "title": "Bug Hunt agents run in a sandbox that can only reach the app under test, stop at a hard step limit and before exceeding a dollar limit (default $0.50), and file findings in a validated JIRA-style format",
+      "category": "Test integrity",
+      "control": "OWASP LLM06: Excessive Agency; OWASP LLM10: Unbounded Consumption",
+      "risk": "P1"
     }
   ]
 }

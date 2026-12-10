@@ -28,7 +28,9 @@
     "test:mutant": "playwright test --project=unit --project=api --project=bank --grep @R32",
     "demo:mutant": "bash scripts/mutant-bank-demo.sh all",
     "test:chatbot": "playwright test --project=unit --project=bank --grep @R33",
-    "test:chatbot:live": "playwright test --project=live"
+    "test:chatbot:live": "playwright test --project=live",
+    "agent": "node scripts/bug-hunt-agent.js",
+    "test:agents": "playwright test --project=bank --grep @R34"
   },
   "keywords": [
     "selenium",

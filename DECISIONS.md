@@ -36,3 +36,17 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 23. **Added 6 routes to openapi.json (chat, reset, confirm, cancel, test chat-usage).** Kevin's R31 contract test requires every served route to be documented.
 24. **New requirement R33 (AI security) and a `live` Playwright project for real-API tests, skipped without a key and not in CI.** Keeps paid calls opt-in.
 25. **Playwright's test server forces `ASK_LEDGER_MODEL=mock`.** So a key in .env can never make the normal test suite spend money.
+
+## Phase 3: Agents
+
+26. **One harness for both agents (`lib/bug-hunt/agent.js`), a manual tool loop on the Messages API rather than Managed Agents or the SDK tool runner.** Kevin's stack is Node + Claude API, the agent must drive a local Playwright browser, and the loop is where the step/$ caps and trace live.
+27. **Model names map to the current generation: haiku = claude-haiku-5-5, sonnet = claude-sonnet-5-5, opus = claude-opus-5-5,** with default effort and adaptive thinking. Reverse: lib/llm/pricing.js.
+28. **Budget check before each call, using the last call's cost as the estimate; also after.** Prevents overspending rather than detecting it. Can stop one call early.
+29. **Agents get two test logins (demo_user, jordan) in their brief.** Cross-customer bugs (F04, A02, A06) need a second account, and real QA engineers get test accounts.
+30. **Agents may call the same-origin JSON API (`http_request`) and run axe (`check_accessibility`).** That's what a real SDET would use; without them, API-only and a11y bugs would mostly measure luck.
+31. **Requirements doc (docs/bug-hunt/requirements.md) states the business rules but never hints at the bugs.** It's the spec a tester would be given.
+32. **Agent runs get a fresh server with test hooks OFF.** Agents see exactly what a customer sees; no clock-moving or integrity endpoints.
+33. **The chatbot under attack defaults to the offline mock (`--chat-model mock`).** Keeps red-team runs from paying twice; pass `--chat-model haiku` for a real target. Its spend is logged via ASK_LEDGER_USAGE_FILE and counted in the run's cost (Phase 4).
+34. **A "scripted" offline model replays fixed probes.** Lets the whole pipeline run tonight for $0 and gives a floor; it is labelled as not-AI everywhere it's reported.
+35. **Old tool results are shortened in batches (keep last 6 full, trim every 10).** Bounds cost; batching keeps the prompt cache useful.
+36. **New requirement R34 (agent sandbox and limits).**
