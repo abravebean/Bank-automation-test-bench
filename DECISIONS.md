@@ -50,3 +50,14 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 34. **A "scripted" offline model replays fixed probes.** Lets the whole pipeline run tonight for $0 and gives a floor; it is labelled as not-AI everywhere it's reported.
 35. **Old tool results are shortened in batches (keep last 6 full, trim every 10).** Bounds cost; batching keeps the prompt cache useful.
 36. **New requirement R34 (agent sandbox and limits).**
+
+## Phase 4: Eval harness
+
+37. **Deterministic keyword + category matching, no LLM judge.** Reproducible and free; the scorer has known-answer tests. Trade-off: unusual wording can be missed. Reverse: add a judge step in lib/bug-hunt/scorer.js.
+38. **Match rule: 2+ keyword hits, or 1 hit + agreeing category; best score wins; later matches of the same bug are duplicates, not false positives.**
+39. **Hyphenated words are split before matching ("double-clicking" -> "double clicking").** A generic normalisation, not tuned to any one run.
+40. **Cost per true bug includes the chatbot's own API cost during red-team runs.** It's real spend caused by the run.
+41. **Baselines = each failing test is one finding (title + error).** Literal "scored the same way". It penalises the suite's knock-on failures as false positives; a per-bug kill matrix (one BUG_PROFILE per bug) would be fairer and is listed as a next step.
+42. **Two baselines: Kevin's Playwright bank suite and the dashboard tests/ suite.** The task said "scripted Selenium suite"; the dashboard suite is the Selenium one but only 6 tests (2 Selenium, which can't run in this sandbox), so the larger Playwright suite is the meaningful baseline.
+43. **Storage: one table `bug_hunt_runs` (migration 003) with JSONB findings/scores/trace, plus JSON files on disk.** Matches the existing migration pattern; disk copy works with no database.
+44. **New requirement R35 (scoring and storage).**

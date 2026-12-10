@@ -239,6 +239,13 @@
       "category": "Test integrity",
       "control": "OWASP LLM06: Excessive Agency; OWASP LLM10: Unbounded Consumption",
       "risk": "P1"
+    },
+    {
+      "id": "R35",
+      "title": "Bug Hunt scoring is deterministic and reproducible: findings are matched to bugs/manifest.json, recall, precision, false positives, cost per true bug and time are reported per category, repeated runs report mean and spread, and every run is stored",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test completion reporting",
+      "risk": "P1"
     }
   ]
 }

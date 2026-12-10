@@ -30,7 +30,9 @@
     "test:chatbot": "playwright test --project=unit --project=bank --grep @R33",
     "test:chatbot:live": "playwright test --project=live",
     "agent": "node scripts/bug-hunt-agent.js",
-    "test:agents": "playwright test --project=bank --grep @R34"
+    "test:agents": "playwright test --project=bank --grep @R34",
+    "eval": "node scripts/bug-hunt-eval.js",
+    "test:eval": "playwright test --project=unit --project=bank --grep @R35"
   },
   "keywords": [
     "selenium",
