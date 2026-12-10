@@ -26,7 +26,7 @@ test.describe('README numbers', () => {
     test.setTimeout(60_000);
     // Every project except "recorded", whose tests are whatever recordings exist on this machine.
     // Needs the BDD specs generated first (npx bddgen), as CI and the npm scripts do.
-    const projects = ['unit', 'api', 'bank', 'a11y', 'dashboard', 'bdd-login', 'bdd-bank', 'bdd-recorder', 'chromium', 'firefox', 'webkit'];
+    const projects = ['unit', 'api', 'bank', 'a11y', 'dashboard', 'bdd-login', 'bdd-bank', 'cucumber-bank', 'bdd-recorder', 'chromium', 'firefox', 'webkit'];
     const out = execFileSync(
       process.execPath,
       [require.resolve('@playwright/test/cli'), 'test', '--list', '--reporter=json', ...projects.map((p) => `--project=${p}`)],

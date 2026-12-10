@@ -134,6 +134,15 @@ export default defineConfig({
       },
     },
     {
+      // Cucumber / BDD: the four core bank flows (npm run test:cucumber).
+      ...defineBddProject({ name: 'cucumber-bank', features: 'features/bank-flows.feature', steps: 'features/steps/*.ts' }),
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: `http://localhost:${API_PORT}`,
+        launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
+      },
+    },
+    {
       ...defineBddProject({ name: 'bdd-recorder', features: 'features/recorder.feature', steps: 'features/steps/*.ts' }),
       // The recorder handles one recording at a time, so wait for the other Recorder tests to finish.
       dependencies: ['dashboard'],

@@ -55,6 +55,16 @@ jobs:
       - name: Run unit, API, database, dashboard, demo bank, BDD & accessibility tests
         run: npx playwright test --project=unit --project=api --project=a11y --project=dashboard --project=bdd-recorder --project=bank --project=bdd-bank
 
+      # Cucumber / BDD: the four core bank flows in features/bank-flows.feature.
+      # Own blob file and HTML folder, so it doesn't overwrite the reports of the step above.
+      - name: Run Cucumber BDD bank flows
+        if: ${{ !cancelled() }}
+        env:
+          CI_JOB_ID: cucumber
+          PWTEST_BLOB_DO_NOT_REMOVE: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-cucumber
+        run: npm run test:cucumber
+
       - name: Run Postman collections (Newman)
         if: ${{ !cancelled() }}
         run: npm run test:postman
@@ -65,6 +75,14 @@ jobs:
         with:
           name: api-test-report
           path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Cucumber BDD report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-report
+          path: playwright-report-cucumber/
           retention-days: 14
 
       - name: Upload raw results for the compliance report
