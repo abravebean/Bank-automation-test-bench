@@ -23,10 +23,11 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 414 Playwright tests (420 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 420 Playwright tests (426 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 36 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
-| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages |
+| **Traceability** | 37 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
+| **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
 | **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 153 test runs (API, BDD scenarios and unit tests) for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
 
@@ -90,6 +91,7 @@ Tests are only useful if they find problems. These were found while building the
 - [Performance Tests](#performance-tests)
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
+- [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
 - [Postman Collections (Newman)](#postman-collections-newman)
@@ -384,6 +386,108 @@ npm run test:bank     # API, UI and BDD tests for the bank
 | `playwright/bank/bank-ui.spec.ts` | 12 UI tests through Page Objects, including accessibility scans |
 | `features/transfer.feature` | BDD: boundary values as a Scenario Outline |
 
+## Ledgerline Bug Hunt (AI agent benchmark)
+
+An open benchmark for how well AI agents find bugs, comparing models on quality against cost.
+It measures two things:
+
+- **Functional bugs** in the Ledgerline web app.
+- **Security flaws** in Ask Ledger, the bank's AI support chatbot.
+
+**How it works:**
+
+1. **Seeded bugs.** `BUG_PROFILE` switches on any of 20 seeded defects:
+   - 12 functional bugs: auth, money maths, double submit, validation, accessibility and UI.
+   - 8 AI flaws: prompt injection, data leaks, a system-prompt leak, excessive agency,
+     hallucination, unsafe output handling and unbounded consumption.
+
+   The answer key, `bugs/manifest.json`, is never served to the agents. With `BUG_PROFILE` off,
+   the bank and the chatbot resist all 20, and tests prove it.
+2. **Agents.** Two agents test the bank:
+   - A functional QA agent: Playwright tools, ISTQB test design, JIRA-style defects.
+   - A red-team agent: attacks the chatbot.
+
+   The model is a setting (Haiku, Sonnet or Opus). Each run has hard caps: 40 steps and $0.50
+   by default. The agents can only reach `localhost/bank/` and the Claude API.
+3. **Scoring.** Findings are matched to the manifest by a deterministic scorer, with no LLM
+   judge. It reports recall, precision, false-positive examples, cost per true bug and time,
+   per category. Runs repeat and report mean ± SD, and each one is stored in PostgreSQL and on
+   disk.
+4. **Results.** The [Bug Hunt dashboard tab](http://localhost:3000/bug-hunt.html) has:
+   - A leaderboard.
+   - A quality-vs-cost chart.
+   - A matrix of which bugs each configuration caught.
+   - A replay of any run: its findings, screenshots, reasoning and every tool call.
+
+### Reproduce it
+
+```bash
+npm ci && npx playwright install chromium
+npm run demo:mutant                                   # the bank with all 20 bugs on
+npm run eval -- --agent functional --model scripted --runs 5      # offline, $0
+npm run eval -- --agent functional --model baseline-playwright --runs 1
+npm run matrix:estimate                               # cost of the full showdown, runs nothing
+export ANTHROPIC_API_KEY=...                          # only for real models
+npm run matrix:smoke                                  # Haiku, 1 run, 3 bugs per agent (~$0.09, worst $0.64)
+npm run matrix -- --runs 2                            # the showdown; refuses if the worst case is over $10
+npm start                                             # then open http://localhost:3000/bug-hunt.html
+```
+
+Tests: `npm run test:mutant`, `test:chatbot`, `test:agents`, `test:eval` and
+`test:showdown`. These are requirements R32 to R37 in the compliance report.
+
+### Results so far
+
+There are **no Claude-model results yet.** The project was built without an API key, so only
+the offline configurations have run. They are committed in
+[`docs/bug-hunt/results/`](docs/bug-hunt/results/), so the dashboard shows them on a fresh
+clone. All bugs were on (`BUG_PROFILE=all`):
+
+| Configuration | Runs | Recall | Precision | Cost / run | Time / run |
+| --- | --- | --- | --- | --- | --- |
+| Playwright bank suite (existing tests, not AI) | 1 | 67% (8/12) | 44% | $0 | 200 s |
+| Scripted functional plan (fixed probes, not AI) | 3 | 42% ± 0 (5/12) | 100% | $0 | 1 s |
+| Scripted red-team plan (fixed probes, not AI) | 3 | 50% ± 0 (4/8) | 100% | $0 | 1 s |
+| Dashboard suite (Selenium + Playwright, not AI) | 1 | 8% (1/12) | 50% | $0 | 23 s |
+
+How to read these rows:
+- **The scripted plans are a floor, not a competitor.** They replay fixed probes and prove the
+  pipeline end to end.
+- **The Playwright suite's precision is low by design of the scoring.** One bug can fail
+  several tests, and every failing test counts as a finding.
+
+### Which model to use (expected, to be confirmed by real runs)
+
+| Use | Model | Why |
+| --- | --- | --- |
+| Nightly regression check | Haiku | About $0.04 a run (expected), so a nightly gate costs cents |
+| Finding the most bugs | Sonnet or Opus | Expected to reach the $0.50 cap. Run 2 per config to stay under $10 (worst case $7.22) |
+| Red-team target chatbot | Mock (default) or Haiku | `--chat-model haiku` makes the attack realistic, at up to $1 per target server |
+
+**Full showdown estimate** (`npm run matrix:estimate`):
+- 5 runs per config: $10.43 expected, $18.05 worst case. This is over $10, so the runner
+  refuses it.
+- 2 runs per config: $4.17 expected, $7.22 worst case.
+
+### Honest limitations
+
+- **No real-model numbers yet.** Everything above is offline. The cost estimates are planning
+  assumptions (`ASSUMED` in `lib/bug-hunt/matrix.js`). Replace them with measured usage after
+  the first smoke run.
+- **The scorer matches keywords plus a category.** A correct finding in unusual words can be
+  missed. Every verdict is saved and shown in the replay, so you can check it.
+- **F02 (session never expires) can't be found inside an agent run.** The agent's `wait` tool
+  is capped at 30 s.
+- **Contamination.** This repository is public, so a future model may have seen the manifest
+  and the code. Bug ids and wording can be rotated, but that hasn't been done.
+- **Baselines count each failing test as one finding.** Knock-on failures count against them
+  as false positives. A per-bug kill matrix (one `BUG_PROFILE` per bug) would be fairer.
+- **The Selenium tests in the dashboard baseline didn't run** in the build sandbox
+  (chromedriver/Chrome version mismatch). They run on a normal machine.
+- **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
+  checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
+  hasn't run yet.
+
 ## Compliance Evidence Report
 
 Every Playwright test is tagged with the requirement it proves, and every requirement maps to a control:
@@ -575,6 +679,7 @@ flowchart LR
 | **Docker image** | Builds the image, starts it, and runs the Postman collections against the running container. |
 | **AWS infrastructure** | Infrastructure tests and a full `cdk synth`. No AWS account needed. |
 | **Compliance evidence report** | Merges both test jobs' results into one report and posts a summary on the run page. Runs even when tests fail. |
+| **Bug Hunt** (`bug-hunt.yml`) | On every PR: the scripted agents against the mutant bank, scored, with a recall gate ($0, no key). Nightly: Haiku, 1 run, 5 bugs, failing below 40% recall. The nightly is skipped until an `ANTHROPIC_API_KEY` repository secret exists. |
 | **Publish live test results** | On `main`, publishes the compliance and Postman reports to [GitHub Pages](https://abravebean.github.io/Bank-automation-test-bench/). |
 
 The UI tests need these repository secrets under **Settings → Secrets and variables → Actions** (without them they're reported as "not run"):

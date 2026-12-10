@@ -74,3 +74,13 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 52. **Leaderboard groups runs by agent + model + bug set.** A 3-bug smoke run isn't comparable with a 20-bug run, so they are separate rows.
 53. **Chart: colour = agent (blue functional, orange red team), shape = AI (circle/square) vs not AI (hollow diamond), direct labels, table above as the accessible view.** Orange has a contrast warning on this surface, which the labels and table cover.
 54. **New requirement R36 (showdown runner and Bug Hunt tab).**
+
+## Phase 6: CI + write-up
+
+55. **The existing `playwright.yml` already runs every new Bug Hunt test on each PR (unit, api, bank, a11y, dashboard projects); a new `bug-hunt.yml` adds the end-to-end offline pipeline (scripted agents vs mutant bank, scored, recall gate at 40%).** Kevin's workflow file is untouched. The scripted plans score 45% pooled, so 40% catches a broken probe, scorer or seeded bug.
+56. **Nightly = Haiku, 1 run, 5 bugs split 3 functional (F01, F04, F06) + 2 red team (A02, A03), $0.25 cap per run, recall gate 40% pooled.** "5 bugs" was read as five in total across both agents. Reverse: edit the two eval lines in bug-hunt.yml.
+57. **"Disabled until the secret exists" = a key-check job; the nightly job is skipped (not failed) when ANTHROPIC_API_KEY is empty.** No repo variable or settings change needed; adding the secret switches it on. The schedule still triggers a few-second skipped run each night.
+58. **Nightly red-team target uses the offline mock chatbot.** Keeps the nightly to one model bill; pass `--chat-model haiku` for a realistic target.
+59. **The dashboard's Selenium tests stay out of CI.** They were never in CI and need a matching chromedriver; the baseline runner reports them as "not run" rather than failing.
+60. **README "Results so far" shows only offline numbers and says so in its first line.** No model recommendation is presented as measured; the table is labelled "expected, to be confirmed".
+61. **New requirement R37 (Bug Hunt in CI).**

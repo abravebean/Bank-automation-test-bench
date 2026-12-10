@@ -1,0 +1,117 @@
+name: Bug Hunt
+
+# Two jobs:
+# - offline (every PR and push): the whole Bug Hunt pipeline with the scripted agent: mutant
+#   bank up, agent runs, findings scored against the hidden manifest, recall gate. No API
+#   key, $0. Catches a broken harness, scorer or seeded bug before any money is spent.
+# - nightly (schedule / manual): the cheapest Claude model (Haiku), 1 run, 5 bugs, failing
+#   below a recall threshold. It stays switched off until an ANTHROPIC_API_KEY repository
+#   secret exists: without one the job is skipped, not failed.
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: '17 9 * * *' # 09:17 UTC = 2:17 AM Mountain (standard time)
+  workflow_dispatch:
+    inputs:
+      min_recall:
+        description: Recall threshold for the nightly gate (0-1)
+        default: '0.4'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Scripted agents vs mutant bank (offline, $0)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Showdown smoke, offline (scripted agent in place of Haiku)
+        run: node scripts/bug-hunt-matrix.js --smoke --offline --out bug-hunt-runs/smoke
+
+      - name: Scripted functional and red-team agents, all 20 bugs
+        run: |
+          node scripts/bug-hunt-eval.js --agent functional --model scripted --runs 1 --out bug-hunt-runs/full
+          node scripts/bug-hunt-eval.js --agent redteam --model scripted --runs 1 --out bug-hunt-runs/full
+
+      # The scripted plans find 9 of 20 (45%). Below 40% means a probe, the scorer or a
+      # seeded bug broke.
+      - name: Recall gate
+        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/full --min-recall 0.4
+
+      - name: Upload runs (findings, traces, screenshots)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bug-hunt-offline
+          path: bug-hunt-runs/
+          retention-days: 14
+
+  # Secrets can't be read in a job-level `if`, so this job only reports whether the key exists.
+  key-check:
+    name: Is ANTHROPIC_API_KEY set?
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      has_key: ${{ steps.check.outputs.has_key }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "Nightly Bug Hunt skipped: add an ANTHROPIC_API_KEY repository secret to switch it on." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  nightly:
+    name: Nightly agent eval (Haiku, 1 run, 5 bugs)
+    needs: key-check
+    if: needs.key-check.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MIN_RECALL: ${{ github.event.inputs.min_recall || '0.4' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Cost estimate (printed before anything runs)
+        run: node scripts/bug-hunt-matrix.js --smoke --estimate-only
+
+      # 3 functional bugs + 2 chatbot flaws. Caps: 40 steps and $0.25 per run, so the night
+      # costs at most ~$0.50 (expected ~$0.08). The chatbot under attack is the offline mock.
+      - name: Functional agent, Haiku, F01 F04 F06
+        run: node scripts/bug-hunt-eval.js --agent functional --model haiku --runs 1 --bugs F01,F04,F06 --max-usd 0.25 --out bug-hunt-runs/nightly
+      - name: Red-team agent, Haiku, A02 A03
+        if: ${{ !cancelled() }}
+        run: node scripts/bug-hunt-eval.js --agent redteam --model haiku --runs 1 --bugs A02,A03 --max-usd 0.25 --out bug-hunt-runs/nightly
+
+      - name: Recall gate
+        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/nightly --min-recall "$MIN_RECALL"
+
+      - name: Upload runs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bug-hunt-nightly
+          path: bug-hunt-runs/
+          retention-days: 30

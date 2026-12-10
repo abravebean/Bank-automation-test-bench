@@ -253,6 +253,13 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-3 test completion reporting",
       "risk": "P2"
+    },
+    {
+      "id": "R37",
+      "title": "CI runs the offline Bug Hunt pipeline on every pull request with a recall gate, and a nightly agent eval (cheapest model, 1 run, 5 bugs) that stays off until an API key secret exists and fails below a recall threshold",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test monitoring and control",
+      "risk": "P2"
     }
   ]
 }
