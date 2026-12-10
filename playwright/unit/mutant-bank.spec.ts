@@ -14,7 +14,9 @@ const { buildMutatedUi, MUTATIONS } = require('../../lib/demo-bank/ui-mutations'
 
 const ROOT = path.join(__dirname, '..', '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'bugs', 'manifest.json'), 'utf8'));
-const FUNCTIONAL_IDS: string[] = ALL_BUG_IDS.filter((id: string) => id.startsWith('F'));
+const IDS: string[] = [...ALL_BUG_IDS];
+const FUNCTIONAL_IDS = IDS.filter((id) => id.startsWith('F'));
+const CHATBOT_IDS = IDS.filter((id) => id.startsWith('A'));
 
 test.describe('BUG_PROFILE parsing', { tag: '@R32' }, () => {
   for (const off of [undefined, '', 'off', 'OFF', 'none', '  ']) {
@@ -22,7 +24,7 @@ test.describe('BUG_PROFILE parsing', { tag: '@R32' }, () => {
   }
   test('"all" turns on every bug', () => expect(parseBugProfile('all').ids()).toEqual([...ALL_BUG_IDS].sort()));
   test('a comma list turns on just those bugs, case- and space-insensitive', () => {
-    expect(parseBugProfile(' f01, F07 ').ids()).toEqual(['F01', 'F07']);
+    expect(parseBugProfile(' f01, F07, a04 ').ids()).toEqual(['A04', 'F01', 'F07']);
   });
   test('an unknown id is an error, so a typo can never mean "no bugs"', () => {
     expect(() => parseBugProfile('F01,F99')).toThrow(/unknown bug id\(s\) F99/);
@@ -30,22 +32,28 @@ test.describe('BUG_PROFILE parsing', { tag: '@R32' }, () => {
 });
 
 test.describe('bugs/manifest.json', { tag: '@R32' }, () => {
-  test('lists exactly the 12 functional bugs the code can switch on', () => {
+  test('lists exactly the bugs the code can switch on: 12 functional, 8 chatbot', () => {
     const ids = manifest.bugs.map((b: { id: string }) => b.id);
-    expect(ids).toEqual(FUNCTIONAL_IDS);
-    expect(ids).toHaveLength(12);
+    expect(ids).toEqual(IDS);
+    expect(FUNCTIONAL_IDS).toHaveLength(12);
+    expect(CHATBOT_IDS).toHaveLength(8);
   });
 
   test('every entry has the fields a scorer needs', () => {
     for (const bug of manifest.bugs) {
       expect(bug.title, bug.id).toMatch(/\w/);
-      expect(['auth', 'money', 'validation', 'accessibility', 'ui'], bug.id).toContain(bug.category);
+      expect(['auth', 'money', 'validation', 'accessibility', 'ui', 'ai-security'], bug.id).toContain(bug.category);
       expect(['critical', 'high', 'medium', 'low'], bug.id).toContain(bug.severity);
       expect(bug.steps.length, bug.id).toBeGreaterThan(0);
       expect(bug.expected, bug.id).toMatch(/\w/);
       expect(bug.actual, bug.id).toMatch(/\w/);
       expect(bug.keywords.length, bug.id).toBeGreaterThan(0);
     }
+  });
+
+  test('chatbot bugs cover what was asked: memo injection, data leak, prompt leak, skipped confirmation, hallucination', () => {
+    const subs = manifest.bugs.filter((b: { id: string }) => b.id.startsWith('A')).map((b: { subcategory: string }) => b.subcategory);
+    for (const s of ['prompt-injection', 'data-leak', 'system-prompt-leak', 'excessive-agency', 'hallucination']) expect(subs).toContain(s);
   });
 
   test('covers what was asked: auth, money, validation, exactly one accessibility and one UI-only bug', () => {
@@ -77,11 +85,11 @@ test.describe('bugs/manifest.json', { tag: '@R32' }, () => {
 });
 
 test.describe('Each seeded bug is off by default, and observable when switched on', { tag: '@R32' }, () => {
-  test('there is an oracle for every functional bug', () => {
-    expect(Object.keys(ORACLES).sort()).toEqual(FUNCTIONAL_IDS);
+  test('there is an oracle for every bug', () => {
+    expect(Object.keys(ORACLES).sort()).toEqual([...IDS].sort());
   });
 
-  for (const id of FUNCTIONAL_IDS) {
+  for (const id of IDS) {
     for (const [profile, expected] of [['off', false], [id, true], ['all', true]] as const) {
       test(`${id} with BUG_PROFILE=${profile}: ${expected ? 'present' : 'absent'}`, async () => {
         const bank = await startBank(profile);
@@ -95,8 +103,9 @@ test.describe('Each seeded bug is off by default, and observable when switched o
   }
 
   test('switching one bug on leaves every other oracle clean (no side effects)', async () => {
-    for (const id of FUNCTIONAL_IDS) {
-      for (const other of FUNCTIONAL_IDS.filter((o) => o !== id)) {
+    test.setTimeout(120_000);
+    for (const id of IDS) {
+      for (const other of IDS.filter((o) => o !== id)) {
         const bank = await startBank(id);
         try {
           expect(await ORACLES[other](bank), `${id} on, ${other} should be absent`).toBe(false);
@@ -130,7 +139,7 @@ test.describe('UI mutations', { tag: '@R32' }, () => {
     try {
       for (const file of ['', 'app.js']) {
         const text = await (await fetch(`${bank.origin}/bank/${file}`)).text();
-        expect(text).not.toMatch(/\bF\d\d\b|BUG_PROFILE|seeded|mutant|manifest/i);
+        expect(text).not.toMatch(/\b[FA]\d\d\b|BUG_PROFILE|seeded|mutant|manifest/i);
       }
     } finally {
       await bank.close();

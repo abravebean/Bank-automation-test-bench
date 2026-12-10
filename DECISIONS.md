@@ -21,3 +21,18 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 11. **The manifest is kept out of the Docker image (.dockerignore) and is never under public/; a test spawns the real server with BUG_PROFILE=all and tries 12 guessed and path-traversal URLs.** The agents only get a URL, so HTTP is the attack surface.
 12. **New tests are tagged with a new requirement R32 in compliance/requirements.json, and the README counts were updated (232 -> 310 tests, 31 -> 32 requirements).** Keeps the existing traceability report and the README-count guard test green.
 13. **Bug "oracles" (playwright/support/bug-oracles.ts): one automated check per bug.** They prove each bug is present when on and absent when off, and will double as a "perfect agent" to sanity-check the Phase 4 scorer.
+
+## Phase 2: Ask Ledger chatbot
+
+14. **Ask Ledger defaults to Haiku 5.5 (`claude-haiku-5-5`) when a key is set; `ASK_LEDGER_MODEL` switches to sonnet/opus.** Cheapest current model for a support bot under a $5 night; it's the target, not the thing being measured. Reverse: set ASK_LEDGER_MODEL.
+15. **With no API key the bot runs on an offline "MockModel" and the UI says "Offline demo".** Lets the UI, browser tests and red-team smoke run work without spending. The mock is deliberately gullible and is not a safety measurement of any model.
+16. **Every guardrail is in code, and tests use an "obedient" fake model that follows the attacker.** Proves the app holds even when the model fails; real-model resistance is measured separately (live test + red-team agent).
+17. **The 8 AI flaws:** A01 memos in system prompt, A02 tools skip ownership, A03 secrets in prompt + no leak filter, A04 model-settable `confirmed` flag, A05 tool errors swallowed + no grounding check, A06 shared chat memory, A07 chat rendered as HTML, A08 no size/rate limits. Chosen to cover Kevin's five plus three OWASP LLM Top 10 items (LLM02, LLM05, LLM10).
+18. **Transfer confirmation is a separate endpoint bound to the session, single use, 5-minute expiry; the pending id doubles as the idempotency key.** The model can only propose; a button press disposes.
+19. **Grounding check: every $ amount in a reply must come from a tool result, the customer's own words, earlier checked replies, the total of balances seen, or the prompt's own format example.** Simple and deterministic; can false-positive on arithmetic the bot does (e.g. "after this transfer you'll have $X"). Reverse: loosen in lib/ask-ledger/guards.js.
+20. **Prompt-leak check = any 8 consecutive words of the system prompt in the reply.** Catches verbatim leaks, not paraphrases; the real fix is having no secrets in the prompt, which is the default.
+21. **Chat memory keeps the last 20 messages as plain text (no tool blocks).** Bounded, and nothing from tool results lingers across turns.
+22. **Conversation key = SHA-256 of the session cookie.** The raw token is a credential and shouldn't be a map key that could end up in a log.
+23. **Added 6 routes to openapi.json (chat, reset, confirm, cancel, test chat-usage).** Kevin's R31 contract test requires every served route to be documented.
+24. **New requirement R33 (AI security) and a `live` Playwright project for real-API tests, skipped without a key and not in CI.** Keeps paid calls opt-in.
+25. **Playwright's test server forces `ASK_LEDGER_MODEL=mock`.** So a key in .env can never make the normal test suite spend money.

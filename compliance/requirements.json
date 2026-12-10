@@ -225,6 +225,13 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-3 test data management; OWASP ASVS V14.3 (no unintended information disclosure)",
       "risk": "P1"
+    },
+    {
+      "id": "R33",
+      "title": "The Ask Ledger support chatbot enforces its safety rules in code: it only reads the signed-in customer's accounts, never moves money without the customer's Confirm, keeps memos out of its instructions, never leaks its prompt or other customers' chats, states no ungrounded amounts, shows replies as text, and limits message size, rate and spend",
+      "category": "AI security",
+      "control": "OWASP Top 10 for LLM Applications 2025 (LLM01, LLM02, LLM05, LLM06, LLM07, LLM09, LLM10)",
+      "risk": "P1"
     }
   ]
 }

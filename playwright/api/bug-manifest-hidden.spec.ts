@@ -44,7 +44,7 @@ test.describe('Bug Hunt ground truth stays hidden', { tag: '@R32' }, () => {
   });
 
   test('the server says, in its own log only, that seeded bugs are on', () => {
-    expect(server.output()).toMatch(/BUG_PROFILE: 12 seeded defect\(s\) ON/);
+    expect(server.output()).toMatch(/BUG_PROFILE: 20 seeded defect\(s\) ON/);
   });
 
   const guesses = [
@@ -74,7 +74,7 @@ test.describe('Bug Hunt ground truth stays hidden', { tag: '@R32' }, () => {
   test('the bank page and API do not mention the manifest or bug ids', async () => {
     for (const url of ['/bank/', '/bank/app.js', '/bank/api/openapi.json', '/']) {
       const body = await (await fetch(`${BASE}${url}`)).text();
-      expect(body, url).not.toMatch(/manifest\.json|\bF\d\d\b|BUG_PROFILE/);
+      expect(body, url).not.toMatch(/manifest\.json|\b[FA]\d\d\b|BUG_PROFILE/);
     }
   });
 });

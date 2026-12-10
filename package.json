@@ -26,7 +26,9 @@
     "test:bdd": "bddgen && playwright test --project=bdd-login --project=bdd-recorder",
     "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank",
     "test:mutant": "playwright test --project=unit --project=api --project=bank --grep @R32",
-    "demo:mutant": "bash scripts/mutant-bank-demo.sh all"
+    "demo:mutant": "bash scripts/mutant-bank-demo.sh all",
+    "test:chatbot": "playwright test --project=unit --project=bank --grep @R33",
+    "test:chatbot:live": "playwright test --project=live"
   },
   "keywords": [
     "selenium",
@@ -58,6 +60,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "pg": "^8.13.1",
