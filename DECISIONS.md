@@ -84,3 +84,28 @@ reasoning so it can be reversed. "Reverse:" says what to change.
 59. **The dashboard's Selenium tests stay out of CI.** They were never in CI and need a matching chromedriver; the baseline runner reports them as "not run" rather than failing.
 60. **README "Results so far" shows only offline numbers and says so in its first line.** No model recommendation is presented as measured; the table is labelled "expected, to be confirmed".
 61. **New requirement R37 (Bug Hunt in CI).**
+
+## v3: arena, rigor, fix loop (2026-12-10, afternoon)
+
+Kevin approved all three ideas (the bank fights back; prove the scores are true; fix what it finds) and said he couldn't answer questions.
+
+62. **Branch `claude/project-thread-jen4xt`, cut from `bug-hunt-v2`; one PR into `bug-hunt-v2`, not `main`.** Keeps v3 reviewable on its own and keeps main untouched. Reverse: retarget the PR to main after bug-hunt-v2 merges.
+63. **Still no API key, so every new Claude path (planter, hunter, fixer) is built and tested with fake clients, and every reported number comes from a scripted or simulated stand-in, labelled as such.** Spend $0.00.
+64. **Arena bugs are run-time plants (`GENERATED_BUGS`) from a fixed catalog of 11 operators and 26 variants, not model-written code.** A model planter that edits source is much harder to make safe and to validate. The catalog bounds what can be planted, and every plant is checked by an oracle. Reverse: add operators to `generated-bugs.js` + `operators.js`; the catalog test keeps them in sync.
+65. **A plant only counts if its oracle sees it with the bug on and not with it off, each on a fresh in-process bank.** An unobservable plant would make the hunter look worse than it is. The hunter itself always gets a real server process.
+66. **Arena operators are functional, API-level bugs only.** They are the cheapest to validate reliably. UI and chatbot operators are the obvious next step.
+67. **Adaptive planter = Thompson sampling over operators (Beta(1+escapes, 1+catches)), preferring parameter values not yet caught; `random` is kept as the control arm; `claude` picks from the catalog and is validated.** Simple, explainable, and testable with a seed.
+68. **Planter learning is tested against a simulated hunter (fixed catch rates), not the scripted one.** The scripted hunter catches only one operator, so it can't show learning. Simulated numbers are reported only as being about the learning rule.
+69. **Generated ids are `FG-` + 6 random characters, and the server logs only how many bugs were planted, not which.** An `F` prefix lets the existing scorer treat them as functional bugs; the log line can't leak the answer.
+70. **Intervals: bootstrap for mean recall across runs, Wilson for pooled recall and per-bug detection, paired bootstrap + exact sign test for A vs B. All seeded.** Wilson behaves at 0% and 100%, where mean ± 2·SD doesn't; seeding makes every number reproducible. The pooled Wilson interval treats bug × run as independent, which is optimistic; the docs say so.
+71. **Replay verification runs each side twice (bug on ×2, bug off ×2) and only counts calls that are stable on both sides and different between them; it falls back to the first line (HTTP status or URL) when the body is noisy.** The first version (one extra off-run) let a mid-render page snapshot pass as a find. Masked account numbers are random per bank and are normalised away.
+72. **The CI gate now counts verified finds only (`--verified`); an unverified run fails it.** Claimed-but-not-reproduced finds should not pass a gate. Reverse: drop `--verified` in bug-hunt.yml.
+73. **Fixers return search-and-replace edits; the harness makes the diff and applies it with `git apply` in a copy of the repo.** Models get diff syntax wrong far more often than edits, and the point is to measure fixing.
+74. **Regression tests are HTTP specs (data), not code.** So a model-written test never runs model-written code. Paths are limited to `/bank/api/` without test hooks.
+75. **Fix gates: guarded, applies, fail-to-pass, hidden oracle, no collateral (all other 19 seeded bugs still present, none with all off), pass-to-pass (bank unit suites).** No collateral is what catches "fix" by switching the benchmark off.
+76. **Fixers may change `bank.js` and `router.js` (functional) or the Ask Ledger files (red team). Never `bugs.js`, the manifest, tests or the harness.**
+77. **The scripted fixer is a lookup table of 5 hand-written fixes keyed by the matched bug id.** It proves the gates with no key; it is not fixing skill, and every report it writes says so.
+78. **The fix loop handles seeded bugs only.** It relies on the hidden oracles, which exist for seeded bugs. Fixing arena plants is the harder, later test.
+79. **Nightly additions (only once the key secret exists): `--verify` on both evals, a Haiku fixer capped at $0.05, a 2-round Haiku arena capped at $0.20.** Raises the nightly worst case from about $0.50 to about $0.75. Reverse: delete those steps.
+80. **New requirements R38 (arena), R39 (intervals and replay), R40 (fix loop); README counts updated to 460 tests (466 runs) and 40 requirements.** Keeps the traceability report and the README-count guard green.
+81. **The separate framework PR (README layers, Jenkinsfile, Cucumber, bug reports) in the same message is handled by another thread, not here.**

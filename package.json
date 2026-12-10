@@ -36,7 +36,15 @@
     "matrix": "node scripts/bug-hunt-matrix.js",
     "matrix:estimate": "node scripts/bug-hunt-matrix.js --estimate-only",
     "matrix:smoke": "node scripts/bug-hunt-matrix.js --smoke",
-    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36"
+    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36",
+    "arena": "node scripts/bug-hunt-arena.js",
+    "arena:compare": "node scripts/bug-hunt-arena.js --rounds 12 --compare",
+    "arena:simulate": "node scripts/bug-hunt-arena.js --simulate --rounds 30",
+    "fixloop": "node scripts/bug-hunt-fixloop.js",
+    "compare": "node scripts/bug-hunt-compare.js",
+    "test:arena": "playwright test --project=unit --project=bank --grep @R38",
+    "test:rigor": "playwright test --project=unit --project=bank --grep @R39",
+    "test:fixloop": "playwright test --project=unit --project=bank --grep @R40"
   },
   "keywords": [
     "selenium",
