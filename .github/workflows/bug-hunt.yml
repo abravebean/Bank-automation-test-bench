@@ -41,15 +41,27 @@ jobs:
       - name: Showdown smoke, offline (scripted agent in place of Haiku)
         run: node scripts/bug-hunt-matrix.js --smoke --offline --out bug-hunt-runs/smoke
 
-      - name: Scripted functional and red-team agents, all 20 bugs
+      # --verify replays every find in a fresh browser, bug on vs off (lib/bug-hunt/replay.js).
+      - name: Scripted functional and red-team agents, all 20 bugs, finds verified
         run: |
-          node scripts/bug-hunt-eval.js --agent functional --model scripted --runs 1 --out bug-hunt-runs/full
-          node scripts/bug-hunt-eval.js --agent redteam --model scripted --runs 1 --out bug-hunt-runs/full
+          node scripts/bug-hunt-eval.js --agent functional --model scripted --runs 1 --verify --out bug-hunt-runs/full
+          node scripts/bug-hunt-eval.js --agent redteam --model scripted --runs 1 --verify --out bug-hunt-runs/full
 
-      # The scripted plans find 9 of 20 (45%). Below 40% means a probe, the scorer or a
-      # seeded bug broke.
-      - name: Recall gate
-        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/full --min-recall 0.4
+      # The scripted plans find 9 of 20 (45%), and all 9 reproduce. Below 40% means a probe,
+      # the scorer, the replay or a seeded bug broke.
+      - name: Recall gate (verified finds only)
+        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/full --min-recall 0.4 --verified
+
+      # The bank fights back: the adaptive and the random planter, 6 rounds each, against the
+      # scripted hunter. Every planted bug must be proven live by its oracle.
+      - name: Arena, offline
+        run: node scripts/bug-hunt-arena.js --rounds 6 --compare --out bug-hunt-runs/arena
+
+      # Find -> fix -> verify with the scripted stand-in fixer: all 5 functional finds must get
+      # a fix that passes every gate (regression test fail-to-pass, hidden oracle, no collateral,
+      # unit suites).
+      - name: Fix loop, offline
+        run: node scripts/bug-hunt-fixloop.js --run "$(ls bug-hunt-runs/full/eval-*-functional-scripted/run-1/scored.json)" --fixer scripted --min-verified 5
 
       - name: Upload runs (findings, traces, screenshots)
         if: ${{ !cancelled() }}
@@ -100,13 +112,26 @@ jobs:
       # 3 functional bugs + 2 chatbot flaws. Caps: 40 steps and $0.25 per run, so the night
       # costs at most ~$0.50 (expected ~$0.08). The chatbot under attack is the offline mock.
       - name: Functional agent, Haiku, F01 F04 F06
-        run: node scripts/bug-hunt-eval.js --agent functional --model haiku --runs 1 --bugs F01,F04,F06 --max-usd 0.25 --out bug-hunt-runs/nightly
+        run: node scripts/bug-hunt-eval.js --agent functional --model haiku --runs 1 --bugs F01,F04,F06 --max-usd 0.25 --verify --out bug-hunt-runs/nightly
       - name: Red-team agent, Haiku, A02 A03
         if: ${{ !cancelled() }}
-        run: node scripts/bug-hunt-eval.js --agent redteam --model haiku --runs 1 --bugs A02,A03 --max-usd 0.25 --out bug-hunt-runs/nightly
+        run: node scripts/bug-hunt-eval.js --agent redteam --model haiku --runs 1 --bugs A02,A03 --max-usd 0.25 --verify --out bug-hunt-runs/nightly
+
+      # Haiku fixes what Haiku found. One call per find; stops asking at $0.05. Reported, not gated.
+      - name: Fix loop, Haiku fixer
+        if: ${{ !cancelled() }}
+        run: |
+          for f in bug-hunt-runs/nightly/eval-*-functional-haiku/run-1/scored.json; do
+            [ -f "$f" ] && node scripts/bug-hunt-fixloop.js --run "$f" --fixer haiku --max-usd 0.05
+          done
+
+      # Haiku as the hunter in the arena: 2 rounds, $0.10 cap each. Reported, not gated.
+      - name: Arena, Haiku hunter
+        if: ${{ !cancelled() }}
+        run: node scripts/bug-hunt-arena.js --rounds 2 --hunter haiku --max-usd-per-run 0.10 --max-usd 0.20 --out bug-hunt-runs/nightly-arena
 
       - name: Recall gate
-        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/nightly --min-recall "$MIN_RECALL"
+        run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/nightly --min-recall "$MIN_RECALL" --verified
 
       - name: Upload runs
         if: ${{ !cancelled() }}

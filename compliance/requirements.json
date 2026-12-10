@@ -260,6 +260,27 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-2 test monitoring and control",
       "risk": "P2"
+    },
+    {
+      "id": "R38",
+      "title": "Bug Hunt arena: a planter plants parameterised defects at run time (GENERATED_BUGS), each proven live by an oracle before it is scored; it learns from which plants the hunter misses, and the escaped bugs form a re-runnable benchmark",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-4 test design techniques (fault seeding)",
+      "risk": "P2"
+    },
+    {
+      "id": "R39",
+      "title": "Bug Hunt numbers carry 95% intervals (bootstrap, Wilson, paired sign test), and a find counts as verified only when replaying the agent's own actions in a fresh browser shows the bug on and not off",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test monitoring and control",
+      "risk": "P2"
+    },
+    {
+      "id": "R40",
+      "title": "Find, fix, verify: every true-positive report can go to a fixer, and a fix is accepted only if it touches allowed files, its regression test fails before and passes after, the hidden oracle no longer sees the bug, every other seeded bug is untouched, and the unit suites pass",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test completion (confirmation and regression testing)",
+      "risk": "P2"
     }
   ]
 }

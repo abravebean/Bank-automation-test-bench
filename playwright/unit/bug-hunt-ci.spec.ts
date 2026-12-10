@@ -72,3 +72,31 @@ test.describe('Bug Hunt workflow', { tag: '@R37' }, () => {
     expect(nightly).toContain('--min-recall');
   });
 });
+
+test.describe('Bug Hunt v3 in CI', { tag: ['@R38', '@R39', '@R40'] }, () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'bug-hunt.yml'), 'utf8');
+  const job = (name: string) => wf.split(/\n {2}(?=[a-z-]+:\n)/).find((b) => b.startsWith(`${name}:`)) ?? '';
+
+  test('every PR: verified finds gate, offline arena, offline fix loop that must verify all 5 fixes', () => {
+    const offline = job('offline');
+    expect(offline.match(/bug-hunt-eval\.js[^\n]*--verify/g)).toHaveLength(2);
+    expect(offline).toMatch(/bug-hunt-gate\.js[^\n]*--verified/);
+    expect(offline).toMatch(/bug-hunt-arena\.js --rounds \d+ --compare/);
+    expect(offline).toMatch(/bug-hunt-fixloop\.js[^\n]*--fixer scripted --min-verified 5/);
+  });
+
+  test('the nightly extras stay small and capped', () => {
+    const nightly = job('nightly');
+    expect(nightly).toMatch(/bug-hunt-fixloop\.js[^\n]*--fixer haiku --max-usd 0\.05/);
+    expect(nightly).toMatch(/bug-hunt-arena\.js --rounds 2 --hunter haiku --max-usd-per-run 0\.10 --max-usd 0\.20/);
+    expect(nightly).toMatch(/bug-hunt-gate\.js[^\n]*--verified/);
+  });
+
+  test('the verified gate counts only reproduced finds, and refuses unverified runs', () => {
+    const rec = (tp: number, inScope: number, verifiedFound?: number) => ({ scores: { truePositives: tp, bugsInScope: inScope, costUsd: 0, ...(verifiedFound === undefined ? {} : { verified: { found: verifiedFound } }) } });
+    expect(checkGate([rec(4, 5, 4)], 0.6, { verified: true }).pass).toBe(true);
+    expect(checkGate([rec(4, 5, 2)], 0.6, { verified: true })).toMatchObject({ pass: false, found: 2 });
+    expect(checkGate([rec(4, 5, 2)], 0.6).pass).toBe(true); // the plain gate counts claimed finds
+    expect(checkGate([rec(4, 5)], 0.1, { verified: true }).reason).toMatch(/not verified/);
+  });
+});

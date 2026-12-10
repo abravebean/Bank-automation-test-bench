@@ -23,9 +23,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 420 Playwright tests (426 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 460 Playwright tests (466 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 37 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
@@ -436,6 +436,27 @@ npm start                                             # then open http://localho
 Tests: `npm run test:mutant`, `test:chatbot`, `test:agents`, `test:eval` and
 `test:showdown`. These are requirements R32 to R37 in the compliance report.
 
+### v3: the bank fights back, scores you can trust, fixes that prove themselves
+
+Full write-up: [docs/bug-hunt/v3-arena-rigor-fixloop.md](docs/bug-hunt/v3-arena-rigor-fixloop.md).
+Requirements R38 to R40.
+
+1. **Arena** (`npm run arena:compare`). A planter keeps planting new bugs at run time
+   (`GENERATED_BUGS`: 11 defect operators, 26 variants) while a hunter hunts them. Each plant is
+   proven live by its oracle (seen with it on, not with it off) before it is scored. Escaped
+   bugs teach the adaptive planter (Thompson sampling) what to plant next, and are saved as a
+   growing benchmark any hunter can be re-run against (`npm run arena -- --bench escaped.json`).
+2. **Rigor** (`npm run eval -- ... --verify`, `npm run compare`). 95% intervals on every
+   recall number (bootstrap and Wilson), a paired sign test for "is A better than B", and
+   fresh-browser replay: a find only counts as *verified* when replaying the agent's own actions
+   shows the bug with it on and not with it off. The CI gate counts verified finds only.
+3. **Fix loop** (`npm run fixloop -- --run <scored.json> --fixer haiku`). Each true positive
+   goes to a fixer for a patch and a regression test. A fix is accepted only if it changes
+   allowed files, its test fails before and passes after, the hidden oracle no longer sees the
+   bug, every other seeded bug is untouched, and the bank's unit suites pass.
+
+Tests: `npm run test:arena`, `test:rigor` and `test:fixloop`.
+
 ### Results so far
 
 There are **no Claude-model results yet.** The project was built without an API key, so only
@@ -449,6 +470,18 @@ clone. All bugs were on (`BUG_PROFILE=all`):
 | Scripted functional plan (fixed probes, not AI) | 3 | 42% ± 0 (5/12) | 100% | $0 | 1 s |
 | Scripted red-team plan (fixed probes, not AI) | 3 | 50% ± 0 (4/8) | 100% | $0 | 1 s |
 | Dashboard suite (Selenium + Playwright, not AI) | 1 | 8% (1/12) | 50% | $0 | 23 s |
+
+v3, also offline (scripted stand-ins, not AI):
+- **Verified recall:** all 9 scripted finds (5 functional, 4 red team) reproduce in a fresh
+  browser.
+- **Arena, 12 rounds, 3 plants each:** the scripted functional plan caught 1 of 36 adaptive
+  plants and 2 of 36 random ones, against 5 of 12 seeded bugs. A fixed plan doesn't generalise
+  to bugs it wasn't written for, which is the point of the arena. Planter learning is shown
+  against a *simulated* hunter (`npm run arena:simulate`): adaptive plants escaped 71.0%
+  (95% CI 68.9-73.0%) against 42.6% (40.3-44.9%) for random.
+- **Fix loop:** the scripted fixer (hand-written fixes, a stand-in) got 5 of 5 functional finds
+  through all 7 gates, and 6 deliberately bad fixes were each stopped at the gate meant to
+  catch them.
 
 How to read these rows:
 - **The scripted plans are a floor, not a competitor.** They replay fixed probes and prove the
@@ -479,7 +512,8 @@ How to read these rows:
 - **F02 (session never expires) can't be found inside an agent run.** The agent's `wait` tool
   is capped at 30 s.
 - **Contamination.** This repository is public, so a future model may have seen the manifest
-  and the code. Bug ids and wording can be rotated, but that hasn't been done.
+  and the code. The arena's run-time plants (random ids, varied wording, parameterised
+  variants) are the answer to that, but they cover 11 operators, all API-level functional bugs.
 - **Baselines count each failing test as one finding.** Knock-on failures count against them
   as false positives. A per-bug kill matrix (one `BUG_PROFILE` per bug) would be fairer.
 - **The Selenium tests in the dashboard baseline didn't run** in the build sandbox

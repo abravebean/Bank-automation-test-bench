@@ -6,6 +6,7 @@
 //   node scripts/bug-hunt-eval.js --agent redteam --model haiku --runs 5 --chat-model haiku
 //
 // Options: --bugs all|F01,F05,...  --max-steps 40  --max-usd 0.50  --out bug-hunt-runs
+//          --verify  replay every true positive in a fresh browser, bug on vs off (lib/bug-hunt/replay.js)
 // With DATABASE_URL set, every run is also stored in PostgreSQL (table bug_hunt_runs).
 require('dotenv').config();
 const fs = require('fs');
@@ -31,6 +32,7 @@ async function main() {
     maxSteps: Number(a['max-steps'] ?? 40),
     maxUsd: Number(a['max-usd'] ?? 0.5),
     outRoot: a.out ?? 'bug-hunt-runs',
+    verify: Boolean(a.verify),
     log: (line) => console.log(line),
   });
   console.log(`\n${fs.readFileSync(path.join(result.dir, 'summary.md'), 'utf8')}`);
