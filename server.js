@@ -7,6 +7,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
+const { parseBugProfile } = require('./lib/demo-bank/bugs');
 const { trustProxySetting } = require('./lib/trust-proxy');
 const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
@@ -54,7 +55,10 @@ app.use((req, res, next) => {
 });
 
 // Ledgerline: the fictional demo bank used as the system under test (http://localhost:3000/bank/).
-app.use('/bank', createBankRouter());
+// BUG_PROFILE (see lib/demo-bank/bugs.js) turns it into the "mutant bank" for the Bug Hunt benchmark.
+const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
+if (bugProfile.size) console.warn(`Ledgerline BUG_PROFILE: ${bugProfile.size} seeded defect(s) ON (${bugProfile.ids().join(', ')})`);
+app.use('/bank', createBankRouter({ bugs: bugProfile }));
 
 app.use(express.static(path.join(__dirname, 'public')));
 

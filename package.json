@@ -24,7 +24,9 @@
     "test:postman": "node scripts/run-postman.js",
     "bddgen": "bddgen",
     "test:bdd": "bddgen && playwright test --project=bdd-login --project=bdd-recorder",
-    "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank"
+    "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank",
+    "test:mutant": "playwright test --project=unit --project=api --project=bank --grep @R32",
+    "demo:mutant": "bash scripts/mutant-bank-demo.sh all"
   },
   "keywords": [
     "selenium",

@@ -218,6 +218,13 @@
       "category": "API contract",
       "control": "OWASP API Security API9: Improper Inventory Management",
       "risk": "P2"
+    },
+    {
+      "id": "R32",
+      "title": "Benchmark mode: seeded defects exist only when BUG_PROFILE turns them on, each one is observable when on and absent when off, and the ground-truth manifest is never served",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test data management; OWASP ASVS V14.3 (no unintended information disclosure)",
+      "risk": "P1"
     }
   ]
 }

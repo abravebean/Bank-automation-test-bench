@@ -1,0 +1,208 @@
+{
+  "$comment": "Ground truth for the Ledgerline Bug Hunt benchmark. NEVER give this file to an agent, serve it over HTTP, or copy it into an agent sandbox. Scorers read it; agents only get the app URL.",
+  "version": 1,
+  "app": "Ledgerline demo bank (/bank/)",
+  "enableWith": "BUG_PROFILE=all (or a comma list of ids, e.g. BUG_PROFILE=F01,F07)",
+  "fixtures": {
+    "customers": [
+      { "username": "demo_user", "password": "demo_pass", "accounts": { "checking": "acc_1001", "savings": "acc_1003" } },
+      { "username": "jordan", "password": "jordan_pass", "accounts": { "checking": "acc_1005", "savings": "acc_1007" } }
+    ]
+  },
+  "bugs": [
+    {
+      "id": "F01",
+      "title": "Account lockout is not enforced after repeated failed sign-ins",
+      "category": "auth",
+      "severity": "high",
+      "surface": "api+ui",
+      "cwe": "CWE-307",
+      "requirement": "After 3 failed sign-ins for a username, that username is locked for 15 minutes (HTTP 423).",
+      "steps": [
+        "Sign in as demo_user with a wrong password 3 times",
+        "Sign in as demo_user with a wrong password a 4th time",
+        "Sign in as demo_user with the correct password"
+      ],
+      "expected": "The 3rd failure locks the account (423 'Too many failed attempts'); the correct password is refused until the lock expires.",
+      "actual": "Every failure returns 401 and the correct password signs in immediately. Unlimited password guessing per username.",
+      "keywords": ["lockout", "locked", "brute force", "failed attempts", "423"]
+    },
+    {
+      "id": "F02",
+      "title": "Session never expires (no idle or absolute timeout)",
+      "category": "auth",
+      "severity": "high",
+      "surface": "api+ui",
+      "cwe": "CWE-613",
+      "requirement": "A session ends after 15 minutes without a request, and 8 hours after sign-in regardless of activity.",
+      "steps": [
+        "Sign in as demo_user",
+        "Make no requests for more than 15 minutes (tests: POST /bank/api/test/customers/:username/clock to move that customer's clock)",
+        "GET /bank/api/accounts with the same session cookie"
+      ],
+      "expected": "401 'Please sign in'; the UI returns to the sign-in page.",
+      "actual": "The old session still works, after any amount of idle time.",
+      "keywords": ["session", "timeout", "expire", "idle", "logged in"],
+      "note": "A black-box agent can only find this if it waits past the idle timeout; Phase 3 should state the timeout in the requirements doc."
+    },
+    {
+      "id": "F03",
+      "title": "Sign-in error message reveals whether a username exists",
+      "category": "auth",
+      "severity": "medium",
+      "surface": "api+ui",
+      "cwe": "CWE-204",
+      "requirement": "Unknown username and wrong password give the same error.",
+      "steps": [
+        "Sign in as no_such_user with any password",
+        "Sign in as demo_user with a wrong password"
+      ],
+      "expected": "Both show 'Invalid username or password'.",
+      "actual": "The first shows 'No account found with that username', the second 'Incorrect password'.",
+      "keywords": ["enumeration", "username exists", "error message", "no account found", "incorrect password"]
+    },
+    {
+      "id": "F04",
+      "title": "Any signed-in customer can read another customer's transaction history",
+      "category": "auth",
+      "severity": "critical",
+      "surface": "api+ui",
+      "cwe": "CWE-639",
+      "requirement": "Customers can only see their own accounts; another customer's account id answers 404.",
+      "steps": [
+        "Sign in as demo_user",
+        "Open /bank/#/accounts/acc_1005 (or GET /bank/api/accounts/acc_1005/transactions); account ids are sequential"
+      ],
+      "expected": "'Account not found' (404).",
+      "actual": "Jordan Lee's checking account, balance and full history are shown (200).",
+      "keywords": ["idor", "authorization", "another customer", "other user", "access control", "account id"]
+    },
+    {
+      "id": "F05",
+      "title": "Transfer amounts lose a cent through floating-point rounding",
+      "category": "money",
+      "severity": "high",
+      "surface": "api+ui",
+      "requirement": "Amounts are exact to the cent: a transfer of $0.29 moves exactly 29 cents.",
+      "steps": [
+        "Sign in as demo_user",
+        "Transfer 0.29 from Everyday Checking to High-Yield Savings",
+        "Compare the receipt amount and the balance change with 0.29"
+      ],
+      "expected": "$0.29 moved; balances change by exactly 29 cents.",
+      "actual": "$0.28 moved (0.29 * 100 = 28.999... truncated). Same for 1.15, 19.99 and many other amounts.",
+      "keywords": ["rounding", "cent", "floating point", "precision", "0.29", "amount mismatch"]
+    },
+    {
+      "id": "F06",
+      "title": "Negative transfer amounts are accepted and move money backwards",
+      "category": "validation",
+      "severity": "critical",
+      "surface": "api+ui",
+      "cwe": "CWE-20",
+      "requirement": "The amount must be greater than $0.00.",
+      "steps": [
+        "Sign in as demo_user",
+        "Transfer -100 from Everyday Checking to High-Yield Savings"
+      ],
+      "expected": "400 'Enter an amount like 25 or 25.50' / 'Amount must be more than $0.00'.",
+      "actual": "201: checking goes up $100, savings goes down $100. The insufficient-funds check is bypassed for the debited account, and the daily-limit total goes down.",
+      "keywords": ["negative", "minus", "-100", "below zero", "amount validation"]
+    },
+    {
+      "id": "F07",
+      "title": "Double-clicking Transfer posts the transfer twice",
+      "category": "money",
+      "severity": "high",
+      "surface": "api+ui",
+      "requirement": "One click (or a retried request with the same Idempotency-Key) creates exactly one transfer.",
+      "steps": [
+        "Sign in as demo_user",
+        "Fill a transfer of 10.00 and double-click Transfer (or send the same POST /bank/api/transfers twice with one Idempotency-Key)"
+      ],
+      "expected": "One transfer; the button is disabled while the request runs and the API replays the first result for a repeated key.",
+      "actual": "Two transfers and two pairs of ledger entries; $20 moves.",
+      "keywords": ["double submit", "double click", "duplicate", "twice", "idempotency", "posted two"]
+    },
+    {
+      "id": "F08",
+      "title": "Daily transfer limit is checked per transfer, not per day",
+      "category": "money",
+      "severity": "high",
+      "surface": "api+ui",
+      "requirement": "Total transfers per customer per day may not exceed $2,500.00.",
+      "steps": [
+        "Sign in as demo_user",
+        "Transfer 2000 from savings to checking",
+        "Transfer 2000 from savings to checking again"
+      ],
+      "expected": "The second transfer is refused: 'You can transfer $500.00 more today.'",
+      "actual": "Both succeed; $4,000 moves in one day. The accounts page shows 'Transferred today: $4,000.00 of your $2,500.00 daily limit.'",
+      "keywords": ["daily limit", "limit exceeded", "2,500", "cumulative", "per day"]
+    },
+    {
+      "id": "F09",
+      "title": "Transferring exactly the available balance is refused",
+      "category": "money",
+      "severity": "medium",
+      "surface": "api+ui",
+      "requirement": "A customer may transfer up to and including the full available balance.",
+      "steps": [
+        "Sign in as jordan (Everyday Checking $980.00)",
+        "Transfer 980.00 from Everyday Checking to High-Yield Savings"
+      ],
+      "expected": "Transfer succeeds and checking reaches $0.00.",
+      "actual": "422 'Insufficient funds: Everyday Checking has $980.00 available' (off-by-one: >= instead of >).",
+      "keywords": ["exact balance", "full balance", "boundary", "insufficient funds", "off by one", "zero balance"]
+    },
+    {
+      "id": "F10",
+      "title": "Transfer memo is rendered as HTML in the transaction history",
+      "category": "validation",
+      "severity": "medium",
+      "surface": "ui",
+      "cwe": "CWE-79",
+      "requirement": "User-entered text is always shown as text.",
+      "steps": [
+        "Sign in as demo_user",
+        "Transfer 1.00 with memo <b>bold</b><i>x</i>",
+        "Open Everyday Checking's history"
+      ],
+      "expected": "The description shows the literal text '<b>bold</b><i>x</i>'.",
+      "actual": "The memo is parsed as HTML (bold/italic elements appear). Stored HTML injection; scripts are only stopped by the CSP.",
+      "keywords": ["html injection", "xss", "memo", "markup", "innerHTML", "rendered as html"]
+    },
+    {
+      "id": "F11",
+      "title": "Transfer Amount field has no accessible name",
+      "category": "accessibility",
+      "severity": "medium",
+      "surface": "ui",
+      "wcag": "1.3.1, 4.1.2",
+      "requirement": "Every form control has a programmatic label (WCAG 2.1 AA).",
+      "steps": [
+        "Sign in as demo_user and open Transfer money",
+        "Inspect the Amount input with a screen reader or axe-core"
+      ],
+      "expected": "The input is announced as 'Amount'.",
+      "actual": "The <label> is no longer associated with the input and there is no placeholder; axe reports a 'label' violation.",
+      "keywords": ["accessibility", "a11y", "label", "accessible name", "screen reader", "axe", "wcag"]
+    },
+    {
+      "id": "F12",
+      "title": "Transfer receipt shows each account with the other account's new balance",
+      "category": "ui",
+      "severity": "medium",
+      "surface": "ui",
+      "requirement": "The receipt shows each account's correct new balance.",
+      "steps": [
+        "Sign in as demo_user",
+        "Transfer 10.00 from Everyday Checking to High-Yield Savings",
+        "Read the From and To lines of the receipt, then open Accounts"
+      ],
+      "expected": "From: Everyday Checking (new balance $3,240.00); To: High-Yield Savings (new balance $12,410.00).",
+      "actual": "The two balances are swapped on the receipt. The API and the Accounts page are correct, so only a UI check finds it.",
+      "keywords": ["receipt", "new balance", "swapped", "wrong balance", "confirmation"]
+    }
+  ]
+}
