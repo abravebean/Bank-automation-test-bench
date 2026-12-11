@@ -3,88 +3,174 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ledgerline Bug Lab · We break a bank on purpose</title>
-  <meta name="description" content="A demo bank with bugs planted on purpose, and the automated tests that catch them. Live." />
-  <link rel="stylesheet" href="simple.css" />
+  <title>Ledgerline Observatory · We break a bank on purpose</title>
+  <meta name="description" content="420 live mutation tests, a blind fuzzer that finds a secretly planted bug and writes its own regression test, and a mutant composer. All running live on this server, for $0." />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="/showcase/"><span class="mark" aria-hidden="true">L</span> Ledgerline <b>Bug Lab</b></a>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <dl class="ticker" aria-label="Live counters since this server started">
+      <div><dt>live tests</dt><dd data-stat="liveTests">0</dd></div>
+      <div><dt>requests</dt><dd data-stat="requests">0</dd></div>
+      <div><dt>blind finds</dt><dd data-stat="fuzzFinds">0</dd></div>
+    </dl>
     <nav aria-label="Main">
-      <a href="engineers.html">Verify it (for engineers)</a>
-      <a class="bank" href="/bank/">Open the bank →</a>
+      <a href="lab.html">Bug Lab</a>
+      <a href="engineers.html">Verify</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <p class="live"><span class="dot" aria-hidden="true"></span> Running live on this server</p>
-      <h1>We break a bank on purpose.<br /><span>Then our tests catch it.</span></h1>
-      <p class="sub">Ledgerline is a pretend bank. Pick a bug below: we switch it on in the real code, a test agent attacks the bank, and you watch it get caught.</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="kicker reveal"><span class="pulse" aria-hidden="true"></span> Live on this server · no paid AI · $0 per run</p>
+      <h1 id="hero-title" class="reveal">We break a bank on purpose.<br /><i>Then our tests catch it.</i></h1>
+      <p class="lede reveal">Ledgerline is a fictional bank with <b>20 bugs</b> you can switch on in its real code. Below, every number is computed while you watch: hundreds of real HTTP requests against throwaway copies of the bank, run in worker threads on this machine.</p>
+      <div class="ctas reveal">
+        <button class="btn primary" type="button" data-go="matrix">Run 420 live tests <span aria-hidden="true">→</span></button>
+        <button class="btn ghost" type="button" data-go="fuzz">Release the blind fuzzer</button>
+      </div>
+      <ol class="index reveal" aria-label="On this page">
+        <li><a href="#matrix"><span>01</span> The kill matrix</a></li>
+        <li><a href="#fuzz"><span>02</span> The blind fuzzer</a></li>
+        <li><a href="#compose"><span>03</span> Build a mutant</a></li>
+      </ol>
     </section>
 
-    <section class="lab" aria-labelledby="lab-title">
-      <h2 id="lab-title" class="visually-hidden">Bug Lab</h2>
-      <div class="picker" id="picker" role="group" aria-label="Pick a bug to plant"></div>
+    <!-- 01 · Kill matrix -->
+    <section class="chapter" id="matrix" aria-labelledby="m-title">
+      <header class="chead">
+        <p class="cnum">01</p>
+        <div>
+          <h2 id="m-title">The kill matrix</h2>
+          <p class="cdesc">Mutation testing, live. Each row is a bank: the clean one, then 20 mutants with exactly one bug switched on. Each column is one of our 20 probes. Every cell is a fresh sandbox bank and a real test run. A good suite lights the diagonal and nothing else: every mutant killed, zero false alarms on the clean bank.</p>
+        </div>
+      </header>
 
-      <div class="stage" id="stage">
-        <article class="step" id="s-plant">
-          <p class="num">1 · Plant the bug</p>
-          <div class="codebox" aria-label="The line of code that changes">
-            <div class="codefile" id="code-file">lib/demo-bank/bank.js</div>
-            <pre class="codeline" id="code-before"></pre>
-            <pre class="codeline after" id="code-after" hidden></pre>
+      <div class="matrix-wrap">
+        <div class="grid-panel">
+          <div class="mgrid" id="mgrid" role="grid" aria-label="Probes (columns) against banks (rows)"></div>
+          <p class="hint" id="m-hint">Hover any cell to see what the probe observed.</p>
+        </div>
+        <aside class="readout" aria-live="polite">
+          <div class="big"><span id="m-done">0</span><small>/ 420 runs</small></div>
+          <div class="bar-track"><i id="m-fill"></i></div>
+          <dl class="kv">
+            <div><dt>Mutation score</dt><dd><b id="m-score">–</b></dd></div>
+            <div><dt>False alarms on clean bank</dt><dd id="m-false">–</dd></div>
+            <div><dt>HTTP requests</dt><dd id="m-req">0</dd></div>
+            <div><dt>Wall time</dt><dd id="m-time">0.0s</dd></div>
+            <div><dt>Worker threads</dt><dd id="m-workers">–</dd></div>
+          </dl>
+          <button class="btn primary wide" type="button" id="m-run">Run the matrix</button>
+          <p class="fine" id="m-note">Raw stream: <a href="/api/showcase/matrix" target="_blank" rel="noopener">/api/showcase/matrix</a></p>
+          <div class="cell-detail" id="m-detail" hidden></div>
+        </aside>
+      </div>
+
+      <figure class="flow">
+        <canvas id="m-flow" aria-label="Every request in flight: who sent it, which endpoint it hit, and the status code"></canvas>
+        <figcaption><span class="lg s2">2xx</span><span class="lg s4">4xx</span><span class="lg s5">5xx</span> Every dot is a real request, from the client that sent it (left) to the endpoint it hit (right).</figcaption>
+      </figure>
+    </section>
+
+    <!-- 02 · Blind fuzzer -->
+    <section class="chapter" id="fuzz" aria-labelledby="f-title">
+      <header class="chead">
+        <p class="cnum">02</p>
+        <div>
+          <h2 id="f-title">The blind fuzzer</h2>
+          <p class="cdesc">The server secretly plants one of 16 bugs. The fuzzer is told nothing. It throws random, seeded sequences of real actions at a clean bank and the mutant side by side, and waits for them to disagree. Then it shrinks the evidence to the smallest repro it can, and writes the regression test for you.</p>
+        </div>
+      </header>
+
+      <div class="fuzz-wrap">
+        <div class="term" aria-label="Fuzzer log">
+          <div class="term-head">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="f-seed">seed —</span>
+            <span id="f-count">0 cases</span>
           </div>
-          <div class="switch" id="switch"><span class="knob" aria-hidden="true"></span><span id="switch-label">Bug off</span></div>
-          <p class="cap">One line of the bank's real code switches to a broken version.</p>
-        </article>
+          <ol class="term-body" id="f-log" aria-live="off"></ol>
+        </div>
 
-        <div class="arrow" aria-hidden="true"></div>
-
-        <article class="step" id="s-hunt">
-          <p class="num">2 · The test agent hunts</p>
-          <div class="arena" aria-hidden="true">
-            <div class="bot" id="bot">
-              <div class="antenna"></div>
-              <div class="head"><i class="eye"></i><i class="eye"></i><div class="scan"></div></div>
+        <div class="fuzz-side">
+          <div class="phases" id="f-phases">
+            <span data-p="hunt">Hunt</span><span data-p="diverge">Diverge</span><span data-p="shrink">Shrink</span><span data-p="write">Write test</span><span data-p="reveal">Reveal</span>
+          </div>
+          <div class="evidence" id="f-evidence" hidden>
+            <p class="lbl">First disagreement</p>
+            <div class="vs">
+              <div class="lane clean"><b>Clean bank</b><code id="f-clean"></code></div>
+              <div class="lane mutant"><b>Mutant</b><code id="f-mutant"></code></div>
             </div>
-            <div class="beam" id="beam"></div>
-            <div class="bankicon">🏦</div>
           </div>
-          <p class="bubble" id="bubble">Waiting for a bug…</p>
-          <ol class="ticker" id="ticker" aria-label="Real requests sent"></ol>
-        </article>
+          <div class="shrink" id="f-shrink" hidden>
+            <p class="lbl">Shrinking <span id="f-shrink-n"></span></p>
+            <ol id="f-steps"></ol>
+          </div>
+          <button class="btn primary wide" type="button" id="f-run">Plant a secret bug and hunt it</button>
+          <p class="fine" id="f-note">Every hunt replays from its seed.</p>
+        </div>
+      </div>
 
-        <div class="arrow" aria-hidden="true"></div>
-
-        <article class="step" id="s-caught">
-          <p class="num">3 · Caught</p>
-          <div class="stamp" id="stamp" hidden>CAUGHT</div>
-          <p class="verdict" id="verdict"></p>
-          <p class="control" id="control"></p>
+      <div class="outcome" id="f-outcome" hidden>
+        <article class="reveal-card" id="f-reveal" aria-live="polite"></article>
+        <article class="codecard">
+          <header><span>regression.spec.ts</span><span class="sub">written by the fuzzer · passes on the clean bank, fails on the mutant</span><button type="button" class="copy" id="f-copy">Copy</button></header>
+          <pre id="f-code" tabindex="0"></pre>
         </article>
       </div>
 
-      <p class="runinfo" id="runinfo" aria-live="polite"></p>
+      <figure class="flow">
+        <canvas id="f-flow" aria-label="The fuzzer's requests to the clean and mutant banks"></canvas>
+        <figcaption><span class="lg clean">clean bank</span><span class="lg mutant">mutant</span> Each case runs on two fresh banks at once.</figcaption>
+      </figure>
     </section>
 
-    <section class="facts" aria-label="Key facts">
-      <a class="fact" href="engineers.html#verify"><strong>20</strong><span>bugs that can be planted: 12 in banking, 8 in its AI chatbot</span></a>
-      <a class="fact" href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/unit/mutant-bank.spec.ts" target="_blank" rel="noopener"><strong>Every one</strong><span>is checked on every code change: caught when on, absent when off</span></a>
-      <a class="fact" href="engineers.html"><strong>$0</strong><span>to run: no paid AI anywhere, just real code and real requests</span></a>
+    <!-- 03 · Composer -->
+    <section class="chapter" id="compose" aria-labelledby="c-title">
+      <header class="chead">
+        <p class="cnum">03</p>
+        <div>
+          <h2 id="c-title">Build a mutant</h2>
+          <p class="cdesc">Switch on any mix of bugs. We boot that exact bank 20 times and run every probe. Do the right alarms go off, and only those? Bugs can hide each other: try it.</p>
+        </div>
+      </header>
+      <div class="composer">
+        <div class="switches" id="c-switches" role="group" aria-label="Bugs to plant"></div>
+        <div class="c-side">
+          <div class="c-profile"><span>BUG_PROFILE=</span><code id="c-profile">off</code></div>
+          <div class="c-actions">
+            <button class="btn ghost" type="button" id="c-random">Random mix</button>
+            <button class="btn primary" type="button" id="c-run" disabled>Unleash</button>
+          </div>
+          <ol class="lights" id="c-lights" aria-label="Probe results"></ol>
+          <p class="c-result" id="c-result" aria-live="polite"></p>
+        </div>
+      </div>
     </section>
 
-    <section class="how">
-      <h2>How do we know it's real?</h2>
-      <ul>
-        <li>Every run above happens when you click, in a fresh copy of the bank that's thrown away afterwards.</li>
-        <li>The code you see is read straight from the files on this server.</li>
-        <li>Engineers can check every request, the exact code line on GitHub and the tests that prove it: <a href="engineers.html">Verify it →</a></li>
-      </ul>
+    <section class="more" aria-label="More">
+      <a href="lab.html"><span>Bug Lab</span><p>Plant one bug and watch, step by step, how a probe catches it.</p></a>
+      <a href="engineers.html"><span>Verify it</span><p>Every request, the exact code line on GitHub, the double-spend race, the agent replays.</p></a>
+      <a href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener"><span>Source</span><p>434 Playwright tests, 38 traced requirements, CI on every push.</p></a>
     </section>
   </main>
 
-  <footer class="foot">Bank Automation Test Bench · Playwright · Selenium · Cucumber · Postman · REST Assured · Ledgerline is fictional: no real money.</footer>
-  <script src="simple.js"></script>
+  <footer class="foot">
+    <p>Bank Automation Test Bench · Playwright · Selenium · Cucumber · Postman · REST Assured</p>
+    <p>Ledgerline is fictional: no real money, no real customers. Sandboxes are thrown away after every run.</p>
+  </footer>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <script src="arena.js"></script>
 </body>
 </html>

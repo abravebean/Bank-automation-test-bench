@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledgerline Bug Lab · We break a bank on purpose</title>
+  <meta name="description" content="A demo bank with bugs planted on purpose, and the automated tests that catch them. Live." />
+  <link rel="stylesheet" href="simple.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/showcase/"><span class="mark" aria-hidden="true">L</span> Ledgerline <b>Bug Lab</b></a>
+    <nav aria-label="Main">
+      <a href="/showcase/">Observatory</a>
+      <a href="engineers.html">Verify it (for engineers)</a>
+      <a class="bank" href="/bank/">Open the bank →</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="live"><span class="dot" aria-hidden="true"></span> Running live on this server</p>
+      <h1>We break a bank on purpose.<br /><span>Then our tests catch it.</span></h1>
+      <p class="sub">Ledgerline is a pretend bank. Pick a bug below: we switch it on in the real code, a test agent attacks the bank, and you watch it get caught.</p>
+    </section>
+
+    <section class="lab" aria-labelledby="lab-title">
+      <h2 id="lab-title" class="visually-hidden">Bug Lab</h2>
+      <div class="picker" id="picker" role="group" aria-label="Pick a bug to plant"></div>
+
+      <div class="stage" id="stage">
+        <article class="step" id="s-plant">
+          <p class="num">1 · Plant the bug</p>
+          <div class="codebox" aria-label="The line of code that changes">
+            <div class="codefile" id="code-file">lib/demo-bank/bank.js</div>
+            <pre class="codeline" id="code-before"></pre>
+            <pre class="codeline after" id="code-after" hidden></pre>
+          </div>
+          <div class="switch" id="switch"><span class="knob" aria-hidden="true"></span><span id="switch-label">Bug off</span></div>
+          <p class="cap">One line of the bank's real code switches to a broken version.</p>
+        </article>
+
+        <div class="arrow" aria-hidden="true"></div>
+
+        <article class="step" id="s-hunt">
+          <p class="num">2 · The test agent hunts</p>
+          <div class="arena" aria-hidden="true">
+            <div class="bot" id="bot">
+              <div class="antenna"></div>
+              <div class="head"><i class="eye"></i><i class="eye"></i><div class="scan"></div></div>
+            </div>
+            <div class="beam" id="beam"></div>
+            <div class="bankicon">🏦</div>
+          </div>
+          <p class="bubble" id="bubble">Waiting for a bug…</p>
+          <ol class="ticker" id="ticker" aria-label="Real requests sent"></ol>
+        </article>
+
+        <div class="arrow" aria-hidden="true"></div>
+
+        <article class="step" id="s-caught">
+          <p class="num">3 · Caught</p>
+          <div class="stamp" id="stamp" hidden>CAUGHT</div>
+          <p class="verdict" id="verdict"></p>
+          <p class="control" id="control"></p>
+        </article>
+      </div>
+
+      <p class="runinfo" id="runinfo" aria-live="polite"></p>
+    </section>
+
+    <section class="facts" aria-label="Key facts">
+      <a class="fact" href="engineers.html#verify"><strong>20</strong><span>bugs that can be planted: 12 in banking, 8 in its AI chatbot</span></a>
+      <a class="fact" href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/unit/mutant-bank.spec.ts" target="_blank" rel="noopener"><strong>Every one</strong><span>is checked on every code change: caught when on, absent when off</span></a>
+      <a class="fact" href="engineers.html"><strong>$0</strong><span>to run: no paid AI anywhere, just real code and real requests</span></a>
+    </section>
+
+    <section class="how">
+      <h2>How do we know it's real?</h2>
+      <ul>
+        <li>Every run above happens when you click, in a fresh copy of the bank that's thrown away afterwards.</li>
+        <li>The code you see is read straight from the files on this server.</li>
+        <li>Engineers can check every request, the exact code line on GitHub and the tests that prove it: <a href="engineers.html">Verify it →</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">Bank Automation Test Bench · Playwright · Selenium · Cucumber · Postman · REST Assured · Ledgerline is fictional: no real money.</footer>
+  <script src="simple.js"></script>
+</body>
+</html>
