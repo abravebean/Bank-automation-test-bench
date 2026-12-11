@@ -19,6 +19,10 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 ![A 30-second walkthrough: the Test Bench dashboard runs a transfer test live and saves the result, then the Ledgerline bank signs in, rejects a transfer for insufficient funds, completes a valid transfer with a receipt and shows the transaction history, then the compliance report traces 28 requirements to tests with one gap flagged.](docs/demo.gif)
 
+**[▶ Live showcase: the Ledgerline Observatory](https://bank.kevinvtran.dev/showcase/)**: 420 live mutation tests, a blind fuzzer that writes its own regression tests, and a [one-page QA case study](https://bank.kevinvtran.dev/showcase/case-study.html).
+
+![The Observatory: the kill matrix runs 420 live tests and lights the diagonal, the blind fuzzer finds a secretly planted bug, shrinks it and writes a Playwright test, then the QA case study.](docs/observatory-tour.gif)
+
 ## At a glance
 
 | | |
