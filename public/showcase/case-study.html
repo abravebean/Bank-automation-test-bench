@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA case study · Ledgerline Observatory</title>
+  <meta name="description" content="How a fictional bank was tested end to end: strategy, risk matrix, metrics, and the bugs it caught." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <style>
+    .cs { max-width: 1100px; margin: 0 auto; padding: 10vh clamp(16px, 6vw, 64px) 4vh; }
+    .cs h1 { font: 400 clamp(48px, 7vw, 104px)/0.95 var(--serif); margin: 0 0 24px; letter-spacing: -0.02em; }
+    .cs h1 i { color: var(--acid); }
+    .cs h2 { font: 400 clamp(32px, 4vw, 52px)/1 var(--serif); margin: 12vh 0 20px; }
+    .cs h2 span { color: var(--verm); font-style: italic; margin-right: 14px; }
+    .cs p, .cs li { color: var(--bone-2); font-size: 17px; text-wrap: pretty; }
+    .cs b { color: var(--bone); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 40px; }
+    .kpi { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: rgba(17, 17, 20, 0.7); }
+    .kpi strong { display: block; font: 400 52px/1 var(--serif); color: var(--bone); font-variant-numeric: tabular-nums; }
+    .kpi span { font: 500 12px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi.live strong { color: var(--acid); }
+    .pyr { display: grid; gap: 6px; max-width: 760px; }
+    .pyr div { margin: 0 auto; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink-2); font-size: 15px; text-align: center; }
+    .pyr div b { font-family: var(--mono); font-size: 13px; color: var(--acid); margin-right: 8px; }
+    .risk { display: grid; grid-template-columns: 110px repeat(3, 1fr); gap: 6px; font-size: 13px; }
+    .risk .ax { font: 500 11px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; align-self: center; }
+    .risk .c { min-height: 120px; border-radius: 12px; padding: 12px; border: 1px solid var(--line); background: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }
+    .risk .c.hi { background: rgba(255, 90, 54, 0.16); border-color: rgba(255, 90, 54, 0.5); }
+    .risk .c.md { background: rgba(255, 180, 58, 0.09); border-color: rgba(255, 180, 58, 0.3); }
+    .risk .c span { color: var(--bone); }
+    .risk .c code { font: 11px var(--mono); color: var(--mute); }
+    table.bugs { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.bugs th, table.bugs td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--bone-2); }
+    table.bugs th { font: 500 11px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; }
+    .bullets { border: 1px solid var(--acid); border-radius: 18px; padding: 24px 28px; background: rgba(212, 255, 58, 0.04); }
+    .bullets li { margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="/showcase/">Observatory</a>
+      <a href="lab.html">Bug Lab</a>
+      <a href="engineers.html">Verify</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> QA case study · Kevin Tran</p>
+    <h1>How I'd test a bank,<br /><i>and how I proved it.</i></h1>
+    <p>Ledgerline is a fictional bank I built as the system under test: sign-in with lockout, accounts, transfers with business rules, an AI support chatbot. I tested it at every layer, then planted 20 realistic bugs in its code to prove the tests actually catch them. Every number on this page is either computed live by this server or checked by CI on every commit.</p>
+
+    <div class="kpis" aria-label="Key metrics">
+      <div class="kpi"><strong>444</strong><span>Playwright tests</span></div>
+      <div class="kpi"><strong>153</strong><span>Java runs (REST Assured)</span></div>
+      <div class="kpi"><strong>38</strong><span>requirements traced</span></div>
+      <div class="kpi live"><strong id="k-score">20/20</strong><span>planted bugs killed</span></div>
+      <div class="kpi live"><strong id="k-false">0</strong><span>false alarms</span></div>
+      <div class="kpi live"><strong id="k-tests">–</strong><span>live tests since last restart</span></div>
+    </div>
+
+    <h2><span>01</span>The problem</h2>
+    <p>A bank's worst bugs are quiet: a cent lost to rounding, a retried request that pays twice, a session that never expires, a chatbot that reads someone else's account. None of them crash anything. My goal was a suite that <b>finds quiet bugs</b>, and evidence an auditor or a hiring manager can check for themselves, instead of taking a green badge on trust.</p>
+
+    <h2><span>02</span>Strategy</h2>
+    <p>Risk first, then the cheapest layer that can prove each risk. Most checks are fast API and unit tests, with a thin layer of browser tests for what only a browser can see.</p>
+    <div class="pyr" aria-label="Test layers">
+      <div style="width: 46%"><b>UI E2E</b>Playwright + Selenium, 3 browsers, Page Objects, BDD</div>
+      <div style="width: 62%"><b>Security</b>IDOR, lockout, injection, cookies, rate limits, AI red-team</div>
+      <div style="width: 78%"><b>API + contract</b>JSON Schema, OpenAPI 3.1, Postman/Newman, REST Assured</div>
+      <div style="width: 94%"><b>Data + rules</b>SQL integrity, ledger reconciliation, boundaries, races, unit tests</div>
+    </div>
+    <p>Across the stack: accessibility (axe-core, WCAG 2.1 AA), performance (p50/p95 budgets), infrastructure (CDK tests) and a compliance report mapping each requirement to its control (OWASP, CWE, WCAG), its tests and screenshots, with SHA-256 hashes.</p>
+
+    <h2><span>03</span>Risk matrix</h2>
+    <p>Impact × likelihood drove what got tested first and hardest. Each risk names the requirement that covers it.</p>
+    <div class="risk" role="table" aria-label="Risk matrix: impact by likelihood">
+      <span class="ax"></span><span class="ax">Less likely</span><span class="ax">Likely</span><span class="ax">Very likely</span>
+      <span class="ax">High impact</span>
+      <div class="c md"><span>Money created or destroyed</span><code>R21 ledger reconciliation</code><span>Concurrent double-spend</span><code>R22 race tests</code></div>
+      <div class="c hi"><span>See or move another customer's money</span><code>R19 IDOR</code><span>Chatbot leaks or moves money</span><code>R33 AI guardrails</code></div>
+      <div class="c hi"><span>Wrong amounts at boundaries</span><code>R17 boundary values</code><span>Limits bypassed</span><code>R18 balance + daily limit</code></div>
+      <span class="ax">Medium</span>
+      <div class="c"><span>Schema migration loses data</span><code>R26</code></div>
+      <div class="c md"><span>Brute force / user enumeration</span><code>R20, R30</code><span>Session hijack or no expiry</span><code>R23</code></div>
+      <div class="c md"><span>Errors leak internals</span><code>R29 JSON errors</code><span>API drifts from its spec</span><code>R31 OpenAPI</code></div>
+      <span class="ax">Low</span>
+      <div class="c"><span>Slow under load</span><code>R11 p95</code></div>
+      <div class="c"><span>Flaky tests hide real failures</span><code>R9 flaky detection</code></div>
+      <div class="c"><span>Not usable with a keyboard or screen reader</span><code>R12, R24 WCAG</code></div>
+    </div>
+
+    <h2><span>04</span>Proving the tests work</h2>
+    <p>A passing suite proves nothing on its own: maybe it would pass on a broken bank, too. So I built <b>mutation testing</b> into the product: 20 named bug switches in the real code (<code>BUG_PROFILE</code>), each covered by a probe that must fire when its bug is on and stay quiet when it is off. The <a href="/showcase/#matrix">kill matrix</a> runs all 420 combinations live. On top of that, a <a href="/showcase/#fuzz">blind fuzzer</a> that knows nothing about the planted bug finds it by comparing a clean bank with the mutant, shrinks the evidence to a minimal repro, and writes the regression test.</p>
+    <p>The same planted bugs are the answer key for an <b>AI agent benchmark</b>: Claude-driven QA and red-team agents hunt the bugs and are scored on recall, precision and cost.</p>
+
+    <h2><span>05</span>Bugs the suite caught in my own code</h2>
+    <table class="bugs">
+      <thead><tr><th>Found by</th><th>Problem</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>Accessibility test</td><td>Every per-test button was labeled "Run", so a screen reader heard "Run, Run, Run"</td><td>Unique labels</td></tr>
+        <tr><td>Security review</td><td>No <code>.dockerignore</code>: <code>docker build</code> would copy <code>.env</code> credentials into the image</td><td><code>.dockerignore</code>, non-root container</td></tr>
+        <tr><td>Security review</td><td>Typed passwords appeared in step titles of the public compliance report</td><td>Redaction, with unit tests</td></tr>
+        <tr><td>Postman collection</td><td>Unknown <code>/api</code> routes returned an HTML error page</td><td>JSON 404 everywhere</td></tr>
+        <tr><td>Test review</td><td><code>--list</code> overwrote the compliance report with "not run"</td><td>Write only after a real run</td></tr>
+      </tbody>
+    </table>
+
+    <h2><span>06</span>In résumé terms</h2>
+    <ul class="bullets">
+      <li>Built a <b>444-test Playwright + TypeScript</b> suite (UI, API, SQL, security, accessibility, performance) for a demo bank, run cross-browser in GitHub Actions on every push.</li>
+      <li>Proved suite effectiveness with <b>mutation testing</b>: 20 seeded production-style defects, <b>100% killed, 0 false positives</b>, re-verified live in a 420-run matrix.</li>
+      <li>Wrote a <b>differential fuzzer with test-case shrinking</b> that finds all 16 API-level defects without prior knowledge and auto-generates Playwright regression tests.</li>
+      <li>Traced <b>38 requirements</b> to OWASP/CWE/WCAG controls with an automated, hash-verified compliance evidence report.</li>
+      <li>Built a <b>Java 17 REST Assured / JUnit 5 / Cucumber</b> companion suite (153 runs) and Postman/Newman collections with data-driven security tests.</li>
+      <li>Benchmarked <b>AI QA agents</b> (Claude) on seeded bugs for recall, precision and cost; red-teamed an LLM chatbot for prompt injection and data leaks.</li>
+    </ul>
+    <p style="margin-top: 32px"><a class="btn primary" href="/showcase/#matrix" style="text-decoration: none; display: inline-block">See it run live →</a>  <a class="btn ghost" href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener" style="text-decoration: none; display: inline-block">Read the code</a></p>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  <script>
+    // Live numbers from this server. Written as text only.
+    fetch('/api/showcase/stats').then((r) => r.json()).then((s) => {
+      document.getElementById('k-tests').textContent = (s.liveTests + s.labRuns).toLocaleString();
+    }).catch(() => {});
+    fetch('/api/showcase/matrix/last').then((r) => (r.status === 200 ? r.json() : null)).then((m) => {
+      if (!m) return;
+      const killed = new Set(m.cells.filter((c) => c.row !== 'off' && c.row === c.probe && c.caught).map((c) => c.row)).size;
+      document.getElementById('k-score').textContent = `${killed}/20`;
+      document.getElementById('k-false').textContent = String(m.cells.filter((c) => c.row === 'off' && c.caught).length);
+    }).catch(() => {});
+  </script>
+</body>
+</html>

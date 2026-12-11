@@ -60,6 +60,7 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('We break a bank on purpose');
     expect(await (await fetch(`${server.base}/showcase/engineers.html`)).text()).toContain("Don't trust the animation. Check it.");
     expect(await (await fetch(`${server.base}/showcase/lab.html`)).text()).toContain('Pick a bug below');
+    expect(await (await fetch(`${server.base}/showcase/case-study.html`)).text()).toContain('Risk matrix');
     expect((await fetch(`${server.base}/bank/`)).status).toBe(200);
   });
 
