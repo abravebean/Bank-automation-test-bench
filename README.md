@@ -19,11 +19,15 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 ![A 30-second walkthrough: the Test Bench dashboard runs a transfer test live and saves the result, then the Ledgerline bank signs in, rejects a transfer for insufficient funds, completes a valid transfer with a receipt and shows the transaction history, then the compliance report traces 28 requirements to tests with one gap flagged.](docs/demo.gif)
 
+**[▶ Live showcase: the Ledgerline Observatory](https://bank.kevinvtran.dev/showcase/)**: 420 live mutation tests, a blind fuzzer that writes its own regression tests, and a [one-page QA case study](https://bank.kevinvtran.dev/showcase/case-study.html).
+
+![The Observatory: the kill matrix runs 420 live tests and lights the diagonal, the blind fuzzer finds a secretly planted bug, shrinks it and writes a Playwright test, then the QA case study.](docs/observatory-tour.gif)
+
 ## At a glance
 
 | | |
 | --- | --- |
-| **Automated checks** | 434 Playwright tests (440 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 444 Playwright tests (450 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 38 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
@@ -827,14 +831,20 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 
 ### Public showcase (the Bug Lab home page)
 
-Set `SHOWCASE=true` and the home page becomes the Bug Lab at `/showcase/`: a simple, plain-English page where you pick a bug, see the one line of code it switches, watch a test agent hunt for it and see it caught. Every run links to `/showcase/engineers.html`, the page for engineers. That page has the full request log, links to the exact code line, the probe and the tests on GitHub, and these extra views:
+Set `SHOWCASE=true` and the home page becomes the **Ledgerline Observatory** at `/showcase/`. Everything on it runs live, in worker threads (`lib/showcase/arena.js`) so the public server never blocks:
+
+- **The kill matrix:** mutation testing, live. All 20 probes against the clean bank and each of the 20 single-bug mutants: 420 test runs, each on a fresh sandbox bank, about 1,100 real requests in ~12 seconds, drawn as an animated request flow graph. The diagonal must light up (every mutant killed) and the clean row must stay quiet (no false alarms).
+- **The blind fuzzer** (`lib/showcase/fuzz.js`): the server secretly plants one of the 16 API-visible bugs. A seeded, differential fuzzer that is told nothing runs random sequences of real actions (transfers, retries, sign-ins, clock jumps, chatbot prompts) on a clean bank and the mutant side by side until they disagree, shrinks the sequence to a minimal repro (delta debugging), and writes a Playwright regression test. CI checks that the generated tests pass on the clean bank and fail on the mutant, that two clean banks never disagree, and that a seed always replays the same hunt.
+- **Build a mutant:** plant any mix of bugs and run every probe against that exact bank, to see which alarms fire and whether bugs mask each other.
+
+The simple one-bug walkthrough is at `/showcase/lab.html`, and `/showcase/engineers.html` is the page for engineers: the full request log, links to the exact code line, the probe and the tests on GitHub, and these extra views:
 
 - **Plant & catch (live):** pick any of the 20 seeded bugs. The server starts two throwaway sandbox banks (clean, and with only that bug on), shows the real code line the `BUG_PROFILE` switch changes, runs the bug's probe against both and streams every request.
 - **Agent hunt (replay):** the recorded scripted QA and red-team runs from `docs/bug-hunt/results/`, played back step by step, then the scorer matching each report to the answer key.
 - **Double-spend race (live):** 20 concurrent $100 transfers at a fresh $1,000 account, then the ledger integrity check.
 - **Time travel (live):** the F02 probe jumps the bank clock 16 minutes; the clean bank signs you out, the mutant doesn't.
 
-It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline mock model in the sandboxes. The probes are the same checks the mutant-bank tests use as oracles (`lib/showcase/probes.js`). The showcase names the seeded bugs, so it is only served when no `BUG_PROFILE` is set, and Bug Hunt agent runs always set `SHOWCASE=false`. It works with `LEDGERLINE_ONLY=true`: the dashboard stays hidden, the bank stays at `/bank/`, and sandbox runs never touch its state. At most 4 runs happen at once; more get a 503 with `Retry-After`.
+It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline mock model in the sandboxes. The probes are the same checks the mutant-bank tests use as oracles (`lib/showcase/probes.js`). The showcase names the seeded bugs, so it is only served when no `BUG_PROFILE` is set, and Bug Hunt agent runs always set `SHOWCASE=false`. It works with `LEDGERLINE_ONLY=true`: the dashboard stays hidden, the bank stays at `/bank/`, and sandbox runs never touch its state. At most 4 lab runs and 2 arena jobs (matrix, composer, fuzzer) happen at once; more get a 503 with `Retry-After`, and the page then replays the last complete matrix.
 
 ```bash
 SHOWCASE=true LEDGERLINE_ONLY=true npm start   # then open http://localhost:3000/

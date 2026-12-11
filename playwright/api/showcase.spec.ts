@@ -59,6 +59,8 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     expect(home.headers.get('location')).toBe('/showcase/');
     expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('We break a bank on purpose');
     expect(await (await fetch(`${server.base}/showcase/engineers.html`)).text()).toContain("Don't trust the animation. Check it.");
+    expect(await (await fetch(`${server.base}/showcase/lab.html`)).text()).toContain('Pick a bug below');
+    expect(await (await fetch(`${server.base}/showcase/case-study.html`)).text()).toContain('Risk matrix');
     expect((await fetch(`${server.base}/bank/`)).status).toBe(200);
   });
 
@@ -132,6 +134,44 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
       expect(r.trace.length).toBeGreaterThan(0);
       expect(r.scores.matches.length).toBe(r.scores.found);
     }
+  });
+
+  test('the kill matrix: 420 live runs, every mutant killed by its own probe, no false alarms', async () => {
+    test.setTimeout(120_000);
+    const ev = await events(`${server.base}/api/showcase/matrix`);
+    expect(ev[0]).toMatchObject({ type: 'start', runs: 420 });
+    const cells = ev.filter((e) => e.type === 'cell');
+    expect(cells).toHaveLength(420);
+    expect(cells.filter((c) => c.row === 'off' && c.caught)).toEqual([]);
+    const diagonal = cells.filter((c) => c.row === c.probe);
+    expect(diagonal).toHaveLength(20);
+    expect(diagonal.every((c) => c.caught)).toBe(true);
+    expect(ev.filter((e) => e.type === 'req').length).toBeGreaterThan(400);
+    const last = await (await fetch(`${server.base}/api/showcase/matrix/last`)).json();
+    expect(last.cells).toHaveLength(420);
+  });
+
+  test('the composer runs every probe against any mix of bugs, and rejects unknown ids', async () => {
+    const ev = await events(`${server.base}/api/showcase/suite?bugs=F06,A03`);
+    const fired = ev.filter((e) => e.type === 'cell' && e.caught).map((e) => e.probe).sort();
+    expect(fired).toEqual(['A03', 'F06']);
+    expect(ev.at(-1)).toMatchObject({ type: 'done', planted: ['A03', 'F06'], killed: true });
+    expect((await fetch(`${server.base}/api/showcase/suite?bugs=F99`)).status).toBe(400);
+    expect((await fetch(`${server.base}/api/showcase/suite`)).status).toBe(400);
+  });
+
+  test('the blind fuzzer finds the secret bug, shrinks it and only then reveals it', async () => {
+    test.setTimeout(120_000);
+    const ev = await events(`${server.base}/api/showcase/fuzz?seed=7`);
+    expect(ev[0]).toMatchObject({ type: 'start', seed: 7, secret: true });
+    expect(ev[0]).not.toHaveProperty('bug');
+    const minimal = ev.find((e) => e.type === 'minimal') as Event;
+    expect(minimal.test).toContain("import { test, expect } from '@playwright/test'");
+    const reveal = ev.at(-1) as Event;
+    expect(reveal).toMatchObject({ type: 'reveal', found: true });
+    expect(ev.findIndex((e) => e.type === 'reveal')).toBeGreaterThan(ev.findIndex((e) => e.type === 'minimal'));
+    expect((await fetch(`${server.base}/api/showcase/fuzz?seed=-1`)).status).toBe(400);
+    expect((await fetch(`${server.base}/api/showcase/fuzz?bug=F10`)).status).toBe(400);
   });
 
   test('stats count the runs, and an unknown bug is a 404', async () => {

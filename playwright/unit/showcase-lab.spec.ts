@@ -8,7 +8,7 @@ const { createShowcaseRouter } = require('../../lib/showcase/lab');
 
 test('a busy lab answers 503 with Retry-After instead of starting more sandboxes', { tag: '@R38' }, async () => {
   const app = express();
-  app.use('/api/showcase', createShowcaseRouter({ maxConcurrentJobs: 0 }));
+  app.use('/api/showcase', createShowcaseRouter({ maxConcurrentJobs: 0, maxArenaJobs: 0 }));
   const server = await new Promise<import('http').Server>((r) => {
     const s = app.listen(0, '127.0.0.1', () => r(s));
   });
@@ -19,6 +19,13 @@ test('a busy lab answers 503 with Retry-After instead of starting more sandboxes
       expect(res.status, p).toBe(503);
       expect(res.headers.get('retry-after')).toBe('2');
     }
+    // The worker-thread arena has its own cap.
+    for (const p of ['/matrix', '/suite?bugs=F01', '/fuzz']) {
+      const res = await fetch(`${base}${p}`);
+      expect(res.status, p).toBe(503);
+      expect(res.headers.get('retry-after')).toBe('5');
+    }
+    expect((await fetch(`${base}/matrix/last`)).status).toBe(204);
   } finally {
     server.close();
   }
