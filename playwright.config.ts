@@ -62,6 +62,8 @@ export default defineConfig({
       FAKE_CODEGEN_STEP_MS: '400',
       // Lets bank tests create their own isolated customers (never enabled outside tests).
       DEMO_BANK_TEST_HOOKS: 'true',
+      // Ask Ledger answers with the offline mock in tests, even if a real API key is in .env.
+      ASK_LEDGER_MODEL: 'mock',
       // Several test files request dashboard runs at the same time; let them all queue
       // (still one browser at a time). The default limits are covered by unit/run-queue.spec.ts.
       MAX_QUEUED_RUNS: '20',
@@ -73,6 +75,8 @@ export default defineConfig({
   projects: [
     // Fast unit tests for helper code (no browser, no server needed).
     { name: 'unit', testMatch: 'unit/**/*.spec.ts' },
+    // Real Claude API calls (skipped without ANTHROPIC_API_KEY; costs money, never in CI by default).
+    { name: 'live', testMatch: 'live/**/*.spec.ts', timeout: 120_000 },
     // Tests recorded with `npm run record` (Playwright Codegen).
     {
       name: 'recorded',

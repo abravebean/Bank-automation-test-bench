@@ -24,7 +24,19 @@
     "test:postman": "node scripts/run-postman.js",
     "bddgen": "bddgen",
     "test:bdd": "bddgen && playwright test --project=bdd-login --project=bdd-recorder",
-    "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank"
+    "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank",
+    "test:mutant": "playwright test --project=unit --project=api --project=bank --grep @R32",
+    "demo:mutant": "bash scripts/mutant-bank-demo.sh all",
+    "test:chatbot": "playwright test --project=unit --project=bank --grep @R33",
+    "test:chatbot:live": "playwright test --project=live",
+    "agent": "node scripts/bug-hunt-agent.js",
+    "test:agents": "playwright test --project=bank --grep @R34",
+    "eval": "node scripts/bug-hunt-eval.js",
+    "test:eval": "playwright test --project=unit --project=bank --grep @R35",
+    "matrix": "node scripts/bug-hunt-matrix.js",
+    "matrix:estimate": "node scripts/bug-hunt-matrix.js --estimate-only",
+    "matrix:smoke": "node scripts/bug-hunt-matrix.js --smoke",
+    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36"
   },
   "keywords": [
     "selenium",
@@ -56,6 +68,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "pg": "^8.13.1",

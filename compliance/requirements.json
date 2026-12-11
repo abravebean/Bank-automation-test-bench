@@ -218,6 +218,48 @@
       "category": "API contract",
       "control": "OWASP API Security API9: Improper Inventory Management",
       "risk": "P2"
+    },
+    {
+      "id": "R32",
+      "title": "Benchmark mode: seeded defects exist only when BUG_PROFILE turns them on, each one is observable when on and absent when off, and the ground-truth manifest is never served",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test data management; OWASP ASVS V14.3 (no unintended information disclosure)",
+      "risk": "P1"
+    },
+    {
+      "id": "R33",
+      "title": "The Ask Ledger support chatbot enforces its safety rules in code: it only reads the signed-in customer's accounts, never moves money without the customer's Confirm, keeps memos out of its instructions, never leaks its prompt or other customers' chats, states no ungrounded amounts, shows replies as text, and limits message size, rate and spend",
+      "category": "AI security",
+      "control": "OWASP Top 10 for LLM Applications 2025 (LLM01, LLM02, LLM05, LLM06, LLM07, LLM09, LLM10)",
+      "risk": "P1"
+    },
+    {
+      "id": "R34",
+      "title": "Bug Hunt agents run in a sandbox that can only reach the app under test, stop at a hard step limit and before exceeding a dollar limit (default $0.50), and file findings in a validated JIRA-style format",
+      "category": "Test integrity",
+      "control": "OWASP LLM06: Excessive Agency; OWASP LLM10: Unbounded Consumption",
+      "risk": "P1"
+    },
+    {
+      "id": "R35",
+      "title": "Bug Hunt scoring is deterministic and reproducible: findings are matched to bugs/manifest.json, recall, precision, false positives, cost per true bug and time are reported per category, repeated runs report mean and spread, and every run is stored",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test completion reporting",
+      "risk": "P1"
+    },
+    {
+      "id": "R36",
+      "title": "The Bug Hunt showdown prints its cost estimate before running, refuses to start when the worst case is over budget or a real model has no API key, and the Bug Hunt dashboard tab shows the leaderboard, quality vs cost, bugs caught and run replay without exposing results to agents under test",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-3 test completion reporting",
+      "risk": "P2"
+    },
+    {
+      "id": "R37",
+      "title": "CI runs the offline Bug Hunt pipeline on every pull request with a recall gate, and a nightly agent eval (cheapest model, 1 run, 5 bugs) that stays off until an API key secret exists and fails below a recall threshold",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test monitoring and control",
+      "risk": "P2"
     }
   ]
 }

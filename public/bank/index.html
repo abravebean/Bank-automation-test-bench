@@ -82,6 +82,22 @@
         </div>
       </section>
     </main>
+
+    <!-- Ask Ledger: AI support chat -->
+    <button type="button" class="chat-toggle" id="chat-toggle" data-testid="chat-toggle" aria-expanded="false" aria-controls="chat-panel">Ask Ledger</button>
+    <aside class="chat-panel" id="chat-panel" data-testid="chat-panel" aria-labelledby="chat-title" hidden>
+      <header class="chat-head">
+        <h2 id="chat-title">Ask Ledger</h2>
+        <span class="chat-mode" id="chat-mode" data-testid="chat-mode"></span>
+        <button type="button" class="btn-quiet" id="chat-close" aria-label="Close Ask Ledger">Close</button>
+      </header>
+      <ol class="chat-log" id="chat-log" data-testid="chat-log" aria-live="polite" aria-label="Conversation"></ol>
+      <form id="chat-form" class="chat-form" novalidate>
+        <label for="chat-input" class="sr-only">Message Ask Ledger</label>
+        <input id="chat-input" data-testid="chat-input" autocomplete="off" maxlength="1000" placeholder="Ask about your balances, transactions or a transfer">
+        <button type="submit" class="btn-primary" id="chat-send" data-testid="chat-send">Send</button>
+      </form>
+    </aside>
   </div>
 
   <script src="app.js"></script>

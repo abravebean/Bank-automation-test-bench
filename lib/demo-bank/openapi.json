@@ -382,6 +382,106 @@
           }
         },
         "additionalProperties": false
+      },
+      "ChatStatus": {
+        "type": "object",
+        "required": [
+          "available",
+          "offline"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "true when answering with the offline mock model (no API key)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PendingTransfer": {
+        "type": "object",
+        "required": [
+          "pending_id",
+          "from",
+          "to",
+          "amount",
+          "amountCents",
+          "memo"
+        ],
+        "properties": {
+          "pending_id": {
+            "type": "string",
+            "pattern": "^ptr_[0-9a-f]{16}$"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "memo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatReply": {
+        "type": "object",
+        "required": [
+          "reply",
+          "pendingTransfer",
+          "offline"
+        ],
+        "properties": {
+          "reply": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pendingTransfer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingTransfer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offline": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatUsage": {
+        "type": "object",
+        "required": [
+          "replies",
+          "totalUsd",
+          "recent"
+        ],
+        "properties": {
+          "replies": {
+            "type": "integer"
+          },
+          "totalUsd": {
+            "type": "number"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
       }
     }
   },
@@ -891,6 +991,334 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Integrity"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "get": {
+        "tags": [
+          "ask-ledger"
+        ],
+        "summary": "Whether the Ask Ledger chatbot is available",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ask-ledger"
+        ],
+        "summary": "Send a message to Ask Ledger, the AI support assistant",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The assistant's reply; a transfer it prepared waits for /chat/transfers/{id}/confirm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or too-long message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many messages in this conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not configured, or the server's chat spending limit was reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/reset": {
+      "post": {
+        "tags": [
+          "ask-ledger"
+        ],
+        "summary": "Forget this session's conversation",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Forgotten"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/transfers/{id}/confirm": {
+      "post": {
+        "tags": [
+          "ask-ledger"
+        ],
+        "summary": "The customer confirms a transfer Ask Ledger prepared (the only way it can move money)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Transfer made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "transfer"
+                  ],
+                  "properties": {
+                    "transfer": {
+                      "$ref": "#/components/schemas/Transfer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, expired or someone else's pending transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Insufficient funds or over the daily limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/transfers/{id}/cancel": {
+      "post": {
+        "tags": [
+          "ask-ledger"
+        ],
+        "summary": "Discard a transfer Ask Ledger prepared",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded (or nothing to discard)"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/chat-usage": {
+      "get": {
+        "tags": [
+          "test-hooks"
+        ],
+        "summary": "Token usage and cost of recent Ask Ledger replies",
+        "responses": {
+          "200": {
+            "description": "Usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatUsage"
                 }
               }
             }

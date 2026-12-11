@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bug Hunt · Test Bench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap wrap-wide">
+    <header>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/">Tests</a>
+        <a href="/recorder.html">Recorder</a>
+        <a href="/bug-hunt.html" aria-current="page">Bug Hunt</a>
+        <a href="/compliance/">Compliance report</a>
+        <a href="/bank/">Ledgerline bank</a>
+      </nav>
+      <h1>Bug Hunt</h1>
+      <p class="sub">How well AI agents find seeded bugs in Ledgerline and security flaws in its Ask Ledger chatbot, compared on quality and cost. Every number comes from a scored run you can replay below.</p>
+    </header>
+
+    <main>
+      <p class="bh-status" id="bh-status" role="status">Loading runs…</p>
+
+      <section class="kpis" aria-label="Summary" id="bh-kpis" hidden>
+        <div class="kpi"><span class="kpi-label">Configurations</span><span class="kpi-value" id="kpi-configs">–</span></div>
+        <div class="kpi"><span class="kpi-label">Scored runs</span><span class="kpi-value" id="kpi-runs">–</span><span class="kpi-note" id="kpi-source"></span></div>
+        <div class="kpi"><span class="kpi-label">API spend</span><span class="kpi-value" id="kpi-spend">–</span></div>
+        <div class="kpi"><span class="kpi-label">Best recall</span><span class="kpi-value" id="kpi-best">–</span><span class="kpi-note" id="kpi-best-note"></span></div>
+      </section>
+
+      <section aria-labelledby="lb-title" class="bh-section" id="bh-leaderboard" hidden>
+        <h2 id="lb-title">Leaderboard</h2>
+        <p class="bh-note">Mean ± sample standard deviation across runs. Recall = seeded bugs found ÷ bugs switched on. Rows marked <span class="bh-tag">not AI</span> are scripted plans or existing test suites, scored the same way.</p>
+        <div class="table-scroll">
+          <table class="bh-table" data-testid="bh-leaderboard">
+            <thead>
+              <tr><th scope="col">Configuration</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Recall</th><th scope="col" class="num">Precision</th><th scope="col" class="num">False positives / run</th><th scope="col" class="num">Cost / run</th><th scope="col" class="num">Cost / true bug</th><th scope="col" class="num">Time / run</th></tr>
+            </thead>
+            <tbody id="lb-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="chart-title" class="bh-section" id="bh-chart-section" hidden>
+        <h2 id="chart-title">Quality vs cost</h2>
+        <p class="bh-note">Each point is one configuration: mean recall (vertical bar = ± 1 standard deviation) against mean API cost per run. Up and to the left is better.</p>
+        <div id="bh-chart" data-testid="bh-chart"></div>
+      </section>
+
+      <section aria-labelledby="matrix-title" class="bh-section" id="bh-matrix-section" hidden>
+        <h2 id="matrix-title">Which bugs each configuration caught</h2>
+        <p class="bh-note">Cells show in how many runs the bug was found. Empty = never found (or not in that agent's scope).</p>
+        <div class="table-scroll">
+          <table class="bh-table bh-matrix" data-testid="bh-matrix">
+            <thead id="matrix-head"></thead>
+            <tbody id="matrix-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="replay-title" class="bh-section" id="bh-replay-section" hidden>
+        <h2 id="replay-title">Run replay</h2>
+        <label for="replay-run" class="bh-label">Run</label>
+        <select id="replay-run" data-testid="bh-replay-select"></select>
+        <div id="replay" data-testid="bh-replay" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <script src="bug-hunt.js"></script>
+</body>
+</html>

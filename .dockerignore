@@ -13,3 +13,5 @@ all-blob-reports
 reports
 .features-gen
 playwright/recorded/.*.raw.js
+# Bug Hunt answer key: scorers read it from the repo; it never ships in the app image.
+bugs
