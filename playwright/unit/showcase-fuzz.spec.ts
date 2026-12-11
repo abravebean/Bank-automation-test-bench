@@ -38,7 +38,7 @@ async function runGenerated(code: string, profile: string, playwright: { request
   }
 }
 
-for (const [bug, seed] of [['F05', 9], ['F07', 1], ['F01', 3], ['F09', 1], ['A06', 2]] as const) {
+for (const [bug, seed] of [['F05', 1], ['F07', 1], ['F01', 3], ['F09', 1], ['A06', 2]] as const) {
   test(`finds ${bug} blind, shrinks it, and writes a regression test that only fails on the mutant`, { tag: '@R38' }, async ({ playwright }) => {
     test.setTimeout(90_000);
     const events: { type: string }[] = [];

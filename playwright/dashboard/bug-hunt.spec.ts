@@ -60,7 +60,7 @@ test.describe('Bug Hunt dashboard tab', { tag: '@R36' }, () => {
     await page.getByTestId('bh-replay-select').selectOption(id);
     const replay = page.getByTestId('bh-replay');
     await expect(replay.getByTestId('bh-findings').locator('> li').first()).toBeVisible();
-    await expect(replay.locator('.bh-verdict').first()).toHaveText(/matches F\d\d|false positive|duplicate/);
+    await expect(replay.locator('.bh-verdict').first()).toHaveText(/matches [FA]\d\d|false positive|duplicate/);
     await expect(replay.getByTestId('bh-timeline').locator('> li').first()).toContainText('Step 1');
     const img = replay.locator('.bh-shot img').first();
     await expect(img).toBeVisible();
