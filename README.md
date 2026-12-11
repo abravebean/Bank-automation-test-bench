@@ -827,7 +827,7 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 
 ### Public showcase (the Bug Lab home page)
 
-Set `SHOWCASE=true` and the home page becomes an animated Bug Lab at `/showcase/` that shows how bugs get planted and caught:
+Set `SHOWCASE=true` and the home page becomes the Bug Lab at `/showcase/`: a simple, plain-English page where you pick a bug, see the one line of code it switches, watch a test agent hunt for it and see it caught. Every run links to `/showcase/engineers.html`, the page for engineers. That page has the full request log, links to the exact code line, the probe and the tests on GitHub, and these extra views:
 
 - **Plant & catch (live):** pick any of the 20 seeded bugs. The server starts two throwaway sandbox banks (clean, and with only that bug on), shows the real code line the `BUG_PROFILE` switch changes, runs the bug's probe against both and streams every request.
 - **Agent hunt (replay):** the recorded scripted QA and red-team runs from `docs/bug-hunt/results/`, played back step by step, then the scorer matching each report to the answer key.

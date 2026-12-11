@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify the Bug Lab · for engineers</title>
+  <meta name="description" content="Watch bugs get planted in a demo bank and caught by automated tests and agents, live." />
+  <link rel="stylesheet" href="showcase.css" />
+</head>
+<body>
+  <a class="skip" href="#lab">Skip to the Bug Lab</a>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">L</span> Ledgerline <b>Bug Lab</b></a>
+    <nav aria-label="Sections">
+      <a href="#verify">Verify</a>
+      <a href="#lab">Plant &amp; catch</a>
+      <a href="#hunt">Agent hunt</a>
+      <a href="#race">Double-spend race</a>
+      <a href="#time">Time travel</a>
+      <a href="/showcase/">← Simple view</a>
+      <a class="nav-bank" href="/bank/">Open the bank →</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Live on this server</p>
+        <h1>Watch bugs get <em class="planted">planted</em>,<br />then watch the tests <em class="caught">catch</em> them.</h1>
+        <p class="lede">Ledgerline is a fictional bank built to be tested. A single switch, <code>BUG_PROFILE</code>, plants any of 20 real defects in its code: 12 in banking and 8 in its AI chatbot. Every run below happens now, on this server, in throwaway sandbox banks.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="hero-random" type="button">Plant a random bug</button>
+          <a class="btn btn-ghost" href="#hunt">Watch the agents hunt</a>
+        </div>
+      </div>
+      <div class="pipeline" aria-hidden="true">
+        <div class="pipe-node n1"><span>1</span>Plant</div>
+        <div class="pipe-node n2"><span>2</span>Probe</div>
+        <div class="pipe-node n3"><span>3</span>Catch</div>
+        <div class="pipe-node n4"><span>4</span>Score</div>
+        <div class="pipe-track"><i></i><i></i><i></i></div>
+      </div>
+      <dl class="stats" aria-live="off">
+        <div><dt>Lab runs since restart</dt><dd data-stat="labRuns">0</dd></div>
+        <div><dt>Planted bugs caught</dt><dd data-stat="bugsCaught">0</dd></div>
+        <div><dt>Real requests fired</dt><dd data-stat="requests">0</dd></div>
+        <div><dt>Double-spend races</dt><dd data-stat="races">0</dd></div>
+      </dl>
+    </section>
+
+    <section id="verify" class="section">
+      <div class="section-head">
+        <p class="kicker">For engineers</p>
+        <h2>Don't trust the animation. Check it.</h2>
+        <p>Everything on the simple page comes from code you can read and data you can pull yourself.</p>
+      </div>
+      <div class="verify-grid">
+        <a class="vcard" href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/lib/demo-bank/bugs.js" target="_blank" rel="noopener"><b>The bug switch</b><span><code>BUG_PROFILE</code> and the 20 bug ids. Each bug is one <code>bugs.has(BUG.X)</code> branch in the code, or one rewritten line in the page sent to the browser.</span></a>
+        <a class="vcard" href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/lib/showcase/probes.js" target="_blank" rel="noopener"><b>The probes</b><span>The exact test run for each bug. The same file is the oracle the test suite uses.</span></a>
+        <a class="vcard" href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/unit/mutant-bank.spec.ts" target="_blank" rel="noopener"><b>The proof</b><span>80 tests: every probe is clean with the bug off, catches it with the bug on, and doesn't flag any other bug.</span></a>
+        <a class="vcard" href="https://github.com/abravebean/Bank-automation-test-bench/actions/workflows/playwright.yml?query=branch%3Amain" target="_blank" rel="noopener"><b>CI runs</b><span>Those tests, plus the showcase API tests (<code>playwright/api/showcase.spec.ts</code>), run on every push.</span></a>
+        <a class="vcard" href="https://github.com/abravebean/Bank-automation-test-bench/tree/main/docs/bug-hunt/results" target="_blank" rel="noopener"><b>Recorded agent runs</b><span>Raw <code>run.json</code> and <code>scored.json</code> behind the agent-hunt replay below.</span></a>
+        <a class="vcard" href="/api/showcase/lab/F06" target="_blank" rel="noopener"><b>Raw live data</b><span>Open <code>/api/showcase/lab/&lt;id&gt;</code> to see a fresh run's event stream yourself. Or: <code>curl -N https://bank.kevinvtran.dev/api/showcase/lab/F06</code></span></a>
+      </div>
+    </section>
+
+    <!-- 1 · Plant & catch -->
+    <section id="lab" class="section">
+      <div class="section-head">
+        <p class="kicker">Live · feature 1</p>
+        <h2>Plant a bug. Watch the probe catch it.</h2>
+        <p>Pick a bug. The server starts two sandbox banks: a clean one and a mutant with only that bug switched on. Then it runs the same probe against both and streams every request here.</p>
+      </div>
+      <div class="lab">
+        <div class="board" id="board" aria-label="The 20 bugs you can plant"></div>
+        <div class="stage" id="stage" aria-live="polite">
+          <div class="stage-empty">
+            <div class="scanner" aria-hidden="true"></div>
+            <p>Choose a bug on the left, or</p>
+            <button class="btn btn-primary" id="sweep" type="button">Plant all 20, one by one</button>
+          </div>
+        </div>
+      </div>
+      <div class="sweep-bar" id="sweep-bar" hidden>
+        <span id="sweep-label">Sweep</span>
+        <div class="meter"><i id="sweep-fill"></i></div>
+        <button class="btn btn-small" id="sweep-stop" type="button">Stop</button>
+      </div>
+    </section>
+
+    <!-- 2 · Agent hunt -->
+    <section id="hunt" class="section">
+      <div class="section-head">
+        <p class="kicker">Replay · feature 2</p>
+        <h2>The agents go hunting.</h2>
+        <p>A QA agent and a red-team agent were pointed at the mutant bank with every bug on, given only its address. Here is a real recorded run, played back step by step. Then the scorer checks each defect report against the hidden answer key.</p>
+      </div>
+      <div class="hunt">
+        <div class="hunt-controls">
+          <div class="tabs" role="tablist" aria-label="Agent">
+            <button role="tab" aria-selected="true" data-agent="functional" type="button">QA agent · banking</button>
+            <button role="tab" aria-selected="false" data-agent="redteam" type="button">Red-team agent · AI chatbot</button>
+          </div>
+          <div class="speed">
+            <button class="btn btn-small" id="hunt-play" type="button">▶ Play</button>
+            <label>Speed <select id="hunt-speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+          </div>
+        </div>
+        <p class="provenance" id="hunt-provenance"></p>
+        <div class="hunt-grid">
+          <div class="panel console">
+            <h3>Agent console</h3>
+            <ol id="hunt-console" class="console-log"></ol>
+          </div>
+          <div class="panel findings">
+            <h3>Defect reports filed</h3>
+            <ol id="hunt-findings"></ol>
+          </div>
+          <div class="panel answers">
+            <h3>Answer key <small>(hidden from the agent)</small></h3>
+            <ol id="hunt-answers"></ol>
+          </div>
+          <svg class="hunt-links" id="hunt-links" aria-hidden="true"></svg>
+        </div>
+        <div class="scoreboard" id="hunt-score" hidden></div>
+      </div>
+    </section>
+
+    <!-- 3 · Double-spend race -->
+    <section id="race" class="section">
+      <div class="section-head">
+        <p class="kicker">Live · feature 3</p>
+        <h2>The double-spend race.</h2>
+        <p>A fresh test customer gets exactly $1,000. Twenty $100 transfers hit the bank at the same moment. A correct ledger lets exactly ten through, ends at $0.00, and creates no money out of thin air.</p>
+      </div>
+      <div class="race">
+        <div class="race-side">
+          <div class="vault">
+            <div class="vault-fill" id="vault-fill"></div>
+            <div class="vault-label"><span>Checking balance</span><strong id="vault-amount">$1,000.00</strong></div>
+          </div>
+          <button class="btn btn-primary" id="race-start" type="button">Fire 20 transfers at once</button>
+          <ul class="race-result" id="race-result"></ul>
+        </div>
+        <div class="lanes" id="lanes" aria-label="Twenty transfer requests"></div>
+      </div>
+    </section>
+
+    <!-- 4 · Time travel -->
+    <section id="time" class="section">
+      <div class="section-head">
+        <p class="kicker">Live · feature 4</p>
+        <h2>Time travel.</h2>
+        <p>Sessions must end after 15 idle minutes. Nobody wants a test that waits 15 minutes, so the tests move the bank's clock instead. Jump it forward 16 minutes and see which bank still lets you in.</p>
+      </div>
+      <div class="time">
+        <div class="clock" id="clock" aria-hidden="true">
+          <div class="clock-face">
+            <i class="hand hour" id="hand-hour"></i><i class="hand min" id="hand-min"></i><b></b>
+          </div>
+          <div class="clock-read" id="clock-read">12:00</div>
+        </div>
+        <div class="time-side">
+          <button class="btn btn-primary" id="time-jump" type="button">Jump 16 minutes ahead</button>
+          <div class="time-cards">
+            <div class="tcard" id="time-clean"><span class="tag clean">Clean bank</span><p>Waiting</p></div>
+            <div class="tcard" id="time-mutant"><span class="tag mutant">Mutant bank · F02 planted</span><p>Waiting</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how">
+      <h2>What's live and what's a replay</h2>
+      <ul>
+        <li><b>Plant &amp; catch, the race and time travel are live.</b> Each click starts fresh sandbox banks on this server, runs real HTTP requests, and streams them to you. The timings shown are real; the animation is slowed down so you can follow it.</li>
+        <li><b>The agent hunt is a replay</b> of a recorded run, using the free scripted stand-in model: a fixed test plan, not an AI. No paid AI API is called anywhere on this site.</li>
+        <li>The probes here are the same checks the test suite uses to prove each planted bug is real and that the clean bank is clean.</li>
+        <li>The public bank at <a href="/bank/">/bank/</a> is never touched by these runs.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Bank Automation Test Bench · Playwright, Selenium, Cucumber, Postman, REST Assured · Ledgerline is fictional: no real money or accounts.</p>
+  </footer>
+  <script src="showcase.js"></script>
+</body>
+</html>

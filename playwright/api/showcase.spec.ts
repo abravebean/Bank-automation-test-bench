@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import path from 'path';
+import fs from 'fs';
 
 const ROOT = path.join(__dirname, '..', '..');
 const freePort = () => 3000 + Math.floor(Math.random() * 1000) + 5000;
@@ -56,7 +57,8 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     const home = await fetch(`${server.base}/`, { redirect: 'manual' });
     expect(home.status).toBe(302);
     expect(home.headers.get('location')).toBe('/showcase/');
-    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('Bug Lab');
+    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('We break a bank on purpose');
+    expect(await (await fetch(`${server.base}/showcase/engineers.html`)).text()).toContain("Don't trust the animation. Check it.");
     expect((await fetch(`${server.base}/bank/`)).status).toBe(200);
   });
 
@@ -75,6 +77,9 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     }
     const f06 = bugs.find((b: Event) => b.id === 'F06');
     expect(f06.sites[0].code.find((l: Event) => l.hit).text).toContain('BUG.NEGATIVE_AMOUNT');
+    // The engineers page links each bug to its probe on GitHub by line number.
+    const probes = fs.readFileSync(path.join(ROOT, 'lib', 'showcase', 'probes.js'), 'utf8').split('\n');
+    for (const b of bugs) expect(probes[b.probe.line - 1], b.id).toBe(`  ${b.id}: {`);
   });
 
   test('planting F06 live: the clean bank passes, the mutant is caught', async () => {
@@ -156,7 +161,6 @@ test.describe('The showcase is never served where it could leak the answer key',
   }
 
   test('agent runs always switch the showcase off', async () => {
-    const fs = await import('fs');
     expect(fs.readFileSync(path.join(ROOT, 'lib', 'bug-hunt', 'target.js'), 'utf8')).toContain("SHOWCASE: 'false'");
   });
 });
