@@ -260,6 +260,13 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-2 test monitoring and control",
       "risk": "P2"
+    },
+    {
+      "id": "R38",
+      "title": "The public showcase (SHOWCASE=true) runs real probes live in throwaway sandbox banks, never touches the public bank, is never served alongside seeded bugs or to an agent, and caps concurrent runs",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test monitoring and control",
+      "risk": "P2"
     }
   ]
 }

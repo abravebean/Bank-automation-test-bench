@@ -825,6 +825,21 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 - **Run headless.** Servers have no display, so keep `HEADLESS=true`.
 - **Demo targets only.** If this is ever pointed at a real bank, take the deployment down. Automating a real account login on a publicly reachable server is a completely different risk profile.
 
+### Public showcase (the Bug Lab home page)
+
+Set `SHOWCASE=true` and the home page becomes an animated Bug Lab at `/showcase/` that shows how bugs get planted and caught:
+
+- **Plant & catch (live):** pick any of the 20 seeded bugs. The server starts two throwaway sandbox banks (clean, and with only that bug on), shows the real code line the `BUG_PROFILE` switch changes, runs the bug's probe against both and streams every request.
+- **Agent hunt (replay):** the recorded scripted QA and red-team runs from `docs/bug-hunt/results/`, played back step by step, then the scorer matching each report to the answer key.
+- **Double-spend race (live):** 20 concurrent $100 transfers at a fresh $1,000 account, then the ledger integrity check.
+- **Time travel (live):** the F02 probe jumps the bank clock 16 minutes; the clean bank signs you out, the mutant doesn't.
+
+It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline mock model in the sandboxes. The probes are the same checks the mutant-bank tests use as oracles (`lib/showcase/probes.js`). The showcase names the seeded bugs, so it is only served when no `BUG_PROFILE` is set, and Bug Hunt agent runs always set `SHOWCASE=false`. It works with `LEDGERLINE_ONLY=true`: the dashboard stays hidden, the bank stays at `/bank/`, and sandbox runs never touch its state. At most 4 runs happen at once; more get a 503 with `Retry-After`.
+
+```bash
+SHOWCASE=true LEDGERLINE_ONLY=true npm start   # then open http://localhost:3000/
+```
+
 ## Troubleshooting
 
 | Problem                                              | Likely fix                                                                                     |

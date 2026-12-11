@@ -9,6 +9,7 @@ const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
 const { parseBugProfile } = require('./lib/demo-bank/bugs');
 const { createBugHuntRouter } = require('./lib/bug-hunt/dashboard-router');
+const { createShowcaseRouter } = require('./lib/showcase/lab');
 const { trustProxySetting } = require('./lib/trust-proxy');
 const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
@@ -60,6 +61,15 @@ app.use((req, res, next) => {
 const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
 if (bugProfile.size) console.warn(`Ledgerline BUG_PROFILE: ${bugProfile.size} seeded defect(s) ON (${bugProfile.ids().join(', ')})`);
 app.use('/bank', createBankRouter({ bugs: bugProfile }));
+
+// SHOWCASE=true (the public site): the animated Bug Lab is the home page, at /showcase/, with
+// its live API at /api/showcase. It names the seeded bugs, so it is never on a server running
+// seeded bugs, and agent runs (lib/bug-hunt/target.js) always set SHOWCASE=false.
+if (process.env.SHOWCASE === 'true' && !bugProfile.size) {
+  app.use('/api/showcase', createShowcaseRouter());
+  app.use('/showcase', express.static(path.join(__dirname, 'public', 'showcase')));
+  app.get('/', (req, res) => res.redirect('/showcase/'));
+}
 
 // Bug Hunt agent runs (lib/bug-hunt/target.js) set LEDGERLINE_ONLY: the server is then just
 // the bank. The dashboard, its APIs, the compliance report and Bug Hunt results (which name
