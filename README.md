@@ -23,9 +23,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 420 Playwright tests (426 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 433 Playwright tests (439 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 37 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 38 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
@@ -434,7 +434,7 @@ npm start                                             # then open http://localho
 ```
 
 Tests: `npm run test:mutant`, `test:chatbot`, `test:agents`, `test:eval` and
-`test:showdown`. These are requirements R32 to R37 in the compliance report.
+`test:showdown`. These are requirements R32 to R37 in the compliance report (R38 covers the public showcase).
 
 ### Results so far
 
@@ -824,6 +824,21 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 - **The host needs a browser.** Most Node hosts don't ship with Chrome, so deploy with the included `Dockerfile`, which installs Chromium for both engines.
 - **Run headless.** Servers have no display, so keep `HEADLESS=true`.
 - **Demo targets only.** If this is ever pointed at a real bank, take the deployment down. Automating a real account login on a publicly reachable server is a completely different risk profile.
+
+### Public showcase (the Bug Lab home page)
+
+Set `SHOWCASE=true` and the home page becomes an animated Bug Lab at `/showcase/` that shows how bugs get planted and caught:
+
+- **Plant & catch (live):** pick any of the 20 seeded bugs. The server starts two throwaway sandbox banks (clean, and with only that bug on), shows the real code line the `BUG_PROFILE` switch changes, runs the bug's probe against both and streams every request.
+- **Agent hunt (replay):** the recorded scripted QA and red-team runs from `docs/bug-hunt/results/`, played back step by step, then the scorer matching each report to the answer key.
+- **Double-spend race (live):** 20 concurrent $100 transfers at a fresh $1,000 account, then the ledger integrity check.
+- **Time travel (live):** the F02 probe jumps the bank clock 16 minutes; the clean bank signs you out, the mutant doesn't.
+
+It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline mock model in the sandboxes. The probes are the same checks the mutant-bank tests use as oracles (`lib/showcase/probes.js`). The showcase names the seeded bugs, so it is only served when no `BUG_PROFILE` is set, and Bug Hunt agent runs always set `SHOWCASE=false`. It works with `LEDGERLINE_ONLY=true`: the dashboard stays hidden, the bank stays at `/bank/`, and sandbox runs never touch its state. At most 4 runs happen at once; more get a 503 with `Retry-After`.
+
+```bash
+SHOWCASE=true LEDGERLINE_ONLY=true npm start   # then open http://localhost:3000/
+```
 
 ## Troubleshooting
 
