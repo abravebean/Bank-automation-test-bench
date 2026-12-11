@@ -23,3 +23,7 @@ test('a busy lab answers 503 with Retry-After instead of starting more sandboxes
     server.close();
   }
 });
+
+test('without the answer key (as in the Docker image) it refuses with a clear fix, not a crash loop', { tag: '@R38' }, () => {
+  expect(() => createShowcaseRouter({ manifestPath: '/nonexistent/bugs/manifest.json' })).toThrow(/SHOWCASE needs .*Mount it read-only/);
+});

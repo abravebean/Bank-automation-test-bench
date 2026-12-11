@@ -23,7 +23,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 433 Playwright tests (439 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 434 Playwright tests (440 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 38 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
@@ -839,6 +839,8 @@ It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline m
 ```bash
 SHOWCASE=true LEDGERLINE_ONLY=true npm start   # then open http://localhost:3000/
 ```
+
+In Docker, the image leaves `bugs/` out on purpose, so the answer key never ships inside it. Mount the manifest into the container that runs the showcase, e.g. `-v "$PWD/bugs/manifest.json:/app/bugs/manifest.json:ro"` (or a read-only `volumes:` entry in compose). Without it, the server logs `Showcase is OFF` and serves the bank as usual.
 
 ## Troubleshooting
 

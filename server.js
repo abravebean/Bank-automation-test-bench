@@ -65,8 +65,17 @@ app.use('/bank', createBankRouter({ bugs: bugProfile }));
 // SHOWCASE=true (the public site): the animated Bug Lab is the home page, at /showcase/, with
 // its live API at /api/showcase. It names the seeded bugs, so it is never on a server running
 // seeded bugs, and agent runs (lib/bug-hunt/target.js) always set SHOWCASE=false.
+// If it can't start (e.g. the answer key isn't in this build), the bank still serves.
+let showcaseRouter = null;
 if (process.env.SHOWCASE === 'true' && !bugProfile.size) {
-  app.use('/api/showcase', createShowcaseRouter());
+  try {
+    showcaseRouter = createShowcaseRouter();
+  } catch (err) {
+    console.error(`Showcase is OFF: ${err.message}`);
+  }
+}
+if (showcaseRouter) {
+  app.use('/api/showcase', showcaseRouter);
   app.use('/showcase', express.static(path.join(__dirname, 'public', 'showcase')));
   app.get('/', (req, res) => res.redirect('/showcase/'));
 }
