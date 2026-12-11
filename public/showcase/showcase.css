@@ -257,3 +257,12 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: v
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Verify (engineers page) */
+.verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.vcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 6px; transition: border-color .2s; }
+.vcard:hover { border-color: var(--cyan); }
+.vcard b { color: var(--cyan); }
+.vcard span { color: var(--muted); font-size: 14px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; margin: -8px 0 10px; }
+@media (max-width: 960px) { .verify-grid { grid-template-columns: 1fr; } }

@@ -174,6 +174,22 @@
     const title = el('div', 'bug-title');
     title.append(el('span', 'id', bug.id), el('h3', '', bug.title));
     stage.append(title, el('p', 'req', `Rule: ${bug.requirement}`));
+    // Where to check this bug for yourself.
+    const REPO = 'https://github.com/abravebean/Bank-automation-test-bench/blob/main/';
+    const links = el('p', 'links');
+    const link = (text, href) => {
+      const a = el('a', '', text);
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      links.append(a);
+    };
+    const first = bug.sites[0];
+    link(`Bug code: ${first.file}${first.line ? `:${first.line}` : ''} ↗`, `${REPO}${first.file}${first.line ? `#L${first.line}` : ''}`);
+    if (bug.probe?.line) link(`Probe: probes.js:${bug.probe.line} ↗`, `${REPO}${bug.probe.file}#L${bug.probe.line}`);
+    link('Proof: mutant-bank.spec.ts ↗', `${REPO}playwright/unit/mutant-bank.spec.ts`);
+    link('Raw event stream ↗', `/api/showcase/lab/${encodeURIComponent(bug.id)}`);
+    stage.append(links);
 
     // Step 1: plant
     const s1 = el('div', 'step-label');
@@ -534,6 +550,14 @@
 
   // ------------------------------------------------------------------ start
   loadCatalog()
+    .then(() => {
+      // engineers.html#F06 (linked from the simple page) opens straight on that bug.
+      const id = location.hash.slice(1).toUpperCase();
+      if (BUGS.some((b) => b.id === id)) {
+        $('#lab').scrollIntoView();
+        plant(id);
+      }
+    })
     .then(loadReplays)
     .catch(() => toast('Could not load the Bug Lab. Try reloading.'));
 })();
