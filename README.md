@@ -526,7 +526,7 @@ It opens each page in headless Chromium at desktop and phone sizes and reports, 
 | seo | Missing title, description or `<h1>` |
 | spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
 
-Tests: `npm run test:site-scan` scans a page with 16 planted bugs and a clean page that must come back empty ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
+Tests: `npm run test:site-scan` scans a page with 16 planted bugs and a clean page that must come back empty. Every finding comes with steps to recreate, expected and actual, in the Markdown report, the JSON and the dashboard ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
 
 ## AI exploratory tester and security suite
 

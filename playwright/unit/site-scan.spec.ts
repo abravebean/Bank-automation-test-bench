@@ -22,6 +22,14 @@ test.describe('@site-scan site scanner', () => {
       /console: JavaScript error/,
     ]) expect(t).toMatch(want);
     expect(r.summary.high).toBeGreaterThan(0);
+    // Every finding is also a bug report.
+    for (const f of r.pages[0].findings) {
+      expect(f.steps.length, f.title).toBeGreaterThan(0);
+      expect(f.expected, f.title).toBeTruthy();
+      expect(f.actual, f.title).toContain(f.title);
+    }
+    const typo = r.pages[0].findings.find((f: any) => f.title.includes('"recieve"'));
+    expect(typo.expected).toBe('Correct spelling: receive, relieve.');
   });
 
   test('reports nothing on a clean page', async () => {

@@ -35,8 +35,17 @@
       for (const p of report.pages) {
         for (const f of p.findings) {
           const tr = document.createElement('tr');
+          const problem = cell('td', f.detail ? `${f.title} (${f.detail})` : f.title);
+          // Bug report: steps to recreate, expected, actual.
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = 'Steps, expected, actual';
+          const ol = document.createElement('ol');
+          for (const st of f.steps || []) ol.append(cell('li', st));
+          details.append(summary, ol, cell('p', `Expected: ${f.expected}`), cell('p', `Actual: ${f.actual}`));
+          problem.append(details);
           tr.append(cell('td', f.severity, `scan-sev-${f.severity}`), cell('td', f.category),
-            cell('td', f.detail ? `${f.title} (${f.detail})` : f.title), cell('td', f.where), cell('td', p.target));
+            problem, cell('td', f.where), cell('td', p.target));
           table.append(tr);
         }
       }
