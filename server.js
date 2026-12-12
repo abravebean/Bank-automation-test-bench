@@ -56,6 +56,27 @@ app.use((req, res, next) => {
   next();
 });
 
+// Content Security Policy for the dashboard, showcase and compliance pages (found missing by the
+// ZAP baseline scan). The bank sets its own, stricter one in lib/demo-bank/router.js. Scripts are
+// files only; inline styles are allowed because the showcase pages use style attributes.
+const SITE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "media-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+app.use((req, res, next) => {
+  res.set('Content-Security-Policy', SITE_CSP);
+  next();
+});
+
 // Ledgerline: the fictional demo bank used as the system under test (http://localhost:3000/bank/).
 // BUG_PROFILE (see lib/demo-bank/bugs.js) turns it into the "mutant bank" for the Bug Hunt benchmark.
 const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
