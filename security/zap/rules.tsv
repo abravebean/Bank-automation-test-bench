@@ -6,3 +6,7 @@
 10010	FAIL	Cookie without HttpOnly flag
 10054	FAIL	Cookie without SameSite attribute
 10037	FAIL	Server leaks information via X-Powered-By
+# Accepted Medium findings (reviewed). Still reported on every run; a NEW Medium fails CI.
+10202	WARN	Anti-CSRF tokens: forms are never submitted natively (JS sends JSON); session cookie is SameSite=Strict and the API only accepts application/json
+10055	WARN	CSP findings: style-src 'unsafe-inline' on showcase pages (style attributes; scripts stay file-only) and no-fallback notes on redirects/404s; default-src, form-action and frame-ancestors are set everywhere
+90003	WARN	SRI on Google Fonts CSS: the stylesheet is generated per browser, so it can't carry a fixed hash; fonts are style-only (no script)

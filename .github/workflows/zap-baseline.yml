@@ -36,14 +36,10 @@ jobs:
           docker run --rm --network host -v "$PWD/security/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:3000/bank/ -c rules.tsv -J report.json -r report.html -m 2 -I
 
-      - name: Fail on any FAIL-level rule or High/Medium alert
-        run: |
-          node -e "
-            const { summarizeZap } = require('./lib/security/zap');
-            const s = summarizeZap(require('./security/zap/report.json'));
-            console.table(s.alerts.map(({ name, risk, count }) => ({ name, risk, count })));
-            if (s.byRisk.High || s.byRisk.Medium) { console.error('High/Medium ZAP alerts'); process.exit(1); }
-          "
+      # FAIL-level rules (rules.tsv) already failed the step above. Here: any High alert fails,
+      # and so does any Medium alert not accepted (WARN, with a reason) in rules.tsv.
+      - name: No High alerts, no unreviewed Medium alerts
+        run: node scripts/zap-gate.js security/zap/report.json security/zap/rules.tsv
 
       - name: Upload ZAP report
         if: ${{ !cancelled() }}
