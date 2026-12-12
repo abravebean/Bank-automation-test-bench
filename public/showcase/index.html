@@ -20,8 +20,7 @@
     <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline</a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="modes.html">5 ways to see it</a>
-      <a href="#live">Try it live</a>
+      <a href="#live">See it live</a>
       <a href="#more">More</a>
       <a class="pill" href="/bank/">Open the bank ↗</a>
     </nav>
@@ -94,6 +93,7 @@
           <p class="why-n">03</p>
           <h3>So I plant bugs on purpose</h3>
           <p>20 real bugs, switched on one at a time. Every one gets caught, and the normal bank sets off no false alarms. Testers call this <b>mutation testing</b>.</p>
+          <details class="more-info"><summary>Explain more</summary><p>A “mutant” is a copy of the program with one small mistake put in on purpose. If the tests still pass on the mutant, they missed it. The share of mutants caught is the <b>mutation score</b>. Here it is 20 out of 20, and you can re-run it yourself below.</p></details>
         </article>
       </div>
     </section>
@@ -111,16 +111,18 @@
           </div>
           <h3><span>1</span> Build a pretend bank</h3>
           <p>A working web bank: sign in, see balances, send money. The customers and the money are made up.</p>
+          <details class="more-info"><summary>Explain more</summary><p>It has the rules a real bank has: a $2,500 daily transfer limit, a locked account after too many wrong passwords, sessions that time out, and an AI chat assistant. Every test run gets its own fresh copy of the bank, thrown away afterwards, so tests never get in each other's way.</p></details>
         </li>
         <li>
           <div class="pic pic-switch" aria-hidden="true">
-            <div class="sw-row"><span>Double-click bug</span><i class="sw on"></i></div>
-            <div class="sw-row"><span>Negative amounts</span><i class="sw"></i></div>
-            <div class="sw-row"><span>See other people's data</span><i class="sw"></i></div>
+            <div class="sw-row"><span>Double-click bug</span><i class="pic-sw on"></i></div>
+            <div class="sw-row"><span>Negative amounts</span><i class="pic-sw"></i></div>
+            <div class="sw-row"><span>See other people's data</span><i class="pic-sw"></i></div>
             <code>!bugs.has(DOUBLE_SUBMIT)</code>
           </div>
           <h3><span>2</span> Hide a bug behind a switch</h3>
           <p>Each of the 20 bugs is one switch in the bank's real code. Off: a normal bank. On: a broken one.</p>
+          <details class="more-info"><summary>Explain more</summary><p>12 are banking bugs (payments, logins, privacy) and 8 are in the AI chat assistant (it leaks secrets, moves money unasked). Starting the server with <code>BUG_PROFILE=F07</code> turns on bug F07 only. The code around it is exactly what runs normally.</p></details>
         </li>
         <li>
           <div class="pic pic-robot" aria-hidden="true">
@@ -134,6 +136,7 @@
           </div>
           <h3><span>3</span> Robots use it like customers</h3>
           <p>Each test is a small program that clicks and types like a person, then checks the result.</p>
+          <details class="more-info"><summary>Explain more</summary><p>Some tests open the real web page in a browser and click through it. Others talk straight to the bank's server, which is much faster. Each one checks one rule, like “3 wrong passwords lock the account” or “the same payment ticket only posts once”.</p></details>
         </li>
         <li>
           <div class="pic pic-grid" aria-hidden="true">
@@ -146,6 +149,7 @@
           </div>
           <h3><span>4</span> Did the alarm go off?</h3>
           <p>Run every test on every broken bank. Each bug should trip its own test (the bright squares), and the normal bank should trip none.</p>
+          <details class="more-info"><summary>Explain more</summary><p>20 broken banks plus the normal one, times 20 tests, is 420 runs. A test that fails on the normal bank is a <b>false alarm</b>: it would cry wolf on good code. There should be none, and you can watch the scoreboard prove it below.</p></details>
         </li>
       </ol>
     </section>
@@ -216,11 +220,10 @@ const postedTwice = first.id !== second.id;</pre>
     <!-- The live demos -->
     <section class="band live-intro" id="live" aria-labelledby="live-title">
       <h2 id="live-title" class="band-title">Try it live</h2>
-      <p class="band-lede">Everything below runs for real on this server, against throwaway copies of the bank. Press a button and watch.</p>
+      <p class="band-lede">The two best things it does, running for real on this server against throwaway copies of the bank. Press a button and watch.</p>
       <ol class="index" aria-label="Live demos">
-        <li><a href="#matrix"><span>01</span> The scoreboard</a></li>
-        <li><a href="#fuzz"><span>02</span> The bug sniffer</a></li>
-        <li><a href="#compose"><span>03</span> Break it your way</a></li>
+        <li><a href="#matrix"><span>01</span> Catch all 20 bugs at once</a></li>
+        <li><a href="#fuzz"><span>02</span> Find a hidden bug on its own</a></li>
       </ol>
     </section>
 
@@ -229,8 +232,9 @@ const postedTwice = first.id !== second.id;</pre>
       <header class="chead">
         <p class="cnum">01</p>
         <div>
-          <h2 id="m-title">The scoreboard</h2>
+          <h2 id="m-title">Catch all 20 bugs at once</h2>
           <p class="cdesc">20 broken banks against 20 tests. Each row is a bank with one bug switched on (the top row is the normal bank). Each column is one test. A bright square means that test caught that bug. You want a bright diagonal and a quiet top row: every bug caught, no false alarms. Press Run: 420 real tests, done in seconds.</p>
+          <details class="more-info"><summary>Explain more</summary><p>Each square starts its own copy of the bank with one bug switched on, then runs one test against it, in parallel on this server. Hover a square to see what the test saw: the status codes and balances it got back. An amber square means a test caught a bug that wasn't its own, which happens when one mistake shows up in more than one place.</p></details>
         </div>
       </header>
 
@@ -266,8 +270,9 @@ const postedTwice = first.id !== second.id;</pre>
       <header class="chead">
         <p class="cnum">02</p>
         <div>
-          <h2 id="f-title">The bug sniffer</h2>
+          <h2 id="f-title">Find a hidden bug on its own</h2>
           <p class="cdesc">The server hides one of 16 bugs in secret. The sniffer isn't told which. It tries random customer actions on a normal bank and the secret one, side by side, until they answer differently. Then it cuts the steps down to the fewest that still show the bug, and writes the test for you.</p>
+          <details class="more-info"><summary>Explain more</summary><p>This is called <b>differential fuzzing</b>: random input, two versions, watch for a difference. Every hunt starts from a seed number, so the same seed always replays the same moves. To shrink, it drops one step at a time and keeps the cut if the banks still disagree. The test it writes must pass on the normal bank and fail on the broken one, so it really catches this bug.</p></details>
         </div>
       </header>
 
@@ -315,6 +320,8 @@ const postedTwice = first.id !== second.id;</pre>
       </figure>
     </section>
 
+    <details class="fold">
+      <summary>One more to try <small>Switch on several bugs at once and see which alarms go off</small></summary>
     <!-- 03 · Composer -->
     <section class="chapter" id="compose" aria-labelledby="c-title">
       <header class="chead">
@@ -337,20 +344,26 @@ const postedTwice = first.id !== second.id;</pre>
         </div>
       </div>
     </section>
+    </details>
 
     <section class="band" id="more" aria-labelledby="more-title">
-      <h2 id="more-title" class="band-title">More to explore</h2>
+      <h2 id="more-title" class="band-title">Want more?</h2>
       <div class="more">
-        <a href="modes.html"><span>5 ways to see it</span><p>Press one button, watch the bot think, fix a bug in 30 seconds, play Bug Invaders, or check your own site.</p></a>
-        <a href="case-study.html"><span>Case study</span><p>The plan, the risks, the numbers and the bugs it caught, on one page.</p></a>
-        <a href="lab.html"><span>Bug Lab</span><p>Plant one bug and watch, step by step, how a test catches it.</p></a>
+        <a href="modes.html"><span>5 ways to see it</span><p>The easiest start: press one button and watch a bug get caught. Or watch the bot think, or play it as an arcade game.</p></a>
         <a href="explorer.html"><span>AI explorer</span><p>A bot explores the bank on its own, files bug reports with screenshots, and turns each one into a test.</p></a>
-        <a href="security.html"><span>Security</span><p>Can you get into someone else's account? Login and data-access attacks, plus a security scan.</p></a>
-        <a href="ux-audit.html"><span>UX audit</span><p>The bank tested like a tired customer: top pain points and quick wins.</p></a>
-        <a href="bug-hunter.html"><span>Bug hunter</span><p>Bugs the AI explorer found in another app, where each one lives in the code, and which are fixed.</p></a>
-        <a href="engineers.html"><span>Verify it</span><p>Every request, the exact line of code on GitHub, the replays. For engineers.</p></a>
-        <a href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener"><span>Source</span><p>About 470 Playwright tests, 40 requirements traced to tests, CI on every push.</p></a>
+        <a href="case-study.html"><span>Case study</span><p>The whole project on one page: the plan, the risks, the numbers and the bugs it caught.</p></a>
       </div>
+      <details class="fold pages">
+        <summary>Everything else <small>6 more pages, for the curious</small></summary>
+        <div class="more">
+          <a href="lab.html"><span>Bug Lab</span><p>Plant one bug and watch, step by step, how a test catches it.</p></a>
+          <a href="security.html"><span>Security</span><p>Can you get into someone else's account? Login and data-access attacks, plus a security scan.</p></a>
+          <a href="ux-audit.html"><span>UX audit</span><p>The bank tested like a tired customer: top pain points and quick wins.</p></a>
+          <a href="bug-hunter.html"><span>Bug hunter</span><p>Bugs the AI explorer found in another app, where each one lives in the code, and which are fixed.</p></a>
+          <a href="engineers.html"><span>Verify it</span><p>Every request, the exact line of code on GitHub, the replays. For engineers.</p></a>
+          <a href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener"><span>Source</span><p>About 470 Playwright tests, 40 requirements traced to tests, CI on every push.</p></a>
+        </div>
+      </details>
     </section>
   </main>
 
