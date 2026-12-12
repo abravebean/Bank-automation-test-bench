@@ -27,7 +27,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 470 Playwright tests (476 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 473 Playwright tests (479 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
@@ -102,6 +102,7 @@ Tests are only useful if they find problems. These were found while building the
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
 - [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
+- [Site scan: find bugs on any website](#site-scan-find-bugs-on-any-website)
 - [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
@@ -498,6 +499,34 @@ How to read these rows:
 - **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
   checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
   hasn't run yet.
+
+## Site scan: find bugs on any website
+
+Point it at any website's link, or paste its HTML. No source code and no API key needed.
+
+```bash
+npm run scan -- https://example.com              # one page
+npm run scan -- https://example.com --pages 5    # plus 4 more pages from the same site
+npm run scan -- saved-page.html                  # HTML you saved or copied
+pbpaste | npm run scan -- -                      # HTML on the clipboard (macOS)
+```
+
+Or use the **Scan any website** form on the [Bug Hunt tab](http://localhost:3000/bug-hunt.html) (it only answers requests from your own machine, because it fetches whatever URL it is given). Reports are saved to `reports/site-scan/` as Markdown and JSON.
+
+It opens each page in headless Chromium at desktop and phone sizes and reports, by severity:
+
+| Type | What it catches |
+|---|---|
+| ui | Broken images, pages that scroll sideways (and which element is too wide), placeholder text left in (`lorem ipsum`, `undefined`, `[object Object]`), missing viewport tag |
+| a11y | Every axe-core rule: missing alt text, unlabelled fields, low contrast, bad ARIA, duplicate ids |
+| links | Dead links (404, 410, 5xx, no answer) and links that go nowhere (`href="#"`) |
+| console | JavaScript errors and uncaught exceptions |
+| network | Failed requests, `http://` content on an `https://` page, files over 1 MB |
+| performance | Server response time, LCP, layout shift (CLS), load time, page weight, request count, against Google's Core Web Vitals lines |
+| seo | Missing title, description or `<h1>` |
+| spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
+
+Tests: `npm run test:site-scan` scans a page with 16 planted bugs and a clean page that must come back empty ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
 
 ## AI exploratory tester and security suite
 

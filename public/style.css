@@ -623,3 +623,9 @@ h1 {
 .bh-timeline summary { cursor: pointer; padding: 4px 0; }
 .bh-thoughts { white-space: pre-wrap; }
 .bh-pre { white-space: pre-wrap; background: rgba(255, 255, 255, 0.6); padding: 8px; font-size: 12px; max-height: 240px; overflow: auto; }
+
+/* Site scan form (Bug Hunt tab) */
+.scan-input { display: block; width: 100%; max-width: 640px; box-sizing: border-box; font: inherit; padding: 8px; margin-bottom: 12px; }
+.scan-small { max-width: 100px; }
+.scan-sev-high { color: #b3261e; font-weight: 600; }
+.scan-sev-medium { color: #8a5a00; font-weight: 600; }
