@@ -52,11 +52,13 @@
 
   // ---------------------------------------------------------------- the toggle
   const setMode = (m) => {
-    if (!['simple', 'live', 'arcade'].includes(m)) m = 'simple';
+    // Old links (#simple, #live) still land somewhere sensible.
+    m = { simple: 'one', live: 'think' }[m] || m;
+    if (!['one', 'think', 'fix', 'arcade', 'site'].includes(m)) m = 'one';
     document.body.dataset.mode = m;
     document.querySelectorAll('.toggle button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
     if (location.hash.slice(1) !== m) history.replaceState(null, '', `#${m}`);
-    if (m === 'live' && BUGS.length && !$('think-log').children.length) think('F01');
+    if (m === 'think' && BUGS.length && !$('think-log').children.length) think('F01');
   };
   document.querySelectorAll('.toggle button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   setMode(location.hash.slice(1));
@@ -360,7 +362,7 @@
         picks.append(b);
       }
       buildInvaders();
-      if (document.body.dataset.mode === 'live') think('F01');
+      if (document.body.dataset.mode === 'think') think('F01');
     })
     .catch(() => siteSay('Could not load the bug list. Try reloading.'));
 })();
