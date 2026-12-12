@@ -128,17 +128,6 @@
   </main>
 
   <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
-  <script>
-    // Live numbers from this server. Written as text only.
-    fetch('/api/showcase/stats').then((r) => r.json()).then((s) => {
-      document.getElementById('k-tests').textContent = (s.liveTests + s.labRuns).toLocaleString();
-    }).catch(() => {});
-    fetch('/api/showcase/matrix/last').then((r) => (r.status === 200 ? r.json() : null)).then((m) => {
-      if (!m) return;
-      const killed = new Set(m.cells.filter((c) => c.row !== 'off' && c.row === c.probe && c.caught).map((c) => c.row)).size;
-      document.getElementById('k-score').textContent = `${killed}/20`;
-      document.getElementById('k-false').textContent = String(m.cells.filter((c) => c.row === 'off' && c.caught).length);
-    }).catch(() => {});
-  </script>
+  <script src="case-study.js"></script>
 </body>
 </html>
