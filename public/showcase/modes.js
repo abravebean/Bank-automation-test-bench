@@ -50,16 +50,29 @@
     return all;
   }
 
-  // ---------------------------------------------------------------- the toggle
-  const setMode = (m) => {
-    if (!['simple', 'live', 'arcade'].includes(m)) m = 'simple';
-    document.body.dataset.mode = m;
-    document.querySelectorAll('.toggle button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
-    if (location.hash.slice(1) !== m) history.replaceState(null, '', `#${m}`);
-    if (m === 'live' && BUGS.length && !$('think-log').children.length) think('F01');
-  };
-  document.querySelectorAll('.toggle button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  setMode(location.hash.slice(1));
+  // ---------------------------------------------------------------- jump bar
+  // All 5 ways are on one page. Old links used #simple, #live and #arcade tabs: send them
+  // to the matching section. The jump bar marks the section you're looking at, and
+  // "watch the bot think" starts by itself the first time it scrolls into view.
+  const OLD = { simple: 'm-one', live: 'm-think', arcade: 'm-arcade' };
+  const old = OLD[location.hash.slice(1)];
+  if (old) {
+    history.replaceState(null, '', `#${old}`);
+    $(old).scrollIntoView();
+  }
+  const jumps = [...document.querySelectorAll('.jump a')];
+  let thinkSeen = false;
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      jumps.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${e.target.id}`));
+      if (e.target.id === 'm-think' && !thinkSeen) {
+        thinkSeen = true;
+        if (BUGS.length && !$('think-log').children.length) think('F01');
+      }
+    }
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('.mode').forEach((s) => spy.observe(s));
 
   // ---------------------------------------------------------------- 1 · one button
   let caughtCount = 0;
@@ -360,7 +373,7 @@
         picks.append(b);
       }
       buildInvaders();
-      if (document.body.dataset.mode === 'live') think('F01');
+      if (thinkSeen && !$('think-log').children.length) think('F01');
     })
     .catch(() => siteSay('Could not load the bug list. Try reloading.'));
 })();

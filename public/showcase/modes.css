@@ -5,16 +5,22 @@ a { color: var(--acc); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: rgba(11, 13, 18, .85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .brand { color: var(--ink); text-decoration: none; font-weight: 700; }
-.toggle { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.toggle button { border: 0; background: none; color: var(--mute); padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; }
-.toggle button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.jump { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; overflow-x: auto; }
+.jump a { color: var(--mute); text-decoration: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+.jump a:hover, .jump a.on { background: var(--ink); color: var(--bg); }
+.jump b { color: var(--bad); margin-right: 2px; }
+.jump a.on b, .jump a:hover b { color: var(--bg); }
+.intro h1 { font-size: 34px; margin: 0 0 8px; color: var(--ink); }
+.num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--acc); color: var(--bg); font-size: 18px; vertical-align: 4px; margin-right: 6px; }
+.mode { scroll-margin-top: 80px; padding-top: 28px; border-top: 1px solid var(--line); }
+#m-one { border-top: 0; }
+@media (max-width: 720px) { .top { flex-direction: column; align-items: stretch; gap: 10px; } }
 .intro { max-width: 720px; margin: 28px auto 0; padding: 0 20px; color: var(--mute); text-align: center; }
 .intro p { margin: 4px 0; }
 .intro b { color: var(--ink); }
 .mode { max-width: 980px; margin: 40px auto; padding: 0 20px; }
 .mode h2 { font-size: 28px; margin: 0 0 6px; }
 .lede { color: var(--mute); margin: 0 0 18px; }
-body:not([data-mode="simple"]) [data-show="simple"], body:not([data-mode="live"]) [data-show="live"], body:not([data-mode="arcade"]) [data-show="arcade"] { display: none; }
 .big { display: inline-block; border: 0; border-radius: 14px; padding: 18px 40px; font: 700 22px/1 inherit; font-family: inherit; color: #fff; background: linear-gradient(135deg, #ef4444, #b91c1c); cursor: pointer; box-shadow: 0 10px 30px rgba(239, 68, 68, .35); transition: transform .15s; }
 .big:hover { transform: translateY(-2px); }
 .big:disabled { opacity: .5; cursor: wait; transform: none; }
@@ -115,3 +121,4 @@ body:not([data-mode="simple"]) [data-show="simple"], body:not([data-mode="live"]
 .g-A, .g-B { color: var(--ok); } .g-C { color: #fbbf24; } .g-D, .g-F { color: var(--bad); }
 .foot { max-width: 980px; margin: 60px auto 30px; padding: 0 20px; color: var(--mute); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 520px) { .invaders { gap: 18px 8px; } .inv { width: 44px; height: 44px; } }

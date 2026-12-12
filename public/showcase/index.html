@@ -3,51 +3,224 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ledgerline Observatory · We break a bank on purpose</title>
-  <meta name="description" content="420 live mutation tests, a blind fuzzer that finds a secretly planted bug and writes its own regression test, and a mutant composer. All running live on this server, for $0." />
+  <title>Ledgerline · A bank broken on purpose, and the tests that catch it</title>
+  <meta name="description" content="Ledgerline is a pretend bank with 20 real bugs I can switch on. My automated tests act like customers and catch every one, live on this page. See how it works, with pictures and a real example." />
   <meta name="theme-color" content="#0a0a0c" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="landing.css" />
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="grain" aria-hidden="true"></div>
 
   <header class="bar">
-    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
-    <dl class="ticker" aria-label="Live counters since this server started">
-      <div><dt>live tests</dt><dd data-stat="liveTests">0</dd></div>
-      <div><dt>requests</dt><dd data-stat="requests">0</dd></div>
-      <div><dt>blind finds</dt><dd data-stat="fuzzFinds">0</dd></div>
-    </dl>
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline</a>
     <nav aria-label="Main">
+      <a href="#how">How it works</a>
       <a href="modes.html">5 ways to see it</a>
-      <a href="case-study.html">Case study</a>
-      <a href="explorer.html">AI explorer</a>
-      <a href="security.html">Security</a>
-      <a href="ux-audit.html">UX audit</a>
-      <a href="bug-hunter.html">Bug hunter</a>
-      <a href="lab.html">Bug Lab</a>
-      <a href="engineers.html">Verify</a>
+      <a href="#live">Try it live</a>
+      <a href="#more">More</a>
       <a class="pill" href="/bank/">Open the bank ↗</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <p class="kicker reveal"><span class="pulse" aria-hidden="true"></span> Live on this server · no paid AI · $0 per run</p>
-      <h1 id="hero-title" class="reveal">We break a bank on purpose.<br /><i>Then our tests catch it.</i></h1>
-      <p class="lede reveal">Ledgerline is a fictional bank with <b>20 bugs</b> you can switch on in its real code. Below, every number is computed while you watch: hundreds of real HTTP requests against throwaway copies of the bank, run in worker threads on this machine.</p>
-      <div class="ctas reveal">
-        <button class="btn primary" type="button" data-go="matrix">Run 420 live tests <span aria-hidden="true">→</span></button>
-        <button class="btn ghost" type="button" data-go="fuzz">Release the blind fuzzer</button>
+    <!-- Hook: what it is and why you'd care, with the double-click bug playing on a loop -->
+    <section class="hero hero2" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker reveal"><span class="pulse" aria-hidden="true"></span> A bank that's broken on purpose</p>
+        <h1 id="hero-title" class="reveal">One double-click.<br /><i>Two payments.</i></h1>
+        <p class="lede reveal">That's a real bug, and one of <b>20</b> hidden inside <b>Ledgerline</b>, a pretend bank I built to break. My automated tests use the bank like customers do and catch <b>every one</b> before a customer could. You can watch it happen on this page.</p>
+        <div class="ctas reveal">
+          <a class="btn primary" href="#how">See how it works <span aria-hidden="true">↓</span></a>
+          <a class="btn ghost" href="modes.html#m-one">Catch a bug yourself</a>
+        </div>
+        <dl class="ticker hero-ticker reveal" aria-label="Live counters since this server started">
+          <div><dt>tests run here</dt><dd data-stat="liveTests">0</dd></div>
+          <div><dt>requests</dt><dd data-stat="requests">0</dd></div>
+          <div><dt>bugs found blind</dt><dd data-stat="fuzzFinds">0</dd></div>
+        </dl>
       </div>
-      <ol class="index reveal" aria-label="On this page">
-        <li><a href="#matrix"><span>01</span> The kill matrix</a></li>
-        <li><a href="#fuzz"><span>02</span> The blind fuzzer</a></li>
-        <li><a href="#compose"><span>03</span> Build a mutant</a></li>
+
+      <figure class="demo reveal" id="demo" data-step="0" aria-labelledby="demo-cap">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-bar"><span>◈ Ledgerline</span><span>9:41</span></div>
+          <p class="ph-lbl">Checking</p>
+          <p class="ph-bal"><span class="b-ok">$1,000.00</span><span class="b-mid">$950.00</span><span class="b-bad">$900.00</span></p>
+          <div class="ph-pay">
+            <p>Send <b>$50.00</b> to <b>Sam</b></p>
+            <span class="ph-send">Send<i class="tap t1"></i><i class="tap t2"></i></span>
+          </div>
+          <ul class="ph-log">
+            <li class="l1"><span>To Sam</span><span>−$50.00</span></li>
+            <li class="l2"><span>To Sam</span><span>−$50.00</span><em>again!</em></li>
+          </ul>
+        </div>
+        <div class="robot" aria-hidden="true">
+          <p class="rb-head"><span class="rb-ico">▣</span> Test · double-click</p>
+          <p class="rb-line">Click <b>Send</b> twice. Money should leave <b>once</b>.</p>
+          <p class="rb-row"><span>Expected</span><b class="ok">$950.00</b></p>
+          <p class="rb-row"><span>Got</span><b class="bad">$900.00</b></p>
+          <p class="rb-stamp">✗ Bug caught</p>
+        </div>
+        <ol class="demo-steps" aria-hidden="true">
+          <li data-s="1">Customer taps Send twice</li>
+          <li data-s="2">Broken bank sends it twice</li>
+          <li data-s="3">Test checks the balance</li>
+          <li data-s="4">Bug caught</li>
+        </ol>
+        <figcaption id="demo-cap" class="sr">Animation: a customer double-clicks Send on a $50 payment. The broken bank takes $50 twice, leaving $900 instead of $950. A test that clicks Send twice and expects $950 sees $900 and reports the bug.</figcaption>
+      </figure>
+    </section>
+
+    <!-- Why care -->
+    <section class="band" id="why" aria-labelledby="why-title">
+      <h2 id="why-title" class="band-title">Why it matters</h2>
+      <div class="why">
+        <article>
+          <p class="why-n">01</p>
+          <h3>Bank bugs move real money</h3>
+          <p>A payment sent twice. A balance that goes below zero. A stranger seeing your transactions. Customers find these the hard way.</p>
+        </article>
+        <article>
+          <p class="why-n">02</p>
+          <h3>Passing tests can lie</h3>
+          <p>A test that never fails proves nothing. You only know a test works once you've seen it catch a bug.</p>
+        </article>
+        <article>
+          <p class="why-n">03</p>
+          <h3>So I plant bugs on purpose</h3>
+          <p>20 real bugs, switched on one at a time. Every one gets caught, and the normal bank sets off no false alarms. Testers call this <b>mutation testing</b>.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How it works: four steps, each with a picture -->
+    <section class="band" id="how" aria-labelledby="how-title">
+      <h2 id="how-title" class="band-title">How it works, in 4 steps</h2>
+      <ol class="steps4">
+        <li>
+          <div class="pic pic-bank" aria-hidden="true">
+            <div class="mini-top">◈ Ledgerline <span>Sign out</span></div>
+            <div class="mini-acct"><span>Checking</span><b>$1,000.00</b></div>
+            <div class="mini-acct"><span>Savings</span><b>$5,000.00</b></div>
+            <div class="mini-btn">Transfer money</div>
+          </div>
+          <h3><span>1</span> Build a pretend bank</h3>
+          <p>A working web bank: sign in, see balances, send money. The customers and the money are made up.</p>
+        </li>
+        <li>
+          <div class="pic pic-switch" aria-hidden="true">
+            <div class="sw-row"><span>Double-click bug</span><i class="sw on"></i></div>
+            <div class="sw-row"><span>Negative amounts</span><i class="sw"></i></div>
+            <div class="sw-row"><span>See other people's data</span><i class="sw"></i></div>
+            <code>!bugs.has(DOUBLE_SUBMIT)</code>
+          </div>
+          <h3><span>2</span> Hide a bug behind a switch</h3>
+          <p>Each of the 20 bugs is one switch in the bank's real code. Off: a normal bank. On: a broken one.</p>
+        </li>
+        <li>
+          <div class="pic pic-robot" aria-hidden="true">
+            <div class="bw"><i></i><i></i><i></i><span>bank / transfer</span></div>
+            <ul class="todo">
+              <li class="done">Sign in as a customer</li>
+              <li class="done">Send $10 to savings</li>
+              <li class="done">Send the same $10 again</li>
+              <li class="now">Check: did it post once?</li>
+            </ul>
+          </div>
+          <h3><span>3</span> Robots use it like customers</h3>
+          <p>Each test is a small program that clicks and types like a person, then checks the result.</p>
+        </li>
+        <li>
+          <div class="pic pic-grid" aria-hidden="true">
+            <div class="g-head"><span></span><span>T1</span><span>T2</span><span>T3</span><span>T4</span></div>
+            <div class="g-row"><span>Normal</span><i class="q"></i><i class="q"></i><i class="q"></i><i class="q"></i></div>
+            <div class="g-row"><span>Bug 1</span><i class="k"></i><i></i><i></i><i></i></div>
+            <div class="g-row"><span>Bug 2</span><i></i><i class="k"></i><i></i><i></i></div>
+            <div class="g-row"><span>Bug 3</span><i></i><i></i><i class="k"></i><i></i></div>
+            <div class="g-row"><span>Bug 4</span><i></i><i></i><i></i><i class="k"></i></div>
+          </div>
+          <h3><span>4</span> Did the alarm go off?</h3>
+          <p>Run every test on every broken bank. Each bug should trip its own test (the bright squares), and the normal bank should trip none.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- One worked example -->
+    <section class="band" id="example" aria-labelledby="ex-title">
+      <h2 id="ex-title" class="band-title">One bug, start to finish</h2>
+      <p class="band-lede">The double-click bug from the top of the page. Every payment your phone sends carries a ticket number. If the same ticket arrives twice (you tapped twice, or the Wi-Fi retried), the bank should answer “already done”. The bug makes it forget to check.</p>
+      <div class="ex">
+        <dl class="ex-table">
+          <div><dt>What the customer does</dt><dd>Taps <b>Send</b> on a $50 payment, twice</dd></div>
+          <div><dt>What should happen</dt><dd>$50 leaves once: <b class="ok">$1,000 → $950</b></dd></div>
+          <div><dt>What the broken bank does</dt><dd>$50 leaves twice: <b class="bad">$1,000 → $900</b></dd></div>
+          <div><dt>On the normal bank</dt><dd><span class="chip ok">✓ test passes</span></dd></div>
+          <div><dt>On the broken bank</dt><dd><span class="chip bad">✗ test fails: bug caught</span></dd></div>
+        </dl>
+        <figure class="codecard ex-code">
+          <header><span>The real test, shortened</span><span class="sub">lib/showcase/probes.js</span></header>
+<pre tabindex="0"><span class="c">// Send the same transfer twice with one ticket number.</span>
+<span class="c">// It must post once.</span>
+const ticket = { 'Idempotency-Key': 'probe-double-submit-1' };
+const first  = await transfer(checking, savings, '10.00', ticket);
+const second = await transfer(checking, savings, '10.00', ticket);
+
+<span class="c">// A new transfer id means the money moved twice: bug.</span>
+const postedTwice = first.id !== second.id;</pre>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Technology, simply -->
+    <section class="band" id="tech" aria-labelledby="tech-title">
+      <h2 id="tech-title" class="band-title">The technology, simply</h2>
+      <div class="tech">
+        <article>
+          <p class="t-tag">The bank</p>
+          <h3>Node.js + Express</h3>
+          <p>A small web server, built the way real bank apps are. One setting (<code>BUG_PROFILE</code>) decides which bugs are switched on.</p>
+        </article>
+        <article>
+          <p class="t-tag">The robots</p>
+          <h3>Playwright + Selenium</h3>
+          <p>They drive real browsers (Chrome, Firefox and Safari's engine): click, type and read the screen, just like you.</p>
+        </article>
+        <article>
+          <p class="t-tag">Tests in plain English</p>
+          <h3>Cucumber (Gherkin)</h3>
+          <p class="gherkin"><b>Given</b> I have $1,000.00 in checking<br /><b>When</b> I transfer 250.00 to savings<br /><b>Then</b> my checking balance is $750.00</p>
+        </article>
+        <article>
+          <p class="t-tag">Straight to the server</p>
+          <h3>Postman + REST Assured</h3>
+          <p>Skip the screen and talk to the bank's server directly. Faster, and it checks the rules underneath the buttons.</p>
+        </article>
+        <article>
+          <p class="t-tag">The bug sniffer</p>
+          <h3>A fuzzer</h3>
+          <p>Tries random customer actions on a normal bank and a broken one side by side. When they disagree, it cuts the steps down to the fewest and writes the test itself.</p>
+        </article>
+        <article>
+          <p class="t-tag">Always on</p>
+          <h3>GitHub Actions + Docker</h3>
+          <p>Every change re-runs about 470 tests before it ships. This site runs on a home server, costs $0 and uses no paid AI.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- The live demos -->
+    <section class="band live-intro" id="live" aria-labelledby="live-title">
+      <h2 id="live-title" class="band-title">Try it live</h2>
+      <p class="band-lede">Everything below runs for real on this server, against throwaway copies of the bank. Press a button and watch.</p>
+      <ol class="index" aria-label="Live demos">
+        <li><a href="#matrix"><span>01</span> The scoreboard</a></li>
+        <li><a href="#fuzz"><span>02</span> The bug sniffer</a></li>
+        <li><a href="#compose"><span>03</span> Break it your way</a></li>
       </ol>
     </section>
 
@@ -56,22 +229,22 @@
       <header class="chead">
         <p class="cnum">01</p>
         <div>
-          <h2 id="m-title">The kill matrix</h2>
-          <p class="cdesc">Mutation testing, live. Each row is a bank: the clean one, then 20 mutants with exactly one bug switched on. Each column is one of our 20 probes. Every cell is a fresh sandbox bank and a real test run. A good suite lights the diagonal and nothing else: every mutant killed, zero false alarms on the clean bank.</p>
+          <h2 id="m-title">The scoreboard</h2>
+          <p class="cdesc">20 broken banks against 20 tests. Each row is a bank with one bug switched on (the top row is the normal bank). Each column is one test. A bright square means that test caught that bug. You want a bright diagonal and a quiet top row: every bug caught, no false alarms. Press Run: 420 real tests, done in seconds.</p>
         </div>
       </header>
 
       <div class="matrix-wrap">
         <div class="grid-panel">
           <div class="mgrid" id="mgrid" role="grid" aria-label="Probes (columns) against banks (rows)"></div>
-          <p class="hint" id="m-hint">Hover any cell to see what the probe observed.</p>
+          <p class="hint" id="m-hint">Hover any square to see what the test saw.</p>
         </div>
         <aside class="readout" aria-live="polite">
           <div class="big"><span id="m-done">0</span><small>/ 420 runs</small></div>
           <div class="bar-track"><i id="m-fill"></i></div>
           <dl class="kv">
-            <div><dt>Mutation score</dt><dd><b id="m-score">–</b></dd></div>
-            <div><dt>False alarms on clean bank</dt><dd id="m-false">–</dd></div>
+            <div><dt>Bugs caught</dt><dd><b id="m-score">–</b></dd></div>
+            <div><dt>False alarms on the normal bank</dt><dd id="m-false">–</dd></div>
             <div><dt>HTTP requests</dt><dd id="m-req">0</dd></div>
             <div><dt>Wall time</dt><dd id="m-time">0.0s</dd></div>
             <div><dt>Worker threads</dt><dd id="m-workers">–</dd></div>
@@ -93,8 +266,8 @@
       <header class="chead">
         <p class="cnum">02</p>
         <div>
-          <h2 id="f-title">The blind fuzzer</h2>
-          <p class="cdesc">The server secretly plants one of 16 bugs. The fuzzer is told nothing. It throws random, seeded sequences of real actions at a clean bank and the mutant side by side, and waits for them to disagree. Then it shrinks the evidence to the smallest repro it can, and writes the regression test for you.</p>
+          <h2 id="f-title">The bug sniffer</h2>
+          <p class="cdesc">The server hides one of 16 bugs in secret. The sniffer isn't told which. It tries random customer actions on a normal bank and the secret one, side by side, until they answer differently. Then it cuts the steps down to the fewest that still show the bug, and writes the test for you.</p>
         </div>
       </header>
 
@@ -113,17 +286,17 @@
             <span data-p="hunt">Hunt</span><span data-p="diverge">Diverge</span><span data-p="shrink">Shrink</span><span data-p="write">Write test</span><span data-p="reveal">Reveal</span>
           </div>
           <div class="evidence" id="f-evidence" hidden>
-            <p class="lbl">First disagreement</p>
+            <p class="lbl">Where the two banks disagreed</p>
             <div class="vs">
-              <div class="lane clean"><b>Clean bank</b><code id="f-clean"></code></div>
-              <div class="lane mutant"><b>Mutant</b><code id="f-mutant"></code></div>
+              <div class="lane clean"><b>Normal bank</b><code id="f-clean"></code></div>
+              <div class="lane mutant"><b>Broken bank</b><code id="f-mutant"></code></div>
             </div>
           </div>
           <div class="shrink" id="f-shrink" hidden>
             <p class="lbl">Shrinking <span id="f-shrink-n"></span></p>
             <ol id="f-steps"></ol>
           </div>
-          <button class="btn primary wide" type="button" id="f-run">Plant a secret bug and hunt it</button>
+          <button class="btn primary wide" type="button" id="f-run">Hide a bug and let it sniff</button>
           <p class="fine" id="f-note">Every hunt replays from its seed.</p>
         </div>
       </div>
@@ -131,14 +304,14 @@
       <div class="outcome" id="f-outcome" hidden>
         <article class="reveal-card" id="f-reveal" aria-live="polite"></article>
         <article class="codecard">
-          <header><span>regression.spec.ts</span><span class="sub">written by the fuzzer · passes on the clean bank, fails on the mutant</span><button type="button" class="copy" id="f-copy">Copy</button></header>
+          <header><span>regression.spec.ts</span><span class="sub">written by the sniffer · passes on the normal bank, fails on the broken one</span><button type="button" class="copy" id="f-copy">Copy</button></header>
           <pre id="f-code" tabindex="0"></pre>
         </article>
       </div>
 
       <figure class="flow">
         <canvas id="f-flow" aria-label="The fuzzer's requests to the clean and mutant banks"></canvas>
-        <figcaption><span class="lg clean">clean bank</span><span class="lg mutant">mutant</span> Each case runs on two fresh banks at once.</figcaption>
+        <figcaption><span class="lg clean">normal bank</span><span class="lg mutant">broken bank</span> Each case runs on two fresh banks at once.</figcaption>
       </figure>
     </section>
 
@@ -147,8 +320,8 @@
       <header class="chead">
         <p class="cnum">03</p>
         <div>
-          <h2 id="c-title">Build a mutant</h2>
-          <p class="cdesc">Switch on any mix of bugs. We boot that exact bank 20 times and run every probe. Do the right alarms go off, and only those? Bugs can hide each other: try it.</p>
+          <h2 id="c-title">Break it your way</h2>
+          <p class="cdesc">Switch on any mix of bugs, then run every test against that bank. Do the right alarms go off, and only those? Watch out: some bugs hide others.</p>
         </div>
       </header>
       <div class="composer">
@@ -157,7 +330,7 @@
           <div class="c-profile"><span>BUG_PROFILE=</span><code id="c-profile">off</code></div>
           <div class="c-actions">
             <button class="btn ghost" type="button" id="c-random">Random mix</button>
-            <button class="btn primary" type="button" id="c-run" disabled>Unleash</button>
+            <button class="btn primary" type="button" id="c-run" disabled>Run the tests</button>
           </div>
           <ol class="lights" id="c-lights" aria-label="Probe results"></ol>
           <p class="c-result" id="c-result" aria-live="polite"></p>
@@ -165,11 +338,19 @@
       </div>
     </section>
 
-    <section class="more" aria-label="More">
-      <a href="case-study.html"><span>Case study</span><p>Strategy, risk matrix, metrics and the bugs it caught, on one page.</p></a>
-      <a href="lab.html"><span>Bug Lab</span><p>Plant one bug and watch, step by step, how a probe catches it.</p></a>
-      <a href="engineers.html"><span>Verify it</span><p>Every request, the exact code line on GitHub, the double-spend race, the agent replays.</p></a>
-      <a href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener"><span>Source</span><p>465 Playwright tests, 40 traced requirements, CI on every push.</p></a>
+    <section class="band" id="more" aria-labelledby="more-title">
+      <h2 id="more-title" class="band-title">More to explore</h2>
+      <div class="more">
+        <a href="modes.html"><span>5 ways to see it</span><p>Press one button, watch the bot think, fix a bug in 30 seconds, play Bug Invaders, or check your own site.</p></a>
+        <a href="case-study.html"><span>Case study</span><p>The plan, the risks, the numbers and the bugs it caught, on one page.</p></a>
+        <a href="lab.html"><span>Bug Lab</span><p>Plant one bug and watch, step by step, how a test catches it.</p></a>
+        <a href="explorer.html"><span>AI explorer</span><p>A bot explores the bank on its own, files bug reports with screenshots, and turns each one into a test.</p></a>
+        <a href="security.html"><span>Security</span><p>Can you get into someone else's account? Login and data-access attacks, plus a security scan.</p></a>
+        <a href="ux-audit.html"><span>UX audit</span><p>The bank tested like a tired customer: top pain points and quick wins.</p></a>
+        <a href="bug-hunter.html"><span>Bug hunter</span><p>Bugs the AI explorer found in another app, where each one lives in the code, and which are fixed.</p></a>
+        <a href="engineers.html"><span>Verify it</span><p>Every request, the exact line of code on GitHub, the replays. For engineers.</p></a>
+        <a href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener"><span>Source</span><p>About 470 Playwright tests, 40 requirements traced to tests, CI on every push.</p></a>
+      </div>
     </section>
   </main>
 
@@ -179,5 +360,6 @@
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <script src="arena.js"></script>
+  <script src="landing.js"></script>
 </body>
 </html>

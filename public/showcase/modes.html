@@ -8,24 +8,27 @@
   <meta name="theme-color" content="#0b0d12" />
   <link rel="stylesheet" href="modes.css" />
 </head>
-<body data-mode="simple">
+<body>
   <header class="top">
     <a class="brand" href="/showcase/">◈ Ledgerline</a>
-    <div class="toggle" role="tablist" aria-label="View">
-      <button role="tab" data-mode="simple" aria-selected="true">Simple</button>
-      <button role="tab" data-mode="live" aria-selected="false">Live AI</button>
-      <button role="tab" data-mode="arcade" aria-selected="false">Arcade</button>
-    </div>
+    <nav class="jump" aria-label="The 5 ways">
+      <a href="#m-one"><b>1</b> One button</a>
+      <a href="#m-think"><b>2</b> Watch the bot</a>
+      <a href="#m-fix"><b>3</b> Bug to fix</a>
+      <a href="#m-arcade"><b>4</b> Arcade</a>
+      <a href="#m-site"><b>5</b> Your site</a>
+    </nav>
   </header>
 
   <section class="intro">
-    <p><b>Goal:</b> prove I can catch bugs before customers do.</p>
-    <p><b>What it does:</b> it plants bugs in a fake bank and my tests catch all of them.</p>
+    <h1>5 ways to see it work</h1>
+    <p>Ledgerline is a pretend bank with 20 bugs I can switch on. My tests catch every one. Here are five ways to watch, from one button to an arcade game. Scroll down, or jump to one above.</p>
   </section>
 
   <!-- 1 · One button -->
-  <section class="mode" id="m-one" data-show="simple" aria-labelledby="h-one">
-    <h2 id="h-one" class="sr">Break the bank</h2>
+  <section class="mode" id="m-one" aria-labelledby="h-one">
+    <h2 id="h-one"><span class="num">1</span> Press one button</h2>
+    <p class="lede">I plant a real bug in the bank, and my bot catches it.</p>
     <div class="stage" id="one-stage">
       <div class="bank" aria-hidden="true">🏦</div>
       <div class="drop" id="one-bug" aria-hidden="true">🐛</div>
@@ -38,8 +41,8 @@
   </section>
 
   <!-- 2 · Watch it think -->
-  <section class="mode" id="m-think" data-show="live" aria-labelledby="h-think">
-    <h2 id="h-think">Watch the bot think</h2>
+  <section class="mode" id="m-think" aria-labelledby="h-think">
+    <h2 id="h-think"><span class="num">2</span> Watch the bot think</h2>
     <p class="lede">Left: the bot using the bank. Right: what it's thinking, in plain words.</p>
     <div class="split">
       <div class="browser">
@@ -52,8 +55,8 @@
   </section>
 
   <!-- 3 · Bug to fix -->
-  <section class="mode" id="m-fix" data-show="live" aria-labelledby="h-fix">
-    <h2 id="h-fix">Bug to fix in 30 seconds</h2>
+  <section class="mode" id="m-fix" aria-labelledby="h-fix">
+    <h2 id="h-fix"><span class="num">3</span> Bug to fix in 30 seconds</h2>
     <p class="lede">A bug is hidden in secret. The bot hunts it blind, shrinks it, points at the code, writes the test, and proves the fix.</p>
     <div class="fixbar">
       <button class="big small" id="fix-go" type="button">Hide a bug and start the clock</button>
@@ -76,8 +79,8 @@
   </section>
 
   <!-- 4 · Arcade -->
-  <section class="mode arcade" id="m-arcade" data-show="arcade" aria-labelledby="h-arcade">
-    <h2 id="h-arcade">BUG INVADERS</h2>
+  <section class="mode arcade" id="m-arcade" aria-labelledby="h-arcade">
+    <h2 id="h-arcade"><span class="num">4</span> Bug Invaders</h2>
     <div class="hud"><span>SCORE <b id="ar-score">000000</b></span><span>COMBO <b id="ar-combo">x1</b></span><span>LEFT <b id="ar-left">20</b></span></div>
     <div class="invaders" id="ar-grid"></div>
     <div class="ship" aria-hidden="true">▲</div>
@@ -86,8 +89,8 @@
   </section>
 
   <!-- 5 · Your site -->
-  <section class="mode" id="m-site" data-show="simple" aria-labelledby="h-site">
-    <h2 id="h-site">Try it on your site</h2>
+  <section class="mode" id="m-site" aria-labelledby="h-site">
+    <h2 id="h-site"><span class="num">5</span> Try it on your site</h2>
     <p class="lede">Paste a site you own and get a report card. To prove it's yours, you add a one-line file to it first.</p>
     <form id="site-form" class="siteform">
       <input id="site-url" type="text" inputmode="url" placeholder="yoursite.com" aria-label="Your site's address" autocomplete="off" />
