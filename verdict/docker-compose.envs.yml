@@ -1,0 +1,35 @@
+# Four "environments" of the same engine image, each with its own settings, plus WireMock
+# as the fake credit bureau. Two drifts are planted on purpose (see envs.js):
+#   QA runs an old engine version, Prod-West has the wrong DTI cutoff.
+# Start:  docker compose -f docker-compose.envs.yml up -d --build
+# Test:   node run-envs.js
+# Stop:   docker compose -f docker-compose.envs.yml down
+x-engine: &engine
+  build: .
+  depends_on: [bureau]
+
+services:
+  bureau:
+    image: wiremock/wiremock:3.9.1
+    ports: ["8080:8080"]
+    volumes: ["./wiremock:/home/wiremock"]
+
+  dev:
+    <<: *engine
+    ports: ["4001:4000"]
+    environment: { ENV_NAME: dev, ENGINE_VERSION: "1.2", DTI_CUTOFF: "0.6", BUREAU_URL: "http://bureau:8080", TZ: America/Denver }
+
+  qa:
+    <<: *engine
+    ports: ["4002:4000"]
+    environment: { ENV_NAME: qa, ENGINE_VERSION: "1.1", DTI_CUTOFF: "0.6", BUREAU_URL: "http://bureau:8080", TZ: America/Denver }
+
+  prod-east:
+    <<: *engine
+    ports: ["4003:4000"]
+    environment: { ENV_NAME: prod-east, ENGINE_VERSION: "1.2", DTI_CUTOFF: "0.6", BUREAU_URL: "http://bureau:8080", TZ: America/New_York }
+
+  prod-west:
+    <<: *engine
+    ports: ["4004:4000"]
+    environment: { ENV_NAME: prod-west, ENGINE_VERSION: "1.2", DTI_CUTOFF: "0.55", BUREAU_URL: "http://bureau:8080", TZ: America/Los_Angeles }

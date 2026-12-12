@@ -39,6 +39,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | If you want to see… | Open |
 | --- | --- |
+| **Verdict:** a credit decision tester that finds the wrong variable, across Dev, QA and Prod | [`verdict/`](verdict/) · [live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/) |
 | Requirements traced to tests, with evidence | [Live compliance report](https://abravebean.github.io/Bank-automation-test-bench/compliance/) · [`compliance/requirements.json`](compliance/requirements.json) |
 | Test strategy and risk-based priorities | [`TEST_PLAN.md`](TEST_PLAN.md) |
 | Banking business rules, IDOR, race conditions | [`playwright/bank/bank-api.spec.ts`](playwright/bank/bank-api.spec.ts) |

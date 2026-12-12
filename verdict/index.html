@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdict credit decision tester</title>
+<meta name="claude:search" content="Verdict, a QA tool for testing the math behind a credit line increase decision. Testers pick a made-up person, edit their score, income and debts, and compare the expected business-rule math with what the decision engine returned, step by step, with the first wrong variable highlighted. Looks like a clean test bench with person cards, a metro-style decision line and a step table, plus trust checks: rule IDs, a self-check of the tester, rule-edge coverage, run history with fingerprints and a one-page summary. Also called a decision engine tester or credit rules test harness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111111,#eef0f3);--soft:light-dark(#5b6068,#a3a9b3);--line:light-dark(#e4e6ea,#262b33);--card:light-dark(#f6f7f9,#161a21);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--redbg:light-dark(#fdeceb,#3a1513);--ambg:light-dark(#fff5dc,#382a08);--grbg:light-dark(#e3f5ec,#0d2c1f);--blbg:light-dark(#e8efff,#0f1d3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:12px}h3{font-size:19px;margin-bottom:6px}
+.soft{color:var(--soft)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:var(--card);border-radius:12px;padding:14px;font-size:14px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#apiUrl{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;width:260px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat{border-radius:14px;padding:14px 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.stat b{display:block;font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1}
+.stat span{font-size:14px;font-weight:600}
+.s-pass{background:var(--grbg)}.s-pass b{color:var(--green)}
+.s-warn{background:var(--ambg)}.s-warn b{color:light-dark(#9a6b00,var(--amber))}
+.s-fail{background:var(--redbg)}.s-fail b{color:var(--red)}
+</style>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Verdict</h1>
+      <p class="soft" style="margin:8px 0 0;max-width:60ch">A credit line increase tester. Pick a test person, change their numbers, and see which math step the decision engine gets wrong.</p>
+      <div class="chips" id="trustChips"></div>
+    </div>
+    <div class="ctrl">
+      <label for="engine" class="soft" style="font-size:14px">Engine</label>
+      <select id="engine">
+        <option value="bugs">Demo engine, 3 planted bugs</option>
+        <option value="fixed">Demo engine, bugs fixed</option>
+        <option value="api">My engine's API</option>
+      </select>
+      <input id="apiUrl" placeholder="http://localhost:4000/api/decide" aria-label="Engine API address" hidden>
+      <button class="go" id="runAll">Run all tests</button>
+    </div>
+  </div>
+  <p id="apiMsg" style="color:var(--red);font-size:14px;margin:8px 0 0"></p>
+  <div class="stats">
+    <div class="stat s-pass"><b id="nPass">0</b><span>Pass</span></div>
+    <div class="stat s-warn"><b id="nWarn">0</b><span>Right answer, wrong math</span></div>
+    <div class="stat s-fail"><b id="nFail">0</b><span>Fail</span></div>
+  </div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;padding-top:0}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}#list{max-height:340px}}
+#list{display:flex;flex-direction:column;gap:6px;max-height:900px;overflow-y:auto;padding:2px}
+.pc{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:56px;width:100%;border-radius:12px;background:var(--bg)}
+.pc.sel{border-color:var(--blue);background:var(--blbg)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.pc .t{flex:1;line-height:1.25}.pc .t small{display:block;color:var(--soft);font-size:13px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%}
+.pass{background:var(--green)}.warn{background:var(--amber)}.fail{background:var(--red)}.wait{background:var(--line)}
+.panel{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.who{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.who .av{width:52px;height:52px;font-size:18px}
+#nm{font-size:22px;font-weight:800;border:0;border-bottom:2px dashed var(--line);background:transparent;padding:2px 0;width:100%}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--blbg);color:var(--blue);margin-top:4px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 12px}
+.fields label{font-size:13px;font-weight:600;color:var(--soft);display:block;margin-bottom:3px}
+.fields .in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.fields .in span{color:var(--soft)}
+.fields input{border:0;background:transparent;min-height:42px;width:100%;padding:0 4px}
+.fields .in:focus-within{border-color:var(--blue)}
+.fields .in.ch{border-color:var(--amber)}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px}
+#err{color:var(--red);font-size:14px;margin:6px 0 0;min-height:1px}
+</style>
+<main class="band work" id="test">
+  <nav aria-label="Test people">
+    <h3>Test people <span class="soft" id="cnt" style="font-weight:400"></span></h3>
+    <p class="soft" style="font-size:13px;margin:0 0 8px">Made-up people. SSNs start with 900, which is never issued.</p>
+    <div id="list"></div>
+  </nav>
+  <section class="panel" aria-label="Selected person">
+    <div class="who">
+      <div class="av" id="av"></div>
+      <div style="flex:1">
+        <input id="nm" aria-label="Person name">
+        <div class="soft" style="font-size:14px">SSN <span id="ssn"></span> · <span id="tests" class="tag"></span></div>
+      </div>
+    </div>
+    <div class="fields" id="fields"></div>
+    <p id="err" role="alert"></p>
+    <div class="row-btns">
+      <button id="reset">Undo my changes</button>
+      <button id="copy">Copy as new person</button>
+      <button id="del">Delete</button>
+    </div>
+
+<style>
+.metro{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:8px 0 22px}
+.metro::before{content:"";position:absolute;left:8%;right:8%;top:15px;height:8px;border-radius:4px;background:var(--ink)}
+.stop{position:relative;text-align:center;font-size:13px;font-weight:600}
+.stop i{display:block;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;border:6px solid var(--ink);background:var(--bg)}
+.stop.ok i{border-color:var(--green)}.stop.bad i{border-color:var(--red);background:var(--red)}.stop.meh i{border-color:var(--amber);background:var(--amber)}
+#verdict{border-radius:14px;padding:14px 18px;font-size:18px;font-weight:600;margin-bottom:16px}
+.v-pass{background:var(--grbg);color:light-dark(#00703f,#5fe0a3)}.v-warn{background:var(--ambg);color:light-dark(#7a5400,#ffd166)}.v-fail{background:var(--redbg);color:light-dark(#b0160f,#ff8a84)}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;text-align:left;color:var(--soft);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+tr.x td{background:var(--redbg)}tr.x.first td:first-child{box-shadow:inset 4px 0 var(--red)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;margin-left:6px}
+#defect{margin-top:18px}
+</style>
+  <div style="margin-top:28px;border-top:2px solid var(--line);padding-top:22px" aria-label="Results">
+    <h2>Decision line</h2>
+    <div class="metro" id="metro"></div>
+    <div id="verdict"></div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Math step</th><th>Expected (rules)</th><th>Engine said</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="defect" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Ready-to-file defect</h3>
+        <button id="copyDef">Copy defect</button>
+      </div>
+      <pre id="defText"></pre>
+    </div>
+  </div>
+  </section>
+</main>
+
+<style>
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.kind{border-left:6px solid var(--blue);padding:4px 0 4px 14px;margin-bottom:14px}
+.kind:nth-child(2){border-color:var(--amber)}.kind:nth-child(3){border-color:var(--green)}.kind:nth-child(4){border-color:var(--red)}
+.kind p{margin:2px 0 0}
+#walk div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+#walk b{font-variant-numeric:tabular-nums;text-align:right}
+</style>
+<style>
+.envs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:18px}
+.env{border-radius:14px;padding:14px 16px;border:2px solid var(--line);background:var(--bg)}
+.env.ok{border-color:var(--green)}.env.no{border-color:var(--red)}
+.env h3{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.env ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.env dl{margin:6px 0 0}
+.mx{min-width:520px}
+.mx th,.mx td{text-align:center;white-space:nowrap}.mx th:first-child,.mx td:first-child{text-align:left;white-space:normal}
+.c-ok{color:var(--green);font-weight:800}.c-no{color:var(--red);font-weight:800}
+tr.split td{background:var(--redbg)}
+</style>
+<section class="band" id="envs">
+  <h2>Same tests, every environment</h2>
+  <p style="max-width:72ch;margin:0 0 18px">The same people run against Dev, QA and two production regions. Each environment first reports its version and settings in a health check, then runs the tests, and then the environments are compared with each other. Prod runs only 5 approved test profiles, read-only. Two drifts are planted: QA was redeployed from an old version, and Prod-West still has an old 55% DTI cutoff.</p>
+  <div class="envs" id="envCards"></div>
+  <div class="panel">
+    <h3>Do the environments agree?</h3>
+    <p class="soft" style="margin:0 0 10px;font-size:14px">✓ matches the rules, ✗ doesn't, – not run (prod runs the smoke set only). Red rows are people who got different answers in different environments. Hover or tap a mark to see the decision.</p>
+    <div class="scroll"><table class="mx"><thead><tr id="mxHead"></tr></thead><tbody id="mxRows"></tbody></table></div>
+  </div>
+  <p class="soft" style="font-size:13px;margin-top:14px">Simulated in this page with the 22 sample people. In the code, each environment is its own Docker container with its own settings, WireMock plays the credit bureau, and a GitHub Actions matrix checks all four every night.</p>
+</section>
+
+<style>
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.trust .panel{display:flex;flex-direction:column;gap:10px}
+.big{font-size:clamp(38px,6vw,56px);font-weight:800;line-height:1}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:600}
+.pill{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px}
+.p-amber{background:var(--ambg);color:light-dark(#7a5400,#ffd166)}.p-green{background:var(--grbg);color:light-dark(#00703f,#5fe0a3)}.p-red{background:var(--redbg);color:light-dark(#b0160f,#ff8a84)}
+.checks div{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.checks b{font-size:26px;font-weight:800;min-width:3.4em}
+.trend{display:flex;align-items:flex-end;gap:4px;height:64px}
+.trend div{flex:1;max-width:28px;height:100%;display:flex;flex-direction:column-reverse;border-radius:4px;overflow:hidden;background:var(--line)}
+td.gap{color:var(--red);font-weight:800}
+#sumText{white-space:pre-wrap;font-size:14px}
+</style>
+<section class="band" id="trust">
+  <h2>Why stakeholders can trust these results</h2>
+  <p style="max-width:70ch;margin:0 0 22px">Five checks back every result: the rules trace to a signed document, the tester is tested, every rule edge has a test person, every run leaves evidence, and a one-page summary goes out every night.</p>
+  <div class="trust">
+    <div class="panel">
+      <h3>1. Every rule traces to the business document</h3>
+      <dl class="kv">
+        <dt>Document</dt><dd id="mDoc"></dd>
+        <dt>Version</dt><dd id="mVer"></dd>
+        <dt>Owner</dt><dd id="mOwn"></dd>
+        <dt>Status</dt><dd><span class="pill p-amber" id="mSign"></span></dd>
+      </dl>
+      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo.</p>
+    </div>
+    <div class="panel">
+      <h3>2. The tester itself is tested</h3>
+      <div class="checks">
+        <div><b id="gMatch"></b><span>hand-checked answers match the tester's own math</span></div>
+        <div><b id="bugCaught"></b><span id="bugText">planted bugs caught</span></div>
+        <div><b id="fixPass"></b><span>people pass on the fixed engine, so there are no false alarms</span></div>
+      </div>
+      <div><button id="copyGold">Copy answers for Excel</button></div>
+      <p class="soft" style="margin:0;font-size:14px">Paste the answers into Excel so an analyst can recheck them on their own.</p>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px">
+        <h3 style="margin:0">3. Every rule edge has a test person</h3>
+        <span class="big" id="covBig"></span><span class="soft" id="covTxt"></span>
+      </div>
+      <p class="soft" style="margin:0;font-size:14px">Bugs hide at the edges, so each cutoff is tested on both sides. It updates as you edit people. If an edge loses its test person, it turns red.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>Edge to test</th><th>Tested by</th></tr></thead><tbody id="covRows"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h3>4. Every run leaves evidence</h3>
+      <div class="trend" id="trend" aria-label="Results of recent runs"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Engine</th><th>Result</th><th>Fingerprint</th></tr></thead><tbody id="runRows"></tbody></table></div>
+      <div><button id="copyEv">Copy latest evidence (JSON)</button></div>
+      <p class="soft" style="margin:0;font-size:14px">The fingerprint is a SHA-256 hash of every input and output. Same people, same engine, same rules: same fingerprint, so anyone can rerun and confirm. This page keeps history in your browser only. The nightly job keeps the official record for 90 days.</p>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">5. One-page summary, every night</h3>
+        <button id="copySum">Copy summary</button>
+      </div>
+      <pre id="sumText"></pre>
+      <p class="soft" style="margin:0;font-size:14px">The code includes a GitHub Actions job that runs every night and on every change. It posts this summary, saves the evidence, and fails the build if a decision is wrong.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <h2>How it works</h2>
+  <p style="max-width:70ch;margin:0 0 24px">The tester works out the right answer from the business rules on its own, sends the same person to the decision engine, and compares the two one step at a time. A wrong final answer is easy to spot. This catches the quieter problem too: a variable the engine got wrong even when the final answer happens to come out right.</p>
+  <div class="guide">
+    <div>
+      <h3>The math, four kinds of rule</h3>
+      <div class="kind"><b>1. Cutoffs (BR-1)</b><p>Instant no if the score is under 600, debt-to-income (monthly debts ÷ monthly income) is over 60%, there's a late payment in the last 6 months, or the account is under 6 months old. 60% exactly is allowed.</p></div>
+      <div class="kind"><b>2. Points scorecard (BR-2)</b><p>Score: 750+ = 40, 700–749 = 30, 650–699 = 20, 600–649 = 10. Card usage (balance ÷ limit): under 30% = 20, 30–50% = 10, over 50% = 0. On-time months: 24+ = 20, 12–23 = 10. Income $5,000+ a month = 20, otherwise 10. You need 60 points.</p></div>
+      <div class="kind"><b>3. Lookup table (BR-3)</b><p>60–74 points = +10%, 75–89 = +20%, 90+ = +30%.</p></div>
+      <div class="kind"><b>4. Amount formula (BR-4)</b><p>New limit = current limit × (1 + increase), never more than 3 × monthly income, then rounded down to the nearest $100.</p></div>
+      <p class="soft" style="font-size:13px">These rules are made up for this demo, in the style of a real credit strategy document.</p>
+    </div>
+    <div>
+      <h3>Worked example: <span id="walkName"></span></h3>
+      <div id="walk"></div>
+    </div>
+    <div>
+      <h3>How a QA tester uses it</h3>
+      <ol class="steps">
+        <li><b>Read the rules doc.</b> Every cutoff and band edge needs a test person, like exactly 60% DTI or a score of exactly 600.</li>
+        <li><b>Make a person for each one.</b> Copy someone close, change one or two numbers, and rename their test label.</li>
+        <li><b>Run all tests.</b> Each person goes to the engine. Green passes, amber means the right answer but wrong math, red is wrong.</li>
+        <li><b>Open a red or amber person.</b> The decision line and table show the first step that's off. That's the bad variable.</li>
+        <li><b>Copy the defect.</b> It already has the inputs, the expected and actual values, and the rule. Paste it into Jira.</li>
+        <li><b>Rerun after the fix.</b> All 15 should turn green. Keep them as your regression pack.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Hooking up a real engine</h2>
+  <p style="max-width:70ch;margin:0 0 12px">Pick “My engine's API” and type its address. The tester sends each person as JSON and expects every step back. In a real setup, a thin adapter turns your engine's response (from Zoot or any other engine) into this shape. Browsers block this hosted page from calling other servers, so run it from the code on your own computer: <code>node server.js</code>, then open <code>http://localhost:4000</code>.</p>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button id="copyApi">Copy</button></div>
+  <pre id="apiDoc">POST /api/decide
+{ "creditScore": 720, "monthlyIncome": 5000, "monthlyDebt": 3000,
+  "cardBalance": 1000, "currentLimit": 4000, "onTimeMonths": 30,
+  "late6mo": 0, "accountMonths": 40 }
+
+200 OK
+{ "steps": { "dti": 0.6, "usage": 0.25, "knockout": "None",
+  "scorePts": 30, "usagePts": 20, "onTimePts": 20, "incomePts": 20,
+  "points": 90, "increasePct": 30, "rawLimit": 5200, "cap": 15000,
+  "newLimit": 5200, "decision": "Approved: $4,000 → $5,200" } }</pre>
+  <p class="soft" style="font-size:13px;margin-top:24px">Everything here is made up: rules, people and engine. Your edits stay in this browser only.</p>
+</section>
+
+<script>// The business rules, written once. This is the "Expected" side.
+// Change a number here and every test person is re-checked against it.
+(function () {
+  const RULES = {
+    minScore: 600,          // cutoff: score under this = no
+    maxDti: 0.60,           // cutoff: DTI over this = no
+    maxLate6mo: 0,          // cutoff: any late payment in last 6 months = no
+    minAccountMonths: 6,    // cutoff: account newer than this = no
+    scorePts: [[750, 40], [700, 30], [650, 20], [600, 10]],
+    usage: { low: 0.30, lowPts: 20, high: 0.50, midPts: 10, highPts: 0 },
+    onTimePts: [[24, 20], [12, 10]],
+    income: { min: 5000, pts: 20, elsePts: 10 },
+    passPoints: 60,
+    increase: [[90, 30], [75, 20], [60, 10]],  // points band -> % increase
+    capMultiple: 3,         // new limit can't be more than 3x monthly income
+    roundTo: 100,           // always round the new limit DOWN to this
+  };
+
+  // Every math step, in order. "rule" is the plain-English line from the business doc.
+  const STEPS = [
+    { k: "dti", label: "Debt-to-income", fmt: "pct", group: 0,
+      rule: "Monthly debt payments ÷ monthly income." },
+    { k: "usage", label: "Card usage", fmt: "pct", group: 0,
+      rule: "Card balance ÷ current limit. Not rounded." },
+    { k: "knockout", label: "Cutoff hit", fmt: "text", group: 1,
+      rule: "Instant no if score under 600, DTI over 60% (60% exactly is OK), a late payment in 6 months, or account under 6 months." },
+    { k: "scorePts", label: "Score points", fmt: "pts", group: 2,
+      rule: "750+ = 40, 700–749 = 30, 650–699 = 20, 600–649 = 10." },
+    { k: "usagePts", label: "Usage points", fmt: "pts", group: 2,
+      rule: "Under 30% = 20, 30–50% = 10, over 50% = 0." },
+    { k: "onTimePts", label: "On-time points", fmt: "pts", group: 2,
+      rule: "24+ on-time months = 20, 12–23 = 10, under 12 = 0." },
+    { k: "incomePts", label: "Income points", fmt: "pts", group: 2,
+      rule: "$5,000+ a month = 20, otherwise 10." },
+    { k: "points", label: "Total points", fmt: "pts", group: 2,
+      rule: "Add the four. 60+ qualifies." },
+    { k: "increasePct", label: "Increase tier", fmt: "inc", group: 3,
+      rule: "60–74 points = +10%, 75–89 = +20%, 90+ = +30%." },
+    { k: "rawLimit", label: "Limit before cap", fmt: "money", group: 4,
+      rule: "Current limit × (1 + increase)." },
+    { k: "cap", label: "Income cap", fmt: "money", group: 4,
+      rule: "3 × monthly income." },
+    { k: "newLimit", label: "New limit", fmt: "money", group: 4,
+      rule: "The lower of the two, rounded DOWN to the nearest $100." },
+    { k: "decision", label: "Decision", fmt: "text", group: 5,
+      rule: "Approved, declined (with the reason), or no increase if already at the cap." },
+  ];
+  const GROUPS = ["Ratios", "Cutoffs", "Points", "Tier", "Limit", "Decision"];
+
+  // Where the rules come from. Every step carries a rule ID from this document.
+  const META = {
+    doc: "Credit Line Increase Strategy (sample)",
+    version: "v3.2",
+    owner: "Credit risk team (business owner)",
+    signoff: "Waiting for sign-off",
+  };
+  const IDS = { dti: "BR-1.2", usage: "BR-2.2", knockout: "BR-1", scorePts: "BR-2.1", usagePts: "BR-2.2",
+    onTimePts: "BR-2.3", incomePts: "BR-2.4", points: "BR-2.5", increasePct: "BR-3.1",
+    rawLimit: "BR-4.1", cap: "BR-4.2", newLimit: "BR-4.3", decision: "BR-5.1" };
+  STEPS.forEach((s) => { s.id = IDS[s.k]; });
+
+  // Every rule edge that needs a test person on each side. Coverage = edges with at least one person.
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const dti = (p) => p.monthlyDebt / p.monthlyIncome;
+  const use = (p) => p.cardBalance / p.currentLimit;
+  const E = (id, rule, edge, t) => ({ id, rule, edge, t });
+  const EDGES = [
+    E("BR-1.1", "Score cutoff", "Score 599 is declined", (p) => p.creditScore === 599),
+    E("BR-1.1", "Score cutoff", "Score 600 is allowed", (p) => p.creditScore === 600),
+    E("BR-1.2", "DTI cutoff", "DTI exactly 60% is allowed", (p) => near(dti(p), 0.6)),
+    E("BR-1.2", "DTI cutoff", "DTI just over 60% is declined", (p) => dti(p) > 0.6 && dti(p) <= 0.61),
+    E("BR-1.3", "Late payments", "No late payments is allowed", (p) => p.late6mo === 0),
+    E("BR-1.3", "Late payments", "1 late payment is declined", (p) => p.late6mo === 1),
+    E("BR-1.4", "Account age", "5 months is declined", (p) => p.accountMonths === 5),
+    E("BR-1.4", "Account age", "6 months is allowed", (p) => p.accountMonths === 6),
+    E("BR-2.1", "Score points", "650 gets 20", (p) => p.creditScore === 650),
+    E("BR-2.1", "Score points", "700 gets 30", (p) => p.creditScore === 700),
+    E("BR-2.1", "Score points", "750 gets 40", (p) => p.creditScore === 750),
+    E("BR-2.2", "Usage points", "Just under 30% gets 20", (p) => use(p) >= 0.29 && use(p) < 0.3),
+    E("BR-2.2", "Usage points", "Exactly 30% gets 10", (p) => near(use(p), 0.3)),
+    E("BR-2.2", "Usage points", "Exactly 50% gets 10", (p) => near(use(p), 0.5)),
+    E("BR-2.2", "Usage points", "Just over 50% gets 0", (p) => use(p) > 0.5 && use(p) <= 0.51),
+    E("BR-2.3", "On-time points", "11 months gets 0", (p) => p.onTimeMonths === 11),
+    E("BR-2.3", "On-time points", "12 months gets 10", (p) => p.onTimeMonths === 12),
+    E("BR-2.3", "On-time points", "23 months gets 10", (p) => p.onTimeMonths === 23),
+    E("BR-2.3", "On-time points", "24 months gets 20", (p) => p.onTimeMonths === 24),
+    E("BR-2.4", "Income points", "$4,999 gets 10", (p) => p.monthlyIncome === 4999),
+    E("BR-2.4", "Income points", "$5,000 gets 20", (p) => p.monthlyIncome === 5000),
+    E("BR-2.5", "Pass mark", "Exactly 60 points qualifies", (p, e) => e.knockout === "None" && e.points === 60),
+    E("BR-2.5", "Pass mark", "Under 60 points is declined", (p, e) => e.knockout === "None" && e.points < 60),
+    E("BR-3.1", "Increase tier", "70 points gets +10%", (p, e) => e.knockout === "None" && e.points === 70),
+    E("BR-3.1", "Increase tier", "80 points gets +20%", (p, e) => e.knockout === "None" && e.points === 80),
+    E("BR-3.1", "Increase tier", "90+ points gets +30%", (p, e) => e.knockout === "None" && e.points >= 90),
+    E("BR-4.2", "Income cap", "Cap limits the increase", (p, e) => e.newLimit !== null && e.rawLimit > e.cap && e.newLimit > p.currentLimit),
+    E("BR-4.2", "Income cap", "Already at cap: no increase", (p, e) => e.newLimit !== null && e.newLimit <= p.currentLimit),
+    E("BR-4.3", "Rounding", "$50+ remainder still rounds down", (p, e) => e.newLimit !== null && e.rawLimit < e.cap && e.rawLimit % 100 >= 50),
+  ];
+
+  function coverage(people) {
+    return EDGES.map((ed) => ({ ...ed,
+      by: people.filter((p) => ed.t(p, expected(p))).map((p) => p.name) }));
+  }
+
+  const band = (v, table) => { for (const [min, pts] of table) if (v >= min) return pts; return 0; };
+  const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+  function expected(p, R = RULES) {
+    const dti = p.monthlyDebt / p.monthlyIncome;
+    const usage = p.cardBalance / p.currentLimit;
+    let knockout = "None";
+    if (p.creditScore < R.minScore) knockout = "Score under " + R.minScore;
+    else if (dti > R.maxDti) knockout = "DTI over " + Math.round(R.maxDti * 100) + "%";
+    else if (p.late6mo > R.maxLate6mo) knockout = "Late payment in last 6 months";
+    else if (p.accountMonths < R.minAccountMonths) knockout = "Account under " + R.minAccountMonths + " months";
+
+    const scorePts = band(p.creditScore, R.scorePts);
+    const u = R.usage;
+    const usagePts = usage < u.low ? u.lowPts : usage <= u.high ? u.midPts : u.highPts;
+    const onTimePts = band(p.onTimeMonths, R.onTimePts);
+    const incomePts = p.monthlyIncome >= R.income.min ? R.income.pts : R.income.elsePts;
+    const points = scorePts + usagePts + onTimePts + incomePts;
+    const ok = knockout === "None" && points >= R.passPoints;
+
+    const s = { dti, usage, knockout, scorePts, usagePts, onTimePts, incomePts, points,
+      increasePct: null, rawLimit: null, cap: null, newLimit: null };
+    if (ok) {
+      s.increasePct = band(points, R.increase);
+      s.rawLimit = (p.currentLimit * (100 + s.increasePct)) / 100;
+      s.cap = p.monthlyIncome * R.capMultiple;
+      s.newLimit = Math.floor(Math.min(s.rawLimit, s.cap) / R.roundTo) * R.roundTo;
+    }
+    s.decision = knockout !== "None" ? "Declined: " + knockout
+      : !ok ? "Declined: " + points + " points (needs " + R.passPoints + ")"
+      : s.newLimit <= p.currentLimit ? "No increase: at income cap"
+      : "Approved: " + usd(p.currentLimit) + " → " + usd(s.newLimit);
+    return s;
+  }
+
+  function fmt(f, v) {
+    if (v === null || v === undefined) return "—";
+    if (f === "pct") return (v * 100).toFixed(1) + "%";
+    if (f === "money") return usd(v);
+    if (f === "pts") return v + " pts";
+    if (f === "inc") return "+" + v + "%";
+    return String(v);
+  }
+
+  const same = (a, b) => (typeof a === "number" && typeof b === "number")
+    ? Math.abs(a - b) < 1e-9 : a === b;
+
+  // Compare expected vs system, step by step.
+  function compare(exp, sys) {
+    const rows = STEPS.map((st) => ({ ...st, e: exp[st.k], s: sys[st.k], ok: same(exp[st.k], sys[st.k]) }));
+    const firstBad = rows.find((r) => !r.ok) || null;
+    const status = exp.decision !== sys.decision ? "fail" : firstBad ? "warn" : "pass";
+    return { rows, firstBad, status };
+  }
+
+  const api = { RULES, STEPS, GROUPS, META, EDGES, coverage, expected, compare, fmt, usd };
+  if (typeof module !== "undefined") module.exports = api; else window.Rules = api;
+})();
+</script>
+<script>// The DEMO decision engine. It plays the part of the real system (like Zoot).
+// It is written separately from rules.js on purpose, the way a vendor system is.
+// Versions carry different planted bugs, so environments on different versions behave differently:
+//   1.0 = 3 bugs, 1.1 = 1 bug left (rounding), 1.2 = fixed.
+// Config comes from the environment it is deployed to (like DTI_CUTOFF), which is where drift creeps in.
+(function () {
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const BUGS_BY_VERSION = {
+    "1.0": ["usageRound", "dtiGte", "roundUp"],
+    "1.1": ["roundUp"],
+    "1.2": [],
+  };
+  const resolve = (o = {}) => ({
+    version: o.version || (o.bugs === false ? "1.2" : "1.0"),
+    dtiCutoff: o.dtiCutoff ?? 0.6,
+  });
+
+  function decide(p, opts) {
+    const cfg = resolve(opts);
+    const bug = new Set(BUGS_BY_VERSION[cfg.version] || []);
+    const dti = p.monthlyDebt / p.monthlyIncome;
+    let usage = p.cardBalance / p.currentLimit;
+    if (bug.has("usageRound")) usage = Math.round(usage * 100) / 100; // BUG: rounds usage to a whole %
+
+    let knockout = "None";
+    if (p.creditScore < 600) knockout = "Score under 600";
+    else if (bug.has("dtiGte") ? dti >= cfg.dtiCutoff : dti > cfg.dtiCutoff) // BUG: >= instead of >
+      knockout = "DTI over " + Math.round(cfg.dtiCutoff * 100) + "%";
+    else if (p.late6mo > 0) knockout = "Late payment in last 6 months";
+    else if (p.accountMonths < 6) knockout = "Account under 6 months";
+
+    const sc = p.creditScore;
+    const scorePts = sc >= 750 ? 40 : sc >= 700 ? 30 : sc >= 650 ? 20 : sc >= 600 ? 10 : 0;
+    const usagePts = usage < 0.3 ? 20 : usage <= 0.5 ? 10 : 0;
+    const onTimePts = p.onTimeMonths >= 24 ? 20 : p.onTimeMonths >= 12 ? 10 : 0;
+    const incomePts = p.monthlyIncome >= 5000 ? 20 : 10;
+    const points = scorePts + usagePts + onTimePts + incomePts;
+    const ok = knockout === "None" && points >= 60;
+
+    const out = { dti, usage, knockout, scorePts, usagePts, onTimePts, incomePts, points,
+      increasePct: null, rawLimit: null, cap: null, newLimit: null };
+    if (ok) {
+      out.increasePct = points >= 90 ? 30 : points >= 75 ? 20 : 10;
+      out.rawLimit = (p.currentLimit * (100 + out.increasePct)) / 100;
+      out.cap = p.monthlyIncome * 3;
+      const capped = Math.min(out.rawLimit, out.cap);
+      out.newLimit = (bug.has("roundUp") ? Math.round(capped / 100) : Math.floor(capped / 100)) * 100; // BUG: rounds up
+    }
+    out.decision = knockout !== "None" ? "Declined: " + knockout
+      : !ok ? "Declined: " + points + " points (needs 60)"
+      : out.newLimit <= p.currentLimit ? "No increase: at income cap"
+      : "Approved: " + money(p.currentLimit) + " → " + money(out.newLimit);
+    return out;
+  }
+
+  // What a deployed engine reports at GET /api/health.
+  const health = (env, opts) => { const c = resolve(opts);
+    return { env, version: c.version, rulesVersion: "v3.2", dtiCutoff: c.dtiCutoff }; };
+  const version = (bugs = true) => bugs ? "demo-engine 1.0 (3 planted bugs)" : "demo-engine 1.2 (fixed)";
+
+  const api = { decide, health, version, BUGS_BY_VERSION };
+  if (typeof module !== "undefined") module.exports = api; else window.Engine = api;
+})();
+</script>
+<script>// 15 hand-picked test people. Each one tests one thing ("tests").
+// All made up. SSNs start with 900: that range is never issued to real people.
+(function () {
+  const P = (name, ssn, tests, creditScore, monthlyIncome, monthlyDebt, cardBalance,
+    currentLimit, onTimeMonths, late6mo, accountMonths) =>
+    ({ name, ssn, tests, creditScore, monthlyIncome, monthlyDebt, cardBalance,
+      currentLimit, onTimeMonths, late6mo, accountMonths });
+
+  const PEOPLE = [
+    P("Maya Brooks", "900-14-2231", "Happy path: top tier", 780, 7000, 1400, 1000, 5000, 36, 0, 48),
+    P("Dev Shah", "900-21-7740", "DTI exactly 60% is allowed", 720, 5000, 3000, 1000, 4000, 30, 0, 40),
+    P("Lena Ortiz", "900-33-1058", "DTI 61% is declined", 720, 5000, 3050, 1000, 4000, 30, 0, 40),
+    P("Sam Carter", "900-41-6623", "Late payment is declined", 740, 6000, 1200, 500, 5000, 30, 1, 40),
+    P("Ivy Chen", "900-52-3390", "Account 5 months is declined", 760, 6000, 1200, 200, 2000, 5, 0, 5),
+    P("Ben Ali", "900-58-9012", "Account exactly 6 months is allowed", 760, 6000, 1200, 200, 2000, 6, 0, 6),
+    P("Rosa Diaz", "900-63-4471", "Score 599 is declined", 599, 6000, 1200, 500, 5000, 30, 0, 40),
+    P("Omar Haddad", "900-67-2205", "Score exactly 600 gets 10 points", 600, 8000, 1600, 500, 5000, 30, 0, 40),
+    P("Grace Kim", "900-72-8164", "Usage 29.6% must get 20 points", 710, 5200, 1040, 1184, 4000, 30, 0, 36),
+    P("Theo Nguyen", "900-75-5530", "Usage exactly 50%, on-time exactly 24", 690, 5000, 1000, 2500, 5000, 24, 0, 30),
+    P("Nora Patel", "900-81-3307", "Exactly 60 points qualifies", 660, 4000, 800, 1213, 3000, 24, 0, 30),
+    P("Leo Martin", "900-84-7718", "50 points is not enough", 640, 4000, 800, 600, 3000, 12, 0, 20),
+    P("Zara Lee", "900-88-2046", "Income cap limits the increase", 780, 3000, 600, 800, 8000, 36, 0, 48),
+    P("Eli Brown", "900-91-6652", "$3,355 must round DOWN to $3,300", 700, 4500, 900, 1220, 3050, 12, 0, 18),
+    P("Ava Wilson", "900-96-1189", "Already at the cap: no increase", 760, 2000, 400, 600, 6000, 30, 0, 40),
+    P("Kai Turner", "900-17-5520", "Score exactly 750 gets 40 points", 750, 6000, 1200, 1000, 5000, 30, 0, 40),
+    P("Mia Romero", "900-26-8841", "Score exactly 650 gets 20 points", 650, 6000, 1200, 1000, 5000, 30, 0, 40),
+    P("Jon Park", "900-37-2290", "Usage exactly 30% gets 10 points", 720, 6000, 1200, 1500, 5000, 30, 0, 40),
+    P("Sara Quinn", "900-44-6013", "Usage 50.4% must get 0 points", 760, 6000, 1200, 2520, 5000, 30, 0, 40),
+    P("Raj Iyer", "900-55-3378", "On-time 23 months gets 10 points", 720, 6000, 1200, 1000, 5000, 23, 0, 30),
+    P("Amy Fox", "900-66-9104", "On-time 11 months gets 0 points", 760, 6000, 1200, 1000, 5000, 11, 0, 11),
+    P("Hugo Bell", "900-79-4467", "Income $4,999 gets 10 points", 720, 4999, 1000, 1000, 5000, 30, 0, 40),
+  ];
+
+  // Hand-checked answers, worked out on paper, separately from rules.js.
+  // The self-check compares the tester's own math to these. (Have an analyst confirm them in Excel.)
+  const GOLDEN = {
+    "Maya Brooks": "Approved: $5,000 → $6,500", "Dev Shah": "Approved: $4,000 → $5,200",
+    "Lena Ortiz": "Declined: DTI over 60%", "Sam Carter": "Declined: Late payment in last 6 months",
+    "Ivy Chen": "Declined: Account under 6 months", "Ben Ali": "Approved: $2,000 → $2,400",
+    "Rosa Diaz": "Declined: Score under 600", "Omar Haddad": "Approved: $5,000 → $5,500",
+    "Grace Kim": "Approved: $4,000 → $5,200", "Theo Nguyen": "Approved: $5,000 → $5,500",
+    "Nora Patel": "Approved: $3,000 → $3,300", "Leo Martin": "Declined: 50 points (needs 60)",
+    "Zara Lee": "Approved: $8,000 → $9,000", "Eli Brown": "Approved: $3,050 → $3,300",
+    "Ava Wilson": "No increase: at income cap", "Kai Turner": "Approved: $5,000 → $6,500",
+    "Mia Romero": "Approved: $5,000 → $6,000", "Jon Park": "Approved: $5,000 → $6,000",
+    "Sara Quinn": "Approved: $5,000 → $6,000", "Raj Iyer": "Approved: $5,000 → $6,000",
+    "Amy Fox": "Approved: $5,000 → $6,000", "Hugo Bell": "Approved: $5,000 → $6,000",
+  };
+
+  const FIELDS = [
+    { k: "creditScore", label: "Credit score", unit: "" },
+    { k: "monthlyIncome", label: "Monthly income", unit: "$" },
+    { k: "monthlyDebt", label: "Monthly debt payments", unit: "$" },
+    { k: "cardBalance", label: "Card balance", unit: "$" },
+    { k: "currentLimit", label: "Current limit", unit: "$" },
+    { k: "onTimeMonths", label: "On-time months", unit: "" },
+    { k: "late6mo", label: "Late payments (6 mo)", unit: "" },
+    { k: "accountMonths", label: "Account age (months)", unit: "" },
+  ];
+
+  const api = { PEOPLE, FIELDS, GOLDEN };
+  if (typeof module !== "undefined") module.exports = api; else window.People = api;
+})();
+</script>
+<script>// Builds the one-page summary for stakeholders. Used by the page and by the nightly job.
+(function () {
+  function summarize({ date, engine, meta, results, cov, golden, fingerprint }) {
+    const n = { pass: 0, warn: 0, fail: 0 };
+    results.forEach((r) => n[r.status]++);
+    const covered = cov.filter((e) => e.by.length).length;
+    const verdict = n.fail ? "NOT READY: the engine gives wrong decisions"
+      : n.warn ? "CHECK: decisions right, but some math is wrong" : "READY: every step matches the rules";
+    const bad = results.filter((r) => r.status !== "pass");
+    const lines = [
+      "# Verdict: credit line increase test summary",
+      "",
+      `**${verdict}**`,
+      "",
+      `- Result: ${n.pass} pass, ${n.warn} right answer with wrong math, ${n.fail} fail (${results.length} test people)`,
+      `- Rule coverage: ${covered} of ${cov.length} rule edges tested`,
+      `- Tester self-check: ${golden.match} of ${golden.total} hand-checked answers match`,
+      `- Rules: ${meta.doc} ${meta.version} (${meta.signoff})`,
+      `- Engine: ${engine}`,
+      `- Run: ${date} · fingerprint ${fingerprint.slice(0, 12)}`,
+      "",
+    ];
+    if (bad.length) {
+      lines.push("| Person | What it tests | First bad step | Expected | Engine said |", "|---|---|---|---|---|");
+      bad.forEach((r) => lines.push(`| ${r.name} | ${r.tests} | ${r.firstBad.id} ${r.firstBad.label} | ${r.e} | ${r.s} |`));
+      lines.push("");
+    }
+    lines.push("All test data is made up. Test SSNs use the 900 range, which is never issued to real people.");
+    return lines.join("\n");
+  }
+  const api = { summarize };
+  if (typeof module !== "undefined") module.exports = api; else window.Summary = api;
+})();
+</script>
+<script>// The environments, and how to judge them. Used by run-envs.js, start-envs.js, the page and test.js.
+// "expect" is what SHOULD be deployed. "config" is what IS deployed (in real life you only learn that
+// from the health check). Two drifts are planted: QA runs an old version, Prod-West has the wrong DTI cutoff.
+(function () {
+  const ENVS = [
+    { id: "dev", name: "Dev", url: "http://localhost:4001", smokeOnly: false,
+      expect: { version: "1.2", rulesVersion: "v3.2", dtiCutoff: 0.6 },
+      config: { version: "1.2", dtiCutoff: 0.6 } },
+    { id: "qa", name: "QA", url: "http://localhost:4002", smokeOnly: false,
+      expect: { version: "1.2", rulesVersion: "v3.2", dtiCutoff: 0.6 },
+      config: { version: "1.1", dtiCutoff: 0.6 }, planted: true }, // drift: redeployed from an old image
+    { id: "prod-east", name: "Prod-East", url: "http://localhost:4003", smokeOnly: true,
+      expect: { version: "1.2", rulesVersion: "v3.2", dtiCutoff: 0.6 },
+      config: { version: "1.2", dtiCutoff: 0.6 } },
+    { id: "prod-west", name: "Prod-West", url: "http://localhost:4004", smokeOnly: true,
+      expect: { version: "1.2", rulesVersion: "v3.2", dtiCutoff: 0.6 },
+      config: { version: "1.2", dtiCutoff: 0.55 }, planted: true }, // drift: old cutoff left in config
+  ];
+
+  // Prod gets only approved synthetic smoke profiles, read-only.
+  const SMOKE = ["Maya Brooks", "Dev Shah", "Lena Ortiz", "Eli Brown", "Ava Wilson"];
+
+  // Compare what an environment reports with what should be deployed.
+  function healthCheck(env, h) {
+    return Object.keys(env.expect).map((k) => ({ k, want: env.expect[k], got: h ? h[k] : "no answer",
+      ok: !!h && h[k] === env.expect[k] }));
+  }
+
+  // For each person: did every environment that ran them give the same decision?
+  function parity(matrix) {
+    return Object.keys(matrix).map((name) => {
+      const ds = Object.values(matrix[name]).filter(Boolean).map((r) => r.decision);
+      return { name, agree: new Set(ds).size <= 1, decisions: matrix[name] };
+    });
+  }
+
+  const api = { ENVS, SMOKE, healthCheck, parity };
+  if (typeof module !== "undefined") module.exports = api; else window.Envs = api;
+})();
+</script>
+<script>
+{
+const {STEPS,GROUPS,META,coverage,expected,compare,fmt}=window.Rules;
+const {PEOPLE,FIELDS,GOLDEN}=window.People;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const COLORS=["#0a5cff","#e6261f","#00a05a","#b07a00","#7a3cff","#00838f","#c2185b"];
+const KEY="credit-tester-v1";
+let people,cur=0;
+try{people=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(people)||!people.length)people=PEOPLE.map(p=>({...p}));
+else PEOPLE.forEach(s=>{if(!people.some(p=>p.ssn===s.ssn))people.push({...s})});
+people.forEach(p=>{if(!p.orig)p.orig={...p}});
+const results=new Map();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}};
+const initials=n=>n.split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase()||"?";
+const color=i=>COLORS[i%COLORS.length];
+const clean=p=>{const o={};FIELDS.forEach(f=>o[f.k]=Number(p[f.k]));return o};
+
+async function callEngine(p){
+  const mode=$("engine").value,body=clean(p);
+  if(mode!=="api")return window.Engine.decide(body,{bugs:mode==="bugs"});
+  const r=await fetch($("apiUrl").value.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return (await r.json()).steps;
+}
+async function run(p){
+  try{
+    const sys=await callEngine(p);
+    results.set(p,{...compare(expected(clean(p)),sys),exp:expected(clean(p)),sys});
+    $("apiMsg").textContent="";
+  }catch(e){
+    results.delete(p);
+    $("apiMsg").textContent="Couldn't reach the engine ("+e.message+"). From this hosted page, use the demo engine, or run the tester on your computer.";
+  }
+}
+async function runAll(){for(const p of people)await run(p);draw();await record()}
+
+const engineName=()=>{const m=$("engine").value;return m==="api"?"API "+$("apiUrl").value.trim():window.Engine.version(m==="bugs")};
+const RKEY="credit-tester-runs-v1";
+let runs=[],lastEv=null;
+try{runs=JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){}
+if(!Array.isArray(runs))runs=[];
+async function sha(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return "unavailable"}}
+async function record(){
+  const recs=people.filter(p=>results.has(p)).map(p=>{const r=results.get(p);return{name:p.name,ssn:p.ssn,tests:p.tests,inputs:clean(p),expected:r.exp,engine:r.sys,status:r.status,firstBad:r.firstBad&&{id:r.firstBad.id,label:r.firstBad.label}}});
+  if(!recs.length)return;
+  const fp=await sha(JSON.stringify({rules:META,engine:engineName(),records:recs}));
+  const n={pass:0,warn:0,fail:0};recs.forEach(r=>n[r.status]++);
+  const now=new Date();
+  lastEv={when:now.toLocaleString(),fingerprint:fp,rules:META,engine:engineName(),records:recs};
+  runs.push({when:now.toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}),engine:engineName(),n,fp});
+  runs=runs.slice(-20);
+  try{localStorage.setItem(RKEY,JSON.stringify(runs))}catch(e){}
+  trust();
+}
+
+const G={total:PEOPLE.length,match:PEOPLE.filter(p=>expected(p).decision===GOLDEN[p.name]).length};
+const buggy=PEOPLE.map(p=>compare(expected(p),window.Engine.decide(p,{bugs:true})));
+const bugsFound=new Set(buggy.filter(c=>c.firstBad).map(c=>c.firstBad.k)).size;
+const caughtBy=buggy.filter(c=>c.status!=="pass").length;
+const fixOk=PEOPLE.filter(p=>compare(expected(p),window.Engine.decide(p,{bugs:false})).status==="pass").length;
+$("gMatch").textContent=G.match+"/"+G.total;
+$("bugCaught").textContent=bugsFound+"/3";
+$("bugText").textContent="planted bugs caught, by "+caughtBy+" test people";
+$("fixPass").textContent=fixOk+"/"+PEOPLE.length;
+$("mDoc").textContent=META.doc;$("mVer").textContent=META.version;$("mOwn").textContent=META.owner;$("mSign").textContent=META.signoff;
+
+function trust(){
+  const cov=coverage(people),covered=cov.filter(e=>e.by.length).length;
+  $("covBig").textContent=covered+" of "+cov.length;$("covTxt").textContent="rule edges tested";
+  $("covRows").innerHTML=cov.map(e=>`<tr><td><b>${e.id}</b> ${esc(e.rule)}</td><td>${esc(e.edge)}</td><td class="${e.by.length?"":"gap"}">${e.by.length?esc(e.by.slice(0,3).join(", ")+(e.by.length>3?" +"+(e.by.length-3)+" more":"")):"Gap: add a person"}</td></tr>`).join("");
+  const chips=[["var(--green)","Made-up data only"],["var(--amber)","Rules "+META.version+": "+META.signoff.toLowerCase()],
+    [G.match===G.total?"var(--green)":"var(--red)","Self-check "+G.match+"/"+G.total],
+    [covered===cov.length?"var(--green)":"var(--red)","Coverage "+covered+"/"+cov.length+" edges"]];
+  $("trustChips").innerHTML=chips.map(([c,t])=>`<a class="chip" href="#trust"><i style="background:${c}"></i>${esc(t)}</a>`).join("");
+  $("trend").innerHTML=runs.map(r=>{const t=r.n.pass+r.n.warn+r.n.fail||1;return `<div title="${esc(r.when)}: ${r.n.pass} pass, ${r.n.warn} wrong math, ${r.n.fail} fail"><span style="height:${r.n.pass/t*100}%;background:var(--green)"></span><span style="height:${r.n.warn/t*100}%;background:var(--amber)"></span><span style="height:${r.n.fail/t*100}%;background:var(--red)"></span></div>`}).join("");
+  $("runRows").innerHTML=runs.slice(-6).reverse().map(r=>`<tr><td>${esc(r.when)}</td><td>${esc(r.engine)}</td><td>${r.n.pass} pass · ${r.n.warn} math · ${r.n.fail} fail</td><td><code>${esc(r.fp.slice(0,12))}</code></td></tr>`).join("")||'<tr><td colspan="4" class="soft">No runs yet.</td></tr>';
+  const res=people.filter(p=>results.has(p)).map(p=>{const r=results.get(p),fb=r.firstBad;return{name:p.name,tests:p.tests,status:r.status,firstBad:fb,e:fb?fmt(fb.fmt,fb.e):"",s:fb?fmt(fb.fmt,fb.s):""}});
+  $("sumText").textContent=window.Summary.summarize({date:lastEv?lastEv.when:"not run yet",engine:engineName(),meta:META,results:res,cov,golden:G,fingerprint:lastEv?lastEv.fingerprint:"none yet"});
+}
+
+function list(){
+  $("cnt").textContent="("+people.length+")";
+  $("list").innerHTML=people.map((p,i)=>{
+    const st=results.get(p)?.status||"wait";
+    return `<button class="pc${i===cur?" sel":""}" data-i="${i}" aria-pressed="${i===cur}"><span class="av" style="background:${color(i)}">${esc(initials(p.name))}</span><span class="t"><b>${esc(p.name)}</b><small>${esc(p.tests)}</small></span><span class="dot ${st}" aria-label="${st}"></span></button>`}).join("");
+  const n={pass:0,warn:0,fail:0};results.forEach(r=>n[r.status]++);
+  $("nPass").textContent=n.pass;$("nWarn").textContent=n.warn;$("nFail").textContent=n.fail;
+}
+function person(){
+  const p=people[cur];
+  $("av").textContent=initials(p.name);$("av").style.background=color(cur);
+  $("nm").value=p.name;$("ssn").textContent=p.ssn;$("tests").textContent=p.tests;
+  $("fields").innerHTML=FIELDS.map(f=>`<div><label for="f-${f.k}">${f.label}</label><div class="in${p.orig&&+p.orig[f.k]!==+p[f.k]?" ch":""}">${f.unit?`<span>${f.unit}</span>`:""}<input id="f-${f.k}" data-k="${f.k}" type="number" inputmode="numeric" step="1" min="0" value="${esc(p[f.k])}"></div></div>`).join("");
+  $("err").textContent="";
+}
+function result(){
+  const p=people[cur],r=results.get(p);
+  if(!r){$("metro").innerHTML="";$("rows").innerHTML="";$("verdict").className="";$("verdict").textContent="Not run yet.";$("defect").hidden=true;return}
+  $("metro").innerHTML=GROUPS.map((g,gi)=>{
+    const rs=r.rows.filter(x=>x.group===gi),bad=rs.some(x=>!x.ok);
+    const cls=!bad?"ok":r.status==="fail"?"bad":"meh";
+    return `<div class="stop ${cls}"><i></i>${g}</div>`}).join("");
+  const fb=r.firstBad;
+  const v=$("verdict");v.className="v-"+r.status;
+  v.textContent=r.status==="pass"?"Pass. All 13 steps match the rules."
+    :r.status==="warn"?`Right decision, wrong math. Bad variable: ${fb.label}.`
+    :`Fail. Expected “${r.exp.decision}”, engine said “${r.sys.decision}”. First bad variable: ${fb.label}.`;
+  $("rows").innerHTML=r.rows.map(x=>`<tr class="${x.ok?"":"x"}${x===fb?" first":""}"><td><b>${x.label}</b>${x===fb?'<span class="flag">First bad</span>':""}<small>${x.id} · ${esc(x.rule)}</small></td><td class="n">${esc(fmt(x.fmt,x.e))}</td><td class="n">${esc(fmt(x.fmt,x.s))}</td></tr>`).join("");
+  if(fb){
+    $("defect").hidden=false;
+    $("defText").textContent=`Title: ${p.name}: ${fb.label} is wrong (${p.tests})
+Severity: ${r.status==="fail"?"High (wrong decision)":"Medium (right decision, wrong math)"}
+Rule: ${fb.id}, ${META.doc} ${META.version}: ${fb.rule}
+Engine: ${engineName()}
+Expected: ${fmt(fb.fmt,fb.e)}
+Actual:   ${fmt(fb.fmt,fb.s)}
+Decision expected: ${r.exp.decision}
+Decision actual:   ${r.sys.decision}
+Inputs: ${FIELDS.map(f=>f.label+" "+(f.unit||"")+p[f.k]).join(", ")}
+Test person: ${p.name}, SSN ${p.ssn} (test data)`;
+  }else $("defect").hidden=true;
+}
+function walk(){
+  const p=people[0],e=expected(clean(p));
+  $("walkName").textContent=p.name;
+  const L=[["DTI: $"+p.monthlyDebt.toLocaleString()+" ÷ $"+p.monthlyIncome.toLocaleString(),fmt("pct",e.dti)],
+    ["Cutoffs hit",e.knockout],
+    ["Score "+p.creditScore,e.scorePts+" pts"],
+    ["Usage: $"+p.cardBalance.toLocaleString()+" ÷ $"+p.currentLimit.toLocaleString()+" = "+fmt("pct",e.usage),e.usagePts+" pts"],
+    [p.onTimeMonths+" on-time months",e.onTimePts+" pts"],
+    ["Income $"+p.monthlyIncome.toLocaleString()+"/mo",e.incomePts+" pts"],
+    ["Total",e.points+" pts → "+fmt("inc",e.increasePct)],
+    ["$"+p.currentLimit.toLocaleString()+" × "+(1+e.increasePct/100).toFixed(2),fmt("money",e.rawLimit)],
+    ["Cap: 3 × $"+p.monthlyIncome.toLocaleString(),fmt("money",e.cap)],
+    ["Decision",e.decision]];
+  $("walk").innerHTML=L.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+}
+function draw(){list();result();trust()}
+
+function envSection(){
+  const {ENVS,SMOKE,healthCheck,parity}=window.Envs;
+  const matrix=Object.fromEntries(PEOPLE.map(p=>[p.name,{}]));
+  $("envCards").innerHTML=ENVS.map(e=>{
+    const hc=healthCheck(e,window.Engine.health(e.id,e.config));
+    const ppl=e.smokeOnly?PEOPLE.filter(p=>SMOKE.includes(p.name)):PEOPLE;
+    const issues=[];let pass=0;
+    ppl.forEach(p=>{const sys=window.Engine.decide(p,e.config),c=compare(expected(p),sys);
+      matrix[p.name][e.id]={decision:sys.decision,status:c.status};
+      if(c.status==="pass")pass++;else issues.push(p.name+": "+c.firstBad.label.toLowerCase()+" wrong")});
+    hc.filter(x=>!x.ok).forEach(x=>issues.unshift(x.k==="version"?"Running version "+x.got+", should be "+x.want:"DTI cutoff "+Math.round(x.got*100)+"%, should be "+Math.round(x.want*100)+"%"));
+    const v=hc.find(x=>x.k==="version").got,d=hc.find(x=>x.k==="dtiCutoff").got;
+    return `<div class="env ${issues.length?"no":"ok"}"><h3><span>${esc(e.name)}</span><span class="pill ${issues.length?"p-red":"p-green"}">${issues.length?"Not ready":"Ready"}</span></h3>
+      <dl class="kv"><dt>Version</dt><dd>${esc(v)}</dd><dt>DTI cutoff</dt><dd>${Math.round(d*100)}%</dd><dt>Tests</dt><dd>${pass} of ${ppl.length} pass${e.smokeOnly?" (smoke set)":""}</dd></dl>
+      ${issues.length?`<ul>${issues.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:""}</div>`}).join("");
+  $("mxHead").innerHTML="<th>Person</th>"+ENVS.map(e=>`<th>${esc(e.name)}</th>`).join("");
+  $("mxRows").innerHTML=parity(matrix).map(r=>`<tr class="${r.agree?"":"split"}"><td>${esc(r.name)}</td>${ENVS.map(e=>{const c=r.decisions[e.id];
+    return c?`<td class="${c.status==="pass"?"c-ok":"c-no"}" title="${esc(c.decision)}">${c.status==="pass"?"✓":"✗"}</td>`:'<td class="soft" title="Not run in prod">–</td>'}).join("")}</tr>`).join("");
+}
+
+$("list").addEventListener("click",e=>{const b=e.target.closest(".pc");if(!b)return;cur=+b.dataset.i;person();draw()});
+let t;
+$("fields").addEventListener("input",e=>{
+  const k=e.target.dataset.k;if(!k)return;
+  const v=e.target.value,n=Number(v);
+  if(v===""||!Number.isFinite(n)||n<0||((k==="monthlyIncome"||k==="currentLimit")&&n===0)){$("err").textContent="Enter a number of 0 or more"+((k==="monthlyIncome"||k==="currentLimit")?", above 0 for this field":"")+".";return}
+  $("err").textContent="";people[cur][k]=n;save();
+  e.target.parentElement.classList.toggle("ch",+people[cur].orig[k]!==n);
+  clearTimeout(t);t=setTimeout(async()=>{await run(people[cur]);draw()},200);
+});
+$("nm").addEventListener("input",()=>{people[cur].name=$("nm").value||"Unnamed";save();$("av").textContent=initials(people[cur].name);list()});
+$("reset").onclick=async()=>{const p=people[cur];Object.assign(p,{...p.orig,orig:p.orig});save();person();await run(p);draw()};
+$("copy").onclick=async()=>{const s=people[cur],n=people.length;const p={...s,name:s.name+" copy",ssn:"900-"+String(10+n*3%90).padStart(2,"0")+"-"+String(1000+n*137%9000),tests:"Your new case: "+s.tests};delete p.orig;p.orig={...p};people.push(p);cur=people.length-1;save();person();await run(p);draw()};
+$("del").onclick=()=>{if(people.length<2){$("err").textContent="Keep at least one person.";return}results.delete(people[cur]);people.splice(cur,1);cur=Math.max(0,cur-1);save();person();draw()};
+$("engine").onchange=()=>{$("apiUrl").hidden=$("engine").value!=="api";results.clear();if($("engine").value!=="api"||$("apiUrl").value.trim())runAll();else{$("apiMsg").textContent="Type your engine's address, then press Run all tests.";draw()}};
+$("runAll").onclick=runAll;
+const copyBtn=(id,get)=>{const b=$(id),lab=b.textContent;b.onclick=async()=>{try{await navigator.clipboard.writeText(get());b.textContent="Copied"}catch(e){b.textContent="Copy failed"}setTimeout(()=>b.textContent=lab,1500)}};
+copyBtn("copyDef",()=>$("defText").textContent);
+copyBtn("copyApi",()=>$("apiDoc").textContent);
+copyBtn("copySum",()=>$("sumText").textContent);
+copyBtn("copyEv",()=>lastEv?JSON.stringify(lastEv,null,2):"Run the tests first.");
+copyBtn("copyGold",()=>[["Name","SSN","What it tests",...FIELDS.map(f=>f.label),"Hand-checked decision"].join("\t"),...PEOPLE.map(p=>[p.name,p.ssn,p.tests,...FIELDS.map(f=>p[f.k]),GOLDEN[p.name]].join("\t"))].join("\n"));
+if(location.protocol.startsWith("http")&&location.hostname==="localhost")$("apiUrl").value=location.origin+"/api/decide";
+const start=people.findIndex(p=>p.name==="Dev Shah");cur=start<0?0:start;
+person();walk();envSection();runAll();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--soft);font-size:13px}.stack td:first-child{padding-inline-start:8px}.stack td:first-child::before{display:none}}</style>
+</body>
+</html>
