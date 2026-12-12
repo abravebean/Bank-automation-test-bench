@@ -34,8 +34,10 @@ test.describe('@site-scan site scanner', () => {
     for (const f of r.pages[0].findings) {
       expect(f.steps.length, f.title).toBeGreaterThan(0);
       expect(f.expected, f.title).toBeTruthy();
-      expect(f.actual, f.title).toContain(f.title);
+      if (!f.why) expect(f.actual, f.title).toContain(f.title);
     }
+    const alt = r.pages[0].findings.find((f: any) => /alternative text/.test(f.title));
+    expect(alt.actual).toMatch(/does not have an alt attribute/);
     const typo = r.pages[0].findings.find((f: any) => f.title.includes('"recieve"'));
     expect(typo.expected).toBe('Correct spelling: receive, relieve.');
   });
