@@ -230,30 +230,46 @@
     fixing = false;
   });
 
-  // ---------------------------------------------------------------- 4 · arcade
-  const PALETTE = ['#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#60a5fa', '#f87171', '#22d3ee', '#fb923c'];
-  function sprite(id) {
-    // A symmetric 8x8 pixel monster, the same for each bug every time.
-    let h = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const rnd = () => ((h = (h * 1103515245 + 12345) >>> 0) >>> 16) / 65536;
-    const color = PALETTE[h % PALETTE.length];
-    const box = el('div', 'inv');
-    box.dataset.bug = id;
-    box.title = NAMES[id] || id;
-    for (let y = 0; y < 8; y++) {
-      const half = Array.from({ length: 4 }, (_, x) => (y === 3 && x === 2 ? false : y > 0 && y < 7 && rnd() > 0.45) || (x === 3 && y > 1 && y < 6));
-      for (const on of [...half, ...half.reverse()]) {
-        const px = el('i');
-        if (on) px.style.background = color;
-        box.append(px);
-      }
-    }
-    box.append(el('span', '', id));
-    return box;
+  // ---------------------------------------------------------------- 4 · arcade (boss battle)
+  const NICK = {
+    F01: 'LOCK PICKER', F02: 'ENDLESS LOGIN', F03: 'NAME LEAKER', F04: 'PEEKER', F05: 'PENNY THIEF',
+    F06: 'BACKFLOW', F07: 'DOUBLE TAP', F08: 'LIMIT DODGER', F09: 'EDGE BITER', F10: 'MEMO GREMLIN',
+    F11: 'SILENT FIELD', F12: 'SWAPPER', A01: 'WHISPERER', A02: 'SNOOP BOT', A03: 'SECRET SPILLER',
+    A04: 'YES BOT', A05: 'FIBBER', A06: 'SHARED BRAIN', A07: 'CHAT GREMLIN', A08: 'GLUTTON',
+  };
+  const SHAPES = [
+    'M1 0h1v1H1zM7 0h1v1H7zM2 1h1v1H2zM6 1h1v1H6zM2 2h5v1H2zM1 3h2v1H1zM4 3h1v1H4zM6 3h2v1H6zM0 4h9v1H0zM1 5h7v1H1zM0 6h1v1H0zM2 6h5v1H2zM8 6h1v1H8zM1 7h2v1H1zM4 7h1v1H4zM6 7h2v1H6zM0 8h1v1H0zM8 8h1v1H8z',
+    'M2 1h5v1H2zM1 2h7v1H1zM0 3h2v1H0zM3 3h3v1H3zM7 3h2v1H7zM0 4h9v1H0zM0 5h3v1H0zM6 5h3v1H6zM0 6h9v1H0zM0 7h1v1H0zM2 7h1v1H2zM6 7h1v1H6zM8 7h1v1H8z',
+    'M3 0h3v1H3zM2 1h5v1H2zM1 2h7v1H1zM1 3h2v1H1zM4 3h1v1H4zM6 3h2v1H6zM1 4h7v1H1zM1 5h7v1H1zM1 6h7v1H1zM1 7h1v1H1zM3 7h1v1H3zM5 7h1v1H5zM7 7h1v1H7z',
+  ];
+  const COLORS = ['#ff8a3d', '#c77dff', '#9be564', '#7cc4ff', '#f472b6'];
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function monster(id) {
+    // The same original pixel monster for a bug every time.
+    const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 9 9');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', SHAPES[n % SHAPES.length]);
+    p.setAttribute('fill', COLORS[n % COLORS.length]);
+    svg.append(p);
+    return svg;
+  }
+  function showBoss(id) {
+    $('ar-boss').className = 'bq-boss';
+    $('ar-boss').replaceChildren(monster(id));
+    $('ar-name').textContent = NICK[id] || id;
+    $('ar-id').textContent = `BUG ${id}`;
+    $('ar-what').textContent = NAMES[id] || '';
+    $('ar-hp').style.width = '100%';
+    $('ar-hpn').textContent = '100';
+    $('ar-stamp').classList.remove('on');
   }
   function buildInvaders() {
-    $('ar-grid').replaceChildren(...BUGS.map((b) => sprite(b.id)));
-    $('ar-left').textContent = String(BUGS.length);
+    $('ar-trophies').replaceChildren();
+    $('ar-beaten').textContent = `0/${BUGS.length}`;
+    if (BUGS[0]) showBoss(BUGS[0].id);
   }
   let playing = false;
   $('ar-go').addEventListener('click', async () => {
@@ -261,38 +277,40 @@
     playing = true;
     buildInvaders();
     $('ar-go').disabled = true;
-    $('ar-go').textContent = 'PLAYING…';
-    let score = 0;
-    let combo = 1;
-    let left = BUGS.length;
-    const show = () => {
-      $('ar-score').textContent = String(score).padStart(6, '0');
-      $('ar-combo').textContent = `x${combo}`;
-      $('ar-left').textContent = String(left);
-    };
-    show();
-    $('ar-say').textContent = 'Planting all 20 bugs in one bank…';
+    $('ar-go').textContent = 'FIGHTING…';
+    let beaten = 0;
+    $('ar-say').textContent = `Planting all ${BUGS.length} bugs in one bank…`;
     const queue = [];
     try {
       await stream(`/suite?bugs=${BUGS.map((b) => b.id).join(',')}`, (e) => {
         if (e.type === 'cell') queue.push(e);
       });
       for (const e of queue) {
-        const inv = document.querySelector(`.inv[data-bug="${e.probe}"]`);
+        showBoss(e.probe);
+        $('ar-say').textContent = `A wild ${NICK[e.probe] || e.probe} appears! My tests attack…`;
+        await sleep(450);
         if (e.caught) {
-          inv?.classList.add('dead');
-          score += 100 * combo;
-          combo = Math.min(combo + 1, 8);
-          left--;
-          $('ar-say').textContent = `KO! ${NAMES[e.probe] || e.probe}`;
+          $('ar-boss').classList.add('hit');
+          $('ar-hp').style.width = '0%';
+          $('ar-hpn').textContent = '0';
+          await sleep(400);
+          $('ar-boss').classList.add('down');
+          $('ar-stamp').classList.add('on');
+          beaten++;
+          $('ar-beaten').textContent = `${beaten}/${BUGS.length}`;
+          const t = monster(e.probe);
+          t.setAttribute('role', 'img');
+          t.setAttribute('aria-label', NICK[e.probe] || e.probe);
+          $('ar-trophies').append(t);
+          $('ar-say').textContent = `${NICK[e.probe] || e.probe} was caught!`;
         } else {
-          inv?.classList.add('miss');
-          combo = 1;
+          $('ar-say').textContent = `${NICK[e.probe] || e.probe} got away.`;
         }
-        show();
-        await sleep(260);
+        await sleep(650);
       }
-      $('ar-say').textContent = left === 0 ? `PERFECT! All ${BUGS.length} bugs defeated by real tests. HIGH SCORE ${score}.` : `${BUGS.length - left} of ${BUGS.length} defeated.`;
+      $('ar-say').textContent = beaten === BUGS.length
+        ? `YOU WIN! All ${BUGS.length} bugs caught by real tests.`
+        : `${beaten} of ${BUGS.length} bugs caught.`;
     } catch (err) {
       $('ar-say').textContent = `The arcade is busy (${err.message}). Try again in a moment.`;
     }
