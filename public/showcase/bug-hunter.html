@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bug hunter dashboard · Ledgerline Observatory</title>
+  <meta name="description" content="Bugs the AI explorer found on ApplyPilot: where each lives in the code, and which are fixed." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="qa-pages.css" />
+</head>
+<body data-page="bug-hunter">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="case-study.html">Case study</a>
+      <a href="explorer.html">AI explorer</a>
+      <a href="security.html">Security</a>
+      <a href="ux-audit.html">UX audit</a>
+      <a href="applypilot.html">ApplyPilot</a>
+      <a href="bug-hunter.html" aria-current="page">Bug hunter</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> Bug hunter · ApplyPilot</p>
+    <h1>Found, located,<br /><i>fixed.</i></h1>
+    <p>The explorer finds a UI bug on the live site, points to the line of code behind it, and ships the fix as a pull request.</p>
+
+    <div class="kpis">
+      <div class="kpi"><strong id="k-found">–</strong><span>Found</span></div>
+      <div class="kpi live"><strong id="k-fixed">–</strong><span>Fixed</span></div>
+      <div class="kpi"><strong id="k-open">–</strong><span>Open</span></div>
+      <div class="kpi"><strong id="k-high">–</strong><span>High severity</span></div>
+    </div>
+
+    <div class="charts">
+      <figure class="chart"><figcaption>By severity</figcaption><div id="c-sev"></div></figure>
+      <figure class="chart"><figcaption>Found vs fixed</figcaption><div id="c-status"></div></figure>
+      <figure class="chart"><figcaption>By area</figcaption><div id="c-area"></div></figure>
+    </div>
+
+    <h2><span>01</span>Every bug</h2>
+    <div class="filters" role="group" aria-label="Show">
+      <button type="button" class="chipbtn" data-f="all" aria-pressed="true">All</button>
+      <button type="button" class="chipbtn" data-f="open" aria-pressed="false">Open</button>
+      <button type="button" class="chipbtn" data-f="fixed" aria-pressed="false">Fixed</button>
+    </div>
+    <div class="table-wrap"><table class="t bh">
+      <thead><tr><th scope="col">Bug</th><th scope="col">Severity</th><th scope="col">Area</th><th scope="col">Where</th><th scope="col">Status</th></tr></thead>
+      <tbody id="bugs"></tbody>
+    </table></div>
+    <p class="muted" id="located"></p>
+
+    <h2><span>02</span>How it works</h2>
+    <div class="steps">
+      <div><h3>Find</h3><p>Agents browse the live site and file bugs with steps and screenshots.</p></div>
+      <div><h3>Locate</h3><p><code>scripts/locate-bugs.js</code> greps a checkout of the app and pins each bug to <code>file:line</code>.</p></div>
+      <div><h3>Fix</h3><p>Small fixes with a regression test go to the app as one pull request.</p></div>
+      <div><h3>Track</h3><p>This page reads <code>data/bug-hunter.json</code>; status flips to fixed when the PR lands.</p></div>
+    </div>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  <script src="qa-pages.js"></script>
+</body>
+</html>
