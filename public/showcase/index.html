@@ -14,6 +14,7 @@
     <a class="brand" href="/showcase/"><span class="mark" aria-hidden="true">L</span> Ledgerline</a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
+      <a href="#record">Record a test</a>
       <a href="modes.html">Try it live</a>
       <details class="more">
         <summary>More</summary>
@@ -189,6 +190,56 @@
     </section>
 
     <!-- Tech -->
+    <section id="record" class="sec">
+      <p class="eyebrow">Write tests without typing code</p>
+      <h2>Click around. Playwright writes the test.</h2>
+      <p class="sec-lede">Playwright has a recorder called <b>Codegen</b>. You use the website normally and it turns every click and keystroke into test code. Watch it record a real test for this bank:</p>
+      <div class="rec">
+        <div class="rec-browser" aria-hidden="true">
+          <div class="rb-bar"><i></i><i></i><i></i><span>bank.kevinvtran.dev/bank/</span><b class="rb-rec">● REC</b></div>
+          <div class="rb-screen" id="rb-screen">
+            <div class="rb-view" data-view="login">
+              <p class="rb-title">Sign in to online banking</p>
+              <div class="rb-field" data-el="user">Username <span></span></div>
+              <div class="rb-field" data-el="pass">Password <span></span></div>
+              <div class="rb-btn" data-el="login">Login</div>
+            </div>
+            <div class="rb-view" data-view="home">
+              <p class="rb-title">Welcome back, Alex</p>
+              <div class="rb-row">Everyday Checking <b>$3,250.00</b></div>
+              <div class="rb-row">High-Yield Savings <b>$12,400.00</b></div>
+              <div class="rb-btn" data-el="transfer-link">Transfer money</div>
+            </div>
+            <div class="rb-view" data-view="transfer">
+              <p class="rb-title">Transfer between your accounts</p>
+              <div class="rb-field" data-el="amount">Amount <span></span></div>
+              <div class="rb-btn" data-el="send">Transfer</div>
+              <div class="rb-error" data-el="error">Enter an amount like 25 or 25.50</div>
+            </div>
+            <span class="rb-cursor" id="rb-cursor">🖱️</span>
+          </div>
+          <p class="rb-say" id="rb-say">Opening the bank…</p>
+        </div>
+        <div class="rec-code">
+          <p class="gtag">Code Playwright writes, live</p>
+          <pre id="rec-code"></pre>
+        </div>
+      </div>
+
+      <h3 class="try-h">Try it yourself in 3 steps</h3>
+      <ol class="try">
+        <li><b>Start the recorder.</b> With <a href="https://nodejs.org/">Node.js</a> installed, run this in a terminal:<pre class="cmd">npx playwright codegen https://bank.kevinvtran.dev/bank/</pre>A browser opens, with a second window that shows the code.</li>
+        <li><b>Use the bank.</b> Sign in as <code>demo_user</code> / <code>demo_pass</code>, click <i>Transfer money</i>, type <code>-100</code> and press <i>Transfer</i>. To add a check, click the <i>eye ✓</i> button in the toolbar, then click the red error message.</li>
+        <li><b>Run it.</b> Copy the code into <code>tests/negative.spec.ts</code> and run:<pre class="cmd">npx playwright test</pre>It passes on the normal bank. Switch bug F06 on and the same test fails: <i>Expected: visible, Received: hidden</i>.</li>
+      </ol>
+      <details class="tell">
+        <summary>Tell me more: how I clean up recorded code</summary>
+        <p>Raw recordings have your password in them and some wasted steps. A small clean-up script (<a href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/lib/recording.js">lib/recording.js</a>) fixes that before the test is saved. This is its real output for the recording above:</p>
+        <ul class="rep" id="rec-report"></ul>
+        <pre class="code-clean" id="rec-clean"></pre>
+      </details>
+    </section>
+
     <section id="tech" class="sec">
       <p class="eyebrow">The tech, simply</p>
       <h2>What's under the hood</h2>
@@ -222,5 +273,6 @@
 
   <footer class="foot">Bank Automation Test Bench · Ledgerline is fictional: no real money, no real customers. <a href="https://github.com/abravebean/Bank-automation-test-bench">Code on GitHub</a></footer>
   <script src="home.js"></script>
+  <script src="record.js"></script>
 </body>
 </html>
