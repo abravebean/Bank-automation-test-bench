@@ -16,11 +16,19 @@ test.describe('@site-scan site scanner', () => {
     for (const want of [
       /spelling: .*"Welcom"/, /spelling: .*"recieve"/, /grammar: Repeated word: "the the"/, /grammar: .*"a error"/,
       /grammar: Missing space after comma/, /grammar: Missing space after full stop/,
-      /ui: Broken image/, /ui: Page scrolls sideways on desktop/, /ui: Page scrolls sideways on a phone/,
+      /ui: Broken image/, /ui: Page scrolls sideways on desktop, a tablet and a phone/,
       /ui: Placeholder or broken text/, /ui: No viewport meta tag/, /links: 1 link\(s\) go nowhere/,
       /a11y: Images must have alternative text/, /a11y: Form elements must have labels/, /a11y: .*lang attribute/,
       /console: JavaScript error/,
+      // UI checks at desktop, tablet and phone size, with clicks.
+      /ui: Text is cut off on desktop, a tablet and a phone/, /ui: Text overlaps other text on desktop/, /ui: Stretched or squashed image on desktop/,
+      /ui: A fixed box covers much of the screen on desktop, a tablet and a phone/, /ui: Buttons or links too small to tap on a phone/,
+      /ui: Text too small to read on a phone/, /ui: Button does nothing when clicked on desktop \(1\)/,
+      /ui: Clicking a button causes a JavaScript error on desktop/, /ui: No way to open the menu on a phone/,
+      /a11y: Keyboard focus can't be seen/,
     ]) expect(t).toMatch(want);
+    const shots = r.pages[0].metrics.shots;
+    for (const size of ['desktop', 'tablet', 'phone']) expect(shots[size]).toMatch(/^data:image\/jpeg;base64,/);
     expect(r.summary.high).toBeGreaterThan(0);
     // Every finding is also a bug report.
     for (const f of r.pages[0].findings) {
@@ -35,6 +43,13 @@ test.describe('@site-scan site scanner', () => {
   test('reports nothing on a clean page', async () => {
     const r = await scanSite({ html: fixture('clean-page.html') });
     expect(titles(r)).toEqual([]);
+  });
+
+  test('UI-only mode skips spelling, links, speed and SEO', async () => {
+    const r = await scanSite({ html: fixture('buggy-page.html') }, { uiOnly: true });
+    const cats = new Set(r.pages[0].findings.map((f: any) => f.category));
+    expect([...cats].sort()).toEqual(['a11y', 'console', 'links', 'ui']);
+    expect(titles(r).join('\n')).not.toMatch(/spelling|grammar|seo|performance/);
   });
 
   test('spelling skips names, jargon, URLs and British spellings', () => {

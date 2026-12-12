@@ -6,6 +6,7 @@
 //   npm run scan -- saved-page.html                  scan HTML you saved or copied
 //   pbpaste | npm run scan -- -                      scan HTML from the clipboard (macOS)
 //   npm run scan -- page.html --base https://example.com/   load the page's images/CSS too
+//   --ui-only     only what a visitor sees and clicks (layout, buttons, menus, a11y); faster
 //   --no-links    skip checking every link (faster)
 //   --json        print the JSON report instead of the table
 //
@@ -22,7 +23,7 @@ function arg(name) {
 async function main() {
   const input = process.argv.slice(2).find((a, i, all) => (!a.startsWith('--') || a === '-') && !['--pages', '--base'].includes(all[i - 1]));
   if (!input) {
-    console.error('Usage: npm run scan -- <url | file.html | -> [--pages N] [--base URL] [--no-links] [--json]');
+    console.error('Usage: npm run scan -- <url | file.html | -> [--pages N] [--base URL] [--ui-only] [--no-links] [--json]');
     process.exit(2);
   }
   let target;
@@ -30,12 +31,21 @@ async function main() {
   else if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(input) && !fs.existsSync(input)) target = { url: `https://${input}`, pages: Number(arg('--pages') || 1) };
   else target = { html: input === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(input, 'utf8'), baseUrl: arg('--base') };
 
-  const report = await scanSite(target, { checkLinks: !process.argv.includes('--no-links') });
-  const md = toMarkdown(report);
+  const report = await scanSite(target, { checkLinks: !process.argv.includes('--no-links'), uiOnly: process.argv.includes('--ui-only') });
   const dir = path.join(__dirname, '..', 'reports', 'site-scan');
   fs.mkdirSync(dir, { recursive: true });
   const name = `${(target.url ? new URL(target.url).hostname : 'pasted-html').replace(/[^\w.-]/g, '_')}-${report.scannedAt.replace(/[:.]/g, '-')}`;
+  // Screenshots (desktop, tablet, phone) go next to the report as files.
+  report.pages.forEach((p, i) => {
+    for (const [size, data] of Object.entries(p.metrics.shots || {})) {
+      if (!data) continue;
+      const file = `${name}-page${i + 1}-${size}.jpg`;
+      fs.writeFileSync(path.join(dir, file), Buffer.from(data.split(',')[1], 'base64'));
+      p.metrics.shots[size] = file;
+    }
+  });
   fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify(report, null, 2));
+  const md = toMarkdown(report);
   fs.writeFileSync(path.join(dir, `${name}.md`), md);
   console.log(process.argv.includes('--json') ? JSON.stringify(report, null, 2) : md);
   console.error(`\nSaved reports/site-scan/${name}.md and .json`);

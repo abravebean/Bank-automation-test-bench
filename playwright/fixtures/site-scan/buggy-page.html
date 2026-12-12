@@ -1,8 +1,29 @@
 <!doctype html>
 <html>
-<head><title>Buggy page</title></head>
+<head><title>Buggy page</title>
+<style>
+  .nav-links a { margin-right: 8px; }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+  .tag { display: inline-block; width: 60px; height: 18px; overflow: hidden; white-space: nowrap; }
+  .stack { position: relative; height: 40px; }
+  .stack span { position: absolute; top: 0; left: 0; }
+  .promo { position: fixed; bottom: 0; left: 0; right: 0; height: 45vh; background: #fffbe6; }
+  .fine { font-size: 9px; }
+  .icon-link { display: inline-block; width: 14px; height: 14px; overflow: hidden; margin-right: 2px; }
+  button:focus, a:focus { outline: none; }
+</style>
+</head>
 <body>
+  <nav class="nav-links" aria-label="Main"><a href="/a">Accounts</a><a href="/b">Cards</a><a href="/c">Loans</a><a href="/d">Help</a></nav>
   <h1>Welcom to Ledgerline</h1>
+  <span class="tag">Savings account with bonus interest</span>
+  <div class="stack"><span>Monthly statement ready</span><span>Transfer limit reached</span></div>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Banner" width="300" height="60">
+  <button type="button" class="more">Show more</button>
+  <button type="button" class="pay" onclick="payNow()">Pay now</button>
+  <p class="fine">Terms and conditions apply to every account we offer.</p>
+  <span class="icons"><a class="icon-link" href="/help">?</a><a class="icon-link" href="/x">x</a><a class="icon-link" href="/in">in</a></span>
+  <div class="promo">Open an account today</div>
   <p>We recieve the the payments every day and send a error report. Contact us,today.Thanks for reading.</p>
   <img src="data:image/png;base64,AAAA">
   <div style="width:2000px">This box is wider than the screen</div>

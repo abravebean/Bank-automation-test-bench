@@ -235,7 +235,7 @@ app.post('/api/site-scan', express.json({ limit: '5mb' }), async (req, res) => {
   if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
     return res.status(403).json({ error: 'Site scan only runs on your own machine (localhost). Use npm run scan instead.' });
   }
-  const { url, html, baseUrl, pages } = req.body || {};
+  const { url, html, baseUrl, pages, uiOnly } = req.body || {};
   if (!url && !html) return res.status(400).json({ error: 'Give a url or some html' });
   if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'url must start with http:// or https://' });
   if (siteScanBusy) return res.status(429).json({ error: 'A scan is already running; try again in a moment' });
@@ -243,7 +243,7 @@ app.post('/api/site-scan', express.json({ limit: '5mb' }), async (req, res) => {
   try {
     const { scanSite } = require('./lib/site-scan');
     const target = url ? { url, pages: Math.min(Math.max(Number(pages) || 1, 1), 10) } : { html: String(html), baseUrl };
-    res.json(await scanSite(target));
+    res.json(await scanSite(target, { uiOnly: Boolean(uiOnly) }));
   } catch (err) {
     res.status(500).json({ error: String(err.message).split('\n')[0] });
   } finally {

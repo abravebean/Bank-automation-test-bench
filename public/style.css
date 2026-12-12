@@ -629,3 +629,8 @@ h1 {
 .scan-small { max-width: 100px; }
 .scan-sev-high { color: #b3261e; font-weight: 600; }
 .scan-sev-medium { color: #8a5a00; font-weight: 600; }
+.scan-check { display: block; font-size: 14px; margin-bottom: 12px; }
+.scan-shots { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
+.scan-shots figure { margin: 0; }
+.scan-shots img { display: block; max-height: 320px; width: auto; border: 1px solid #ccc; }
+.scan-shots figcaption { font-size: 13px; color: var(--muted); }

@@ -15,17 +15,28 @@
     if (!url && !html) { $('scan-status').textContent = 'Enter a link or paste some HTML.'; return; }
     $('scan-go').disabled = true;
     $('scan-results').replaceChildren();
+    $('scan-shots').replaceChildren();
     $('scan-status').textContent = 'Scanning… (about 10–60 seconds per page)';
     try {
       const res = await fetch('/api/site-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(url ? { url, pages: Number($('scan-pages').value) } : { html }),
+        body: JSON.stringify({ ...(url ? { url, pages: Number($('scan-pages').value) } : { html }), uiOnly: $('scan-ui-only').checked }),
       });
       const report = await res.json();
       if (!res.ok) throw new Error(report.error || `HTTP ${res.status}`);
       const s = report.summary;
       $('scan-status').textContent = `${s.findings} findings on ${s.pages} page(s): ${s.high} high, ${s.medium} medium, ${s.low} low.`;
+      // First-screen screenshots of the first page at each size.
+      for (const [size, src] of Object.entries(report.pages[0]?.metrics?.shots || {})) {
+        if (!src) continue;
+        const fig = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `${size} screenshot of ${report.pages[0].target}`;
+        fig.append(img, cell('figcaption', size));
+        $('scan-shots').append(fig);
+      }
       const table = document.createElement('table');
       table.className = 'bh-table';
       table.dataset.testid = 'scan-table';
