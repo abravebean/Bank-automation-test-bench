@@ -1,0 +1,58 @@
+/* Simple bug hunter dashboards: four designs share bh.js; body[data-design] picks the layout. */
+:root { --bg: #fafaf9; --card: #fff; --ink: #1c1c1e; --mute: #6b6b70; --line: #e6e6e3; --high: #d92d20; --med: #dc8a00; --low: #8a8a8e; --fixed: #12805c; --open: #d92d20; --accent: #2b59c3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 40px 20px 64px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--mute); margin: 4px 0 24px; }
+.back { font-size: 13px; color: var(--mute); }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #f0f0ee; color: var(--mute); white-space: nowrap; }
+.pill.high { background: #fde8e6; color: var(--high); } .pill.medium { background: #fdf1dc; color: #9a6200; } .pill.low { background: #efefed; color: #57575c; }
+.pill.fixed { background: #e2f4ec; color: var(--fixed); } .pill.open { background: #fde8e6; color: var(--open); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.dot.fixed { background: var(--fixed); } .dot.open { background: var(--open); }
+code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: #f0f0ee; padding: 1px 5px; border-radius: 4px; }
+.muted { color: var(--mute); font-size: 13px; }
+.stats { display: flex; gap: 28px; margin: 0 0 24px; flex-wrap: wrap; }
+.stat b { display: block; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--mute); }
+/* one stacked bar = the whole chart */
+.stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); gap: 2px; }
+.stack i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--mute); margin-top: 6px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.mini h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); margin: 0 0 8px; font-weight: 600; }
+.shot { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+
+/* 1 · List: one line per bug */
+[data-design="1"] .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+[data-design="1"] .row .t { font-weight: 600; }
+[data-design="1"] .row .meta { grid-column: 1 / -1; font-size: 13px; color: var(--mute); display: flex; gap: 14px; flex-wrap: wrap; }
+[data-design="1"] details { grid-column: 1 / -1; font-size: 14px; }
+[data-design="1"] details img { max-width: 420px; margin-top: 8px; }
+
+/* 2 · Cards with the screenshot */
+[data-design="2"] .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+[data-design="2"] .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+[data-design="2"] .card .img { aspect-ratio: 16 / 9; background: #f0f0ee center/cover no-repeat; display: grid; place-items: center; color: var(--mute); font-size: 13px; }
+[data-design="2"] .card .img img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+[data-design="2"] .card .b { padding: 14px 16px 16px; display: grid; gap: 6px; font-size: 14px; }
+[data-design="2"] .card .t { font-weight: 600; font-size: 15px; }
+
+/* 3 · Board: open vs fixed columns */
+[data-design="3"] .board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+[data-design="3"] .col { background: #f2f2f0; border-radius: 12px; padding: 12px; }
+[data-design="3"] .col h2 { font-size: 14px; margin: 2px 4px 10px; display: flex; justify-content: space-between; }
+[data-design="3"] .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: grid; gap: 4px; font-size: 14px; }
+[data-design="3"] .tile .t { font-weight: 600; }
+@media (max-width: 700px) { [data-design="3"] .board { grid-template-columns: 1fr; } }
+
+/* 4 · Report: a table, the way a QA report reads */
+[data-design="4"] table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+[data-design="4"] th, [data-design="4"] td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+[data-design="4"] th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mute); background: #f6f6f4; }
+[data-design="4"] td .t { font-weight: 600; }
+[data-design="4"] .tw { overflow-x: auto; }
