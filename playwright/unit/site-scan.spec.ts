@@ -33,4 +33,20 @@ test.describe('@site-scan site scanner', () => {
     const text = 'Capco helps clients with fintech. Visit capco.com or email info@capco.com. Our organisation is colour-blind friendly. Barclays and Lloyds agree.';
     expect(checkText(text)).toEqual([]);
   });
+
+  // False alarms seen on a real site (capco.com, 2026-12-12).
+  test('spelling skips German lines, author names, URL parameters and dropdown labels', () => {
+    const text = [
+      'Wie KI die Versicherung grundlegend verändert und welche Chancen sich ergeben',
+      'Ein digitale Plattform, die Banken begleiten kann',
+      'Chinmoy Costa',
+      'Read more at example.com/page?guccounter=1',
+      'Belgium\nBelgium - Brussels',
+      'Our siloed teams use Glassdoor and Gartner.',
+    ].join('\n');
+    expect(checkText(text)).toEqual([]);
+    expect(checkText('Welcom to the site.\nWe recieve mail.').map((f: any) => f.title)).toEqual([
+      'Possible misspelling: "Welcom"', 'Possible misspelling: "recieve"',
+    ]);
+  });
 });
