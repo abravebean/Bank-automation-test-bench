@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplyPilot exploratory test · Ledgerline Observatory</title>
+  <meta name="description" content="A read-only exploratory test of a live job-search site that found 10 real bugs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="qa-pages.css" />
+</head>
+<body data-page="applypilot">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="case-study.html">Case study</a>
+      <a href="explorer.html">AI explorer</a>
+      <a href="security.html">Security</a>
+      <a href="ux-audit.html">UX audit</a>
+      <a href="applypilot.html" aria-current="page">ApplyPilot</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> Case study · real site</p>
+    <h1>10 real bugs<br /><i>in a site I use every day.</i></h1>
+    <p>ApplyPilot (<a href="https://applypilot.kevinvtran.dev/" target="_blank" rel="noopener">applypilot.kevinvtran.dev</a>) is my job-search tool over 80,000+ postings. I ran a time-boxed exploratory session against production the same way the <a href="explorer.html">AI explorer</a> works on the bank: charter, observe, record evidence, turn each bug into a regression-test candidate. <b>Strictly read-only:</b> no saves, applications or form submissions.</p>
+
+    <div class="kpis" aria-label="Session summary">
+      <div class="kpi live"><strong>10</strong><span>bugs found</span></div>
+      <div class="kpi"><strong>2</strong><span>high severity</span></div>
+      <div class="kpi"><strong>100/100</strong><span>internal links OK</span></div>
+      <div class="kpi"><strong>0</strong><span>axe-core violations</span></div>
+    </div>
+
+    <h2><span>01</span>Charter and coverage</h2>
+    <p>Search, filters, sort, job detail, bad URLs, 100 internal links, console, network, axe-core 4.10, a 375 px phone and the integrity of the 16 MB data file. The session mixed tours (money, data, mobile) with targeted attacks (non-Latin input, XSS probe, unknown ids).</p>
+
+    <h2><span>02</span>What it found</h2>
+    <div class="table-wrap"><table class="t"><thead><tr><th scope="col">#</th><th scope="col">Severity</th><th scope="col">Bug</th><th scope="col">How to see it</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>1</td><td><span class="tag high">High</span></td><td><b>Foreign-currency pay shown as USD</b></td><td>Sort by highest pay; open the Appian Principal Technical Consultant role</td><td>A Mexico City role listed at &quot;$950k&quot;; a New Delhi role at $750k (likely INR). 59 jobs list max pay over $600k.</td></tr><tr><td>2</td><td><span class="tag high">High</span></td><td><b>Non-US onsite jobs leak into &quot;United States + remote&quot;</b></td><td>Default region, sort by highest pay</td><td>Appian Mexico City (&quot;NOAM (Non USA)&quot;, onsite) ranks #3 under the US region filter.</td></tr><tr><td>3</td><td><span class="tag medium">Medium</span></td><td><b>Non-Latin and symbol-only searches are ignored</b></td><td>Search for 日本語</td><td>Searching 日本語, 🚀 or !!! shows the query chip but returns all 80,163 roles.</td></tr><tr><td>4</td><td><span class="tag medium">Medium</span></td><td><b>Main navigation disappears on mobile</b></td><td>Open the site on a phone</td><td>At 375 px the nav is display:none with no menu button; only footer links remain.</td></tr><tr><td>5</td><td><span class="tag medium">Medium</span></td><td><b>16 MB data file on first load, fetched twice</b></td><td>Load the home page with DevTools open</td><td>index.json is 16.2 MB (3.5 MB gzipped, about 2.3 s on a fast link) and appears twice in the network log.</td></tr><tr><td>6</td><td><span class="tag medium">Medium</span></td><td><b>Job metadata disagrees with the posting</b></td><td>Open the same Appian job</td><td>Shown as Onsite / Education; the posting says &quot;Work Model: Hybrid&quot; for a tech consulting role.</td></tr><tr><td>7</td><td><span class="tag low">Low</span></td><td><b>244 exact duplicate listings</b></td><td>Search Crusoe &quot;Chief of Staff&quot;</td><td>Same title, company and location listed more than once.</td></tr><tr><td>8</td><td><span class="tag low">Low</span></td><td><b>Placeholder postings listed as jobs</b></td><td>Search &quot;Default Job Template&quot;</td><td>&quot;Default Job Template&quot; and many &quot;General Application&quot; entries.</td></tr><tr><td>9</td><td><span class="tag low">Low</span></td><td><b>Unknown job id blames the company</b></td><td>Open a made-up job id</td><td>/job/?id=doesnotexist123 says the company took the posting down; page title stays generic.</td></tr><tr><td>10</td><td><span class="tag low">Low</span></td><td><b>Location strings not normalized</b></td><td>Browse the home list</td><td>&quot;San Mateo, California, United States, California, United States&quot;.</td></tr></tbody></table></div>
+
+    <div class="shots" style="margin-top: 24px">
+      <figure><img src="applypilot/03-appian-950k-mexico.jpg" alt="A Mexico City job listed at $950k under the US region filter" loading="lazy" /><figcaption>Bugs 1, 2 and 6: "$950k" for a Mexico City role</figcaption></figure>
+      <figure><img src="applypilot/02-cjk-search-returns-all.jpg" alt="A search for Japanese text returning all 80,163 roles" loading="lazy" /><figcaption>Bug 3: 日本語 search returns everything</figcaption></figure>
+      <figure><img src="applypilot/04-mobile-no-nav.jpg" alt="The site at 375 px wide with no navigation menu" loading="lazy" /><figcaption>Bug 4: no navigation on mobile</figcaption></figure>
+      <figure><img src="applypilot/01-home.jpg" alt="The ApplyPilot home page" loading="lazy" /><figcaption>Bug 10: un-normalized location strings</figcaption></figure>
+    </div>
+
+    <h2><span>03</span>What was already solid</h2>
+    <ul>
+      <li>0 console errors and 0 failed requests; a real 404 page for bad routes.</li>
+      <li>100 of 100 internal links return 200.</li>
+      <li>axe-core: 0 violations; every input labelled, one h1, language set.</li>
+      <li>An XSS probe in search (<code>&lt;img src=x onerror=…&gt;</code>) rendered inert.</li>
+    </ul>
+
+    <h2><span>04</span>From bug to regression test</h2>
+    <p>Each bug became a Playwright test candidate, the same pipeline as the bank's explorer:</p>
+    <ol>
+      <li><code>search.spec</code>: <code>?q=日本語</code> or <code>?q=🚀</code> shows 0 results or an empty state.</li>
+      <li><code>pay.spec</code>: sorted by pay, no non-US location shows more than $500k; unit test the pay parser with MXN and INR fixtures.</li>
+      <li><code>region.spec</code>: the US region shows no onsite role in another country.</li>
+      <li><code>mobile-nav.spec</code>: at 375 px a visible control reaches Saved and Mission control.</li>
+      <li><code>perf.spec</code>: the home page makes at most one index.json request, with a transfer-size budget.</li>
+      <li><code>data.spec</code>: no duplicate title + company + location, no template titles.</li>
+      <li><code>job-404.spec</code>: an unknown id shows not-found copy.</li>
+    </ol>
+    <p class="note">Observations, not filed as bugs: a quarter of listings (26,132) are more than 180 days old yet counted as open, and some fields are miscategorized (a Gameplay Engineer under non-software).</p>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  
+</body>
+</html>

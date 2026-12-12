@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI exploratory tester · Ledgerline Observatory</title>
+  <meta name="description" content="An agent explores the bank on its own, files bug reports with screenshots, and each report becomes a Playwright test that must fail on the buggy build and pass on the fixed one." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="qa-pages.css" />
+</head>
+<body data-page="explorer">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="case-study.html">Case study</a>
+      <a href="explorer.html" aria-current="page">AI explorer</a>
+      <a href="security.html">Security</a>
+      <a href="ux-audit.html">UX audit</a>
+      <a href="applypilot.html">ApplyPilot</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> AI exploratory tester</p>
+    <h1>It finds the bug,<br /><i>then writes the test.</i></h1>
+    <p>An agent gets the bank's URL, two test logins and a one-page requirements doc. No source code, no list of bugs. It explores in a sandboxed browser, files a JIRA-style report with a screenshot for each defect, and attaches the calls that reproduce it. Each report is compiled into a Playwright test, and a <b>verification gate</b> keeps the test only if it <b>fails on the build the agent explored</b> and <b>passes on the fixed bank</b>. The model proposes; the harness verifies.</p>
+
+    <div class="kpis" aria-label="Run summary">
+      <div class="kpi"><strong id="k-findings">–</strong><span>bug reports filed</span></div>
+      <div class="kpi live"><strong id="k-verified">–</strong><span>became verified tests</span></div>
+      <div class="kpi"><strong id="k-steps">–</strong><span>agent steps</span></div>
+      <div class="kpi"><strong id="k-cost">–</strong><span>spend</span></div>
+    </div>
+    <p class="note">This snapshot was produced by <b id="model">…</b> on <span id="generated">…</span>. The same pipeline runs with Claude: <code>npm run explore -- --model haiku</code> (hard cap $0.50 per agent). Re-check every committed test against fresh banks with <code>npm run test:explorer</code>.</p>
+
+    <h2><span>01</span>How it works</h2>
+    <div class="steps">
+      <div><h3>Explore</h3><p>Real Chromium, locked to the bank's origin. Every other host is blocked, and there is a step and dollar cap checked before each model call.</p></div>
+      <div><h3>Report</h3><p>A defect is accepted only with severity, category, steps, expected and actual results. A screenshot is attached automatically.</p></div>
+      <div><h3>Compile</h3><p>The attached <code>regression_test</code> (calls plus checks for the correct behaviour) becomes readable Playwright code. Text is JSON-escaped, so a report can't inject code.</p></div>
+      <div><h3>Gate</h3><p>The spec runs against a fresh buggy bank (must fail) and a fresh fixed bank (must pass). Wrong oracles and tests that don't catch the bug are thrown away.</p></div>
+    </div>
+    <p>The gate earns its keep: on an early run it rejected one of these tests because the API call raced the sign-in click. It passed on the buggy bank and failed on the fixed one for the wrong reason. The compiler now waits for the page to settle after every click.</p>
+
+    <h2><span>02</span>Bug reports and the tests they became</h2>
+    <div id="findings"></div>
+
+    <h2><span>03</span>The same approach on a real site</h2>
+    <p>I pointed an exploratory session at my own job-search site, ApplyPilot (read-only), and it found 10 real bugs, from foreign salaries shown in US dollars to a 16 MB data file downloaded twice. <a href="applypilot.html">Read the case study →</a></p>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  <script src="qa-pages.js"></script>
+</body>
+</html>

@@ -45,6 +45,9 @@
     <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
     <nav aria-label="Main">
       <a href="/showcase/">Observatory</a>
+      <a href="explorer.html">AI explorer</a>
+      <a href="security.html">Security</a>
+      <a href="ux-audit.html">UX audit</a>
       <a href="lab.html">Bug Lab</a>
       <a href="engineers.html">Verify</a>
       <a class="pill" href="/bank/">Open the bank ↗</a>
@@ -57,9 +60,9 @@
     <p>Ledgerline is a fictional bank I built as the system under test: sign-in with lockout, accounts, transfers with business rules, an AI support chatbot. I tested it at every layer, then planted 20 realistic bugs in its code to prove the tests actually catch them. Every number on this page is either computed live by this server or checked by CI on every commit.</p>
 
     <div class="kpis" aria-label="Key metrics">
-      <div class="kpi"><strong>444</strong><span>Playwright tests</span></div>
+      <div class="kpi"><strong>465</strong><span>Playwright tests</span></div>
       <div class="kpi"><strong>153</strong><span>Java runs (REST Assured)</span></div>
-      <div class="kpi"><strong>38</strong><span>requirements traced</span></div>
+      <div class="kpi"><strong>40</strong><span>requirements traced</span></div>
       <div class="kpi live"><strong id="k-score">20/20</strong><span>planted bugs killed</span></div>
       <div class="kpi live"><strong id="k-false">0</strong><span>false alarms</span></div>
       <div class="kpi live"><strong id="k-tests">–</strong><span>live tests since last restart</span></div>
@@ -114,10 +117,10 @@
 
     <h2><span>06</span>In résumé terms</h2>
     <ul class="bullets">
-      <li>Built a <b>444-test Playwright + TypeScript</b> suite (UI, API, SQL, security, accessibility, performance) for a demo bank, run cross-browser in GitHub Actions on every push.</li>
+      <li>Built a <b>465-test Playwright + TypeScript</b> suite (UI, API, SQL, security, accessibility, performance) for a demo bank, run cross-browser in GitHub Actions on every push.</li>
       <li>Proved suite effectiveness with <b>mutation testing</b>: 20 seeded production-style defects, <b>100% killed, 0 false positives</b>, re-verified live in a 420-run matrix.</li>
       <li>Wrote a <b>differential fuzzer with test-case shrinking</b> that finds all 16 API-level defects without prior knowledge and auto-generates Playwright regression tests.</li>
-      <li>Traced <b>38 requirements</b> to OWASP/CWE/WCAG controls with an automated, hash-verified compliance evidence report.</li>
+      <li>Traced <b>40 requirements</b> to OWASP/CWE/WCAG controls with an automated, hash-verified compliance evidence report.</li>
       <li>Built a <b>Java 17 REST Assured / JUnit 5 / Cucumber</b> companion suite (153 runs) and Postman/Newman collections with data-driven security tests.</li>
       <li>Benchmarked <b>AI QA agents</b> (Claude) on seeded bugs for recall, precision and cost; red-teamed an LLM chatbot for prompt injection and data leaks.</li>
     </ul>
@@ -125,17 +128,6 @@
   </main>
 
   <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
-  <script>
-    // Live numbers from this server. Written as text only.
-    fetch('/api/showcase/stats').then((r) => r.json()).then((s) => {
-      document.getElementById('k-tests').textContent = (s.liveTests + s.labRuns).toLocaleString();
-    }).catch(() => {});
-    fetch('/api/showcase/matrix/last').then((r) => (r.status === 200 ? r.json() : null)).then((m) => {
-      if (!m) return;
-      const killed = new Set(m.cells.filter((c) => c.row !== 'off' && c.row === c.probe && c.caught).map((c) => c.row)).size;
-      document.getElementById('k-score').textContent = `${killed}/20`;
-      document.getElementById('k-false').textContent = String(m.cells.filter((c) => c.row === 'off' && c.caught).length);
-    }).catch(() => {});
-  </script>
+  <script src="case-study.js"></script>
 </body>
 </html>

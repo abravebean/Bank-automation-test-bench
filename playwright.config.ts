@@ -102,6 +102,12 @@ export default defineConfig({
       },
     },
     {
+      // Security suite: auth bypass and IDOR (OWASP API Top 10). npm run security:matrix runs it on mutant banks too.
+      name: 'security',
+      testMatch: 'security/**/*.spec.ts',
+      use: { baseURL: `http://localhost:${API_PORT}` },
+    },
+    {
       name: 'a11y',
       testMatch: 'a11y/**/*.spec.ts',
       use: {
