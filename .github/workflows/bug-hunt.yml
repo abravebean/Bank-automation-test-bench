@@ -51,6 +51,14 @@ jobs:
       - name: Recall gate
         run: node scripts/bug-hunt-gate.js --dir bug-hunt-runs/full --min-recall 0.4
 
+      # Every committed agent-written test must still fail on the mutant bank and pass on the correct one.
+      - name: Exploratory agent tests still verified
+        run: npm run test:explorer
+
+      # The security suite passes on the correct bank and catches every planted auth bug.
+      - name: Security suite vs mutant banks
+        run: npm run security:matrix
+
       - name: Upload runs (findings, traces, screenshots)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

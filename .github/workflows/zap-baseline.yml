@@ -1,0 +1,54 @@
+name: OWASP ZAP baseline
+
+# Passive DAST scan of Ledgerline as it ships (the Docker image), on every PR and push.
+# Spiders the bank, then ZAP's passive rules check every response (security headers, cookie
+# flags, information leaks). Rules in security/zap/rules.tsv marked FAIL break the build.
+# The JSON report is uploaded; commit it to security/zap/report.json and run
+# `npm run security:matrix` to refresh /showcase/security.html.
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP baseline scan of the bank
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start Ledgerline (production image)
+        run: |
+          docker build -t ledgerline .
+          docker run -d --name ledgerline -p 3000:3000 -e PORT=3000 -e SHOWCASE=false ledgerline
+          for i in $(seq 1 30); do curl -fs http://localhost:3000/bank/ >/dev/null && break; sleep 1; done
+          curl -fsI http://localhost:3000/bank/
+
+      - name: ZAP baseline
+        run: |
+          chmod 777 security/zap
+          docker run --rm --network host -v "$PWD/security/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:3000/bank/ -c rules.tsv -J report.json -r report.html -m 2 -I
+
+      - name: Fail on any FAIL-level rule or High/Medium alert
+        run: |
+          node -e "
+            const { summarizeZap } = require('./lib/security/zap');
+            const s = summarizeZap(require('./security/zap/report.json'));
+            console.table(s.alerts.map(({ name, risk, count }) => ({ name, risk, count })));
+            if (s.byRisk.High || s.byRisk.Medium) { console.error('High/Medium ZAP alerts'); process.exit(1); }
+          "
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline
+          path: security/zap/report.*
+          retention-days: 30

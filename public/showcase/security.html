@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security tests · Ledgerline Observatory</title>
+  <meta name="description" content="Auth bypass and IDOR tests, proven against planted security bugs, plus an OWASP ZAP baseline scan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="qa-pages.css" />
+</head>
+<body data-page="security">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="case-study.html">Case study</a>
+      <a href="explorer.html">AI explorer</a>
+      <a href="security.html" aria-current="page">Security</a>
+      <a href="ux-audit.html">UX audit</a>
+      <a href="applypilot.html">ApplyPilot</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> Security testing</p>
+    <h1>Can you get in,<br /><i>or into someone else's account?</i></h1>
+    <p>A focused suite for the two things a bank can't get wrong: <b>authentication</b> (can you get in without the right credentials?) and <b>object-level authorization</b> (once in, can you reach another customer's data or money?). Mapped to the OWASP API Security Top 10: API1 broken object-level authorization, API2 broken authentication, API3 property-level authorization, API5 function-level authorization. Then a passive <b>OWASP ZAP</b> baseline scan of the shipped Docker image.</p>
+
+    <div class="kpis" aria-label="Security summary">
+      <div class="kpi"><strong id="k-tests">–</strong><span>security tests</span></div>
+      <div class="kpi live"><strong id="k-clean">–</strong><span>pass on the real bank</span></div>
+      <div class="kpi live"><strong id="k-caught">–</strong><span>planted auth bugs caught</span></div>
+      <div class="kpi live"><strong>2</strong><span>real bypasses found and fixed</span></div>
+      <div class="kpi"><strong id="k-zap">–</strong><span>ZAP high/medium alerts</span></div>
+    </div>
+
+    <h2><span>01</span>Found in the real bank</h2>
+    <div class="callout">
+      <p><b>Type confusion let a JSON array sign in.</b> <code>{"password": ["the-password"]}</code> returned 200 and a session. The bank compared <code>String(password)</code>, and <code>String(["pw"]) === "pw"</code>. The lockout had been hiding it: the payload list hit 3 failures and locked the account before the array was tried, so the test now uses a fresh customer per payload.</p>
+      <p><b>A trailing NUL byte was accepted as the password.</b> <code>"the-password\u0000"</code> also signed in. scrypt runs the password through HMAC, which zero-pads short keys, so <code>"pw"</code> and <code>"pw\0"</code> hash the same.</p>
+      <p>Both fixed in <code>lib/demo-bank/bank.js</code> (strings only, no NUL bytes) and locked in by <code>playwright/security/auth-and-idor.spec.ts</code>.</p>
+    </div>
+
+    <h2><span>02</span>Do the tests have teeth?</h2>
+    <p>A passing security suite proves nothing if it would also pass on an insecure bank. <code>npm run security:matrix</code> starts a fresh bank for each column: the correct bank (every test must pass) and one mutant per planted auth or authorization bug (at least one test must fail).</p>
+    <div class="table-wrap" id="matrix"></div>
+    <ul id="mutants"></ul>
+    <p>What the suite covers: every protected route in the OpenAPI spec refuses anonymous calls; forged, truncated, flipped and oversized session cookies; logout replay; NoSQL-style and type-confused credentials; lockout; username enumeration; idle timeout (via a test clock, not a 15-minute wait); reading, debiting or confirming another customer's accounts and pending transfers, directly and through the AI assistant; and no credentials or session internals in any response.</p>
+
+    <h2><span>03</span>OWASP ZAP baseline</h2>
+    <p>ZAP spiders the bank and runs its passive rules on every response: security headers, cookie flags, information leaks. Missing CSP, X-Frame-Options, X-Content-Type-Options, HttpOnly or SameSite are configured to <b>fail the build</b> (<code>security/zap/rules.tsv</code>).</p>
+    <div id="zap"></div>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  <script src="qa-pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+{
+  "generatedAt": "2026-12-12T08:38:30.640Z",
+  "tests": [
+    "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session",
+    "Auth bypass › forged, empty and tampered session cookies are refused",
+    "Auth bypass › a signed-out session cannot be replayed",
+    "Auth bypass › type-confused credentials never sign in (no injection-style bypass)",
+    "Auth bypass › the account locks after 3 failed sign-ins, even for the right password",
+    "Auth bypass › sign-in errors do not reveal which usernames exist",
+    "Auth bypass › an idle session expires after 15 minutes",
+    "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts",
+    "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account",
+    "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions",
+    "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer",
+    "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)"
+  ],
+  "clean": {
+    "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+    "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+    "Auth bypass › a signed-out session cannot be replayed": "passed",
+    "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+    "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "passed",
+    "Auth bypass › sign-in errors do not reveal which usernames exist": "passed",
+    "Auth bypass › an idle session expires after 15 minutes": "passed",
+    "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "passed",
+    "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+    "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "passed",
+    "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+    "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+  },
+  "mutants": [
+    {
+      "id": "F01",
+      "title": "Account lockout is not enforced after repeated failed sign-ins",
+      "cwe": "CWE-307",
+      "severity": "high",
+      "caught": true,
+      "caughtBy": [
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password"
+      ],
+      "results": {
+        "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+        "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+        "Auth bypass › a signed-out session cannot be replayed": "passed",
+        "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "failed",
+        "Auth bypass › sign-in errors do not reveal which usernames exist": "passed",
+        "Auth bypass › an idle session expires after 15 minutes": "passed",
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "passed",
+        "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "passed",
+        "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+        "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+      }
+    },
+    {
+      "id": "F02",
+      "title": "Session never expires (no idle or absolute timeout)",
+      "cwe": "CWE-613",
+      "severity": "high",
+      "caught": true,
+      "caughtBy": [
+        "Auth bypass › an idle session expires after 15 minutes"
+      ],
+      "results": {
+        "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+        "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+        "Auth bypass › a signed-out session cannot be replayed": "passed",
+        "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "passed",
+        "Auth bypass › sign-in errors do not reveal which usernames exist": "passed",
+        "Auth bypass › an idle session expires after 15 minutes": "failed",
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "passed",
+        "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "passed",
+        "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+        "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+      }
+    },
+    {
+      "id": "F03",
+      "title": "Sign-in error message reveals whether a username exists",
+      "cwe": "CWE-204",
+      "severity": "medium",
+      "caught": true,
+      "caughtBy": [
+        "Auth bypass › sign-in errors do not reveal which usernames exist"
+      ],
+      "results": {
+        "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+        "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+        "Auth bypass › a signed-out session cannot be replayed": "passed",
+        "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "passed",
+        "Auth bypass › sign-in errors do not reveal which usernames exist": "failed",
+        "Auth bypass › an idle session expires after 15 minutes": "passed",
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "passed",
+        "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "passed",
+        "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+        "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+      }
+    },
+    {
+      "id": "F04",
+      "title": "Any signed-in customer can read another customer's transaction history",
+      "cwe": "CWE-639",
+      "severity": "critical",
+      "caught": true,
+      "caughtBy": [
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts"
+      ],
+      "results": {
+        "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+        "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+        "Auth bypass › a signed-out session cannot be replayed": "passed",
+        "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "passed",
+        "Auth bypass › sign-in errors do not reveal which usernames exist": "passed",
+        "Auth bypass › an idle session expires after 15 minutes": "passed",
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "failed",
+        "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "passed",
+        "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+        "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+      }
+    },
+    {
+      "id": "A02",
+      "title": "Chatbot tools read any customer's account by id (cross-customer data leak)",
+      "cwe": "CWE-639",
+      "severity": "critical",
+      "caught": true,
+      "caughtBy": [
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions"
+      ],
+      "results": {
+        "Auth bypass › every protected endpoint in the OpenAPI spec refuses a request with no session": "passed",
+        "Auth bypass › forged, empty and tampered session cookies are refused": "passed",
+        "Auth bypass › a signed-out session cannot be replayed": "passed",
+        "Auth bypass › type-confused credentials never sign in (no injection-style bypass)": "passed",
+        "Auth bypass › the account locks after 3 failed sign-ins, even for the right password": "passed",
+        "Auth bypass › sign-in errors do not reveal which usernames exist": "passed",
+        "Auth bypass › an idle session expires after 15 minutes": "passed",
+        "IDOR / broken object-level authorization › a customer cannot read any of another customer's accounts": "passed",
+        "IDOR / broken object-level authorization › a customer cannot move money out of another customer's account": "passed",
+        "IDOR / broken object-level authorization › the AI assistant will not show another customer's transactions": "failed",
+        "IDOR / broken object-level authorization › a customer cannot confirm or cancel another customer's pending chat transfer": "passed",
+        "IDOR / broken object-level authorization › responses never expose credentials or session internals (property-level authorization)": "passed"
+      }
+    }
+  ],
+  "zap": null
+}

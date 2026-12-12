@@ -27,9 +27,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 444 Playwright tests (450 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 465 Playwright tests (471 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 38 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
@@ -47,6 +47,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | API tested against the database with SQL | [`playwright/api/run-history.spec.ts`](playwright/api/run-history.spec.ts) |
 | Data-driven security tests | [`postman/data/malicious-names.csv`](postman/data/malicious-names.csv) |
 | The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+| AI exploratory tester whose bug reports become verified Playwright tests | [AI explorer and security](#ai-exploratory-tester-and-security-suite) · [`playwright/explorer/generated/`](playwright/explorer/generated/) |
+| Auth bypass and IDOR suite, proven against planted bugs, plus OWASP ZAP | [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts) · [`.github/workflows/zap-baseline.yml`](.github/workflows/zap-baseline.yml) |
+| Persona-driven UX audit of the bank | [`/showcase/ux-audit.html`](public/showcase/ux-audit.html) · [`public/showcase/data/ux-audit.json`](public/showcase/data/ux-audit.json) |
 
 ## Bugs this project caught
 
@@ -62,6 +65,9 @@ Tests are only useful if they find problems. These were found while building the
 | Security review | No `.dockerignore`, so `docker build` would copy `.env` (bank credentials) into the image | `.dockerignore`, non-root container |
 | Security review | Typed passwords appeared in step titles of the public compliance report | Secrets redacted before writing, with unit tests |
 | Test review | Listing tests (`--list`) overwrote the compliance report with "not run" | Report is only written when tests actually ran |
+| Security suite (type confusion) | `{"password": ["<the password>"]}` signed in, because the bank compared `String(password)` | Strings only (`lib/demo-bank/bank.js`) |
+| Security suite (NUL byte) | `"<the password>\u0000"` signed in: scrypt's HMAC zero-pads short keys | NUL bytes rejected |
+| Verification gate | An agent-written test raced the sign-in click and checked the wrong thing | Compiler waits for the page to settle after every click |
 
 > ⚠️ This project targets a **demo bank only**. It is not intended for, and should never be pointed at, a real banking site or real account.
 
@@ -96,6 +102,7 @@ Tests are only useful if they find problems. These were found while building the
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
 - [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
+- [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
 - [Postman Collections (Newman)](#postman-collections-newman)
@@ -491,6 +498,22 @@ How to read these rows:
 - **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
   checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
   hasn't run yet.
+
+## AI exploratory tester and security suite
+
+**Exploratory agent → Playwright tests (R39).** The Bug Hunt agents attach a `regression_test` to each defect they file: the tool calls that reproduce it, plus checks that describe the *correct* behaviour ([`lib/explorer/schema.js`](lib/explorer/schema.js)). [`lib/explorer/compile.js`](lib/explorer/compile.js) turns it into a readable Playwright spec (all agent text is JSON-escaped), and the gate in [`lib/explorer/verify.js`](lib/explorer/verify.js) keeps a spec only if it **fails on a fresh copy of the build the agent explored and passes on a fresh correct bank**. Kept specs go to [`playwright/explorer/generated/`](playwright/explorer/generated/); bugs found through the API get a screenshot of the requests and responses.
+
+```bash
+npm run explore                      # scripted floor, offline, $0
+npm run explore -- --model haiku     # Claude (ANTHROPIC_API_KEY), capped at $0.50 per agent
+npm run test:explorer                # re-verify every committed generated spec
+```
+
+**Security suite (R40).** [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts): every protected route in the OpenAPI spec refuses anonymous calls; forged, flipped and oversized cookies; logout replay; NoSQL-style and type-confused credentials; lockout; username enumeration; idle timeout; reading, debiting or confirming another customer's accounts and pending transfers (directly and through the AI assistant); no secrets in responses. `npm run security:matrix` proves it has teeth: it passes on the correct bank and catches each planted auth bug (F01, F02, F03, F04, A02). The [ZAP baseline workflow](.github/workflows/zap-baseline.yml) scans the Docker image on every push; missing security headers or cookie flags fail the build ([`security/zap/rules.tsv`](security/zap/rules.tsv)).
+
+**UX audit.** A persona-driven walkthrough of every flow (phones at 320/375 px, keyboard only, 200% zoom, slow and offline network, session expiry, two tabs) with a fresh test customer. 20 observed issues with file:line evidence, a flow scorecard and quick wins: [`/showcase/ux-audit.html`](public/showcase/ux-audit.html).
+
+Showcase pages: `/showcase/explorer.html`, `/showcase/security.html`, `/showcase/ux-audit.html`, and `/showcase/applypilot.html` (a read-only exploratory test of a live site that found 10 real bugs).
 
 ## Compliance Evidence Report
 

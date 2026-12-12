@@ -1,0 +1,8 @@
+# ZAP baseline rule config (zap-baseline.py -c). Tab-separated: rule id, action (IGNORE/INFO/WARN/FAIL), reason.
+# Default: every passive rule WARNs. These are promoted to FAIL so a regression breaks CI.
+10020	FAIL	Anti-clickjacking header (X-Frame-Options / frame-ancestors)
+10021	FAIL	X-Content-Type-Options header missing
+10038	FAIL	Content Security Policy header not set
+10010	FAIL	Cookie without HttpOnly flag
+10054	FAIL	Cookie without SameSite attribute
+10037	FAIL	Server leaks information via X-Powered-By

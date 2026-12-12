@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX audit · Ledgerline Observatory</title>
+  <meta name="description" content="A persona-driven UX bug hunt of the Ledgerline bank: top pain points, full bug list, flow scorecard and quick wins." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="arena.css" />
+  <link rel="stylesheet" href="qa-pages.css" />
+</head>
+<body data-page="ux">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="bar">
+    <a class="brand" href="/showcase/"><span class="sigil" aria-hidden="true">◈</span> Ledgerline <em>Observatory</em></a>
+    <nav aria-label="Main">
+      <a href="case-study.html">Case study</a>
+      <a href="explorer.html">AI explorer</a>
+      <a href="security.html">Security</a>
+      <a href="ux-audit.html" aria-current="page">UX audit</a>
+      <a href="applypilot.html">ApplyPilot</a>
+      <a class="pill" href="/bank/">Open the bank ↗</a>
+    </nav>
+  </header>
+
+  <main class="cs">
+    <p class="kicker"><span class="pulse" aria-hidden="true"></span> UX bug hunt</p>
+    <h1>Tested like a tired customer<br /><i>on bad Wi-Fi.</i></h1>
+    <p>Functional tests ask "does it work?". This audit asks "can a real person use it without worry?". I walked every flow of the bank as seven personas: first-time user, power user, older and cautious, one-handed on a phone, keyboard and screen reader, impatient double-clicker, and nervous about sending money to the wrong place.</p>
+    <p class="note"><b>Account:</b> <span id="account"></span>. <b>Method:</b> <span id="method"></span></p>
+
+    <div class="kpis" aria-label="Audit summary">
+      <div class="kpi"><strong id="k-issues">–</strong><span>issues observed</span></div>
+      <div class="kpi live"><strong id="k-critical">–</strong><span>blocker / critical</span></div>
+      <div class="kpi"><strong id="k-major">–</strong><span>major</span></div>
+      <div class="kpi"><strong id="k-wins">–</strong><span>quick wins under 1 hour</span></div>
+    </div>
+
+    <h2><span>01</span>Top 10 pain points</h2>
+    <p>Ranked by impact on real users: anything that leaves people unsure whether money moved comes first.</p>
+    <div id="top10"></div>
+
+    <h2><span>02</span>Flow scorecard</h2>
+    <p>Each flow rated 1 to 10 for ease, clarity and trust, with clicks from the dashboard.</p>
+    <div class="table-wrap" id="scorecard"></div>
+    <p><b>Not built yet</b> (so not scored, but each is a dead end for someone who needs it):</p>
+    <ul id="missing"></ul>
+
+    <h2><span>03</span>Quick wins</h2>
+    <ol id="wins"></ol>
+
+    <h2><span>04</span>If I were the user</h2>
+    <ul id="redesign"></ul>
+
+    <h2><span>05</span>Already good</h2>
+    <ul id="clean"></ul>
+
+    <h2><span>06</span>Full bug list</h2>
+    <div class="table-wrap" id="buglist"></div>
+  </main>
+
+  <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
+  <script src="qa-pages.js"></script>
+</body>
+</html>
