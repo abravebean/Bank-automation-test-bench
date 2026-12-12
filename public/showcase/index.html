@@ -14,20 +14,19 @@
     <a class="brand" href="/showcase/"><span class="mark" aria-hidden="true">L</span> Ledgerline</a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="#examples">Examples</a>
-      <a href="#tech">The tech</a>
-      <a href="modes.html">Try it: 5 ways</a>
+      <a href="modes.html">Try it live</a>
       <details class="more">
         <summary>More</summary>
         <div class="menu">
-          <a href="observatory.html">Live test matrix</a>
+          <p class="mh">See the best features</p>
+          <a href="observatory.html"><b>Live test matrix</b><small>All 20 bugs vs all 20 tests, live</small></a>
+          <a href="bug-hunter.html"><b>Bug hunter</b><small>A bot finds bugs with no hints</small></a>
+          <a href="engineers.html"><b>Verify it</b><small>For engineers: code lines and raw requests</small></a>
+          <p class="mh">Deeper reading</p>
           <a href="case-study.html">Case study</a>
+          <a href="security.html">Security checks</a>
+          <a href="ux-audit.html">Usability check</a>
           <a href="explorer.html">AI explorer</a>
-          <a href="security.html">Security</a>
-          <a href="ux-audit.html">UX audit</a>
-          <a href="bug-hunter.html">Bug hunter</a>
-          <a href="lab.html">Bug Lab</a>
-          <a href="engineers.html">Verify it (engineers)</a>
         </div>
       </details>
       <a class="pill" href="/bank/">Open the bank ↗</a>
@@ -85,6 +84,7 @@
           </div>
           <h3><span>1</span> Build a bank</h3>
           <p>A working bank website: sign in, check balances, move money, and chat with an AI helper. Fake money, real code.</p>
+          <details class="tell"><summary>Tell me more</summary><p>It's a normal Node.js web app with a database, a REST API and an AI chat helper. Nothing in it knows it's being tested.</p></details>
         </li>
         <li>
           <div class="pic" aria-hidden="true">
@@ -94,6 +94,7 @@
           </div>
           <h3><span>2</span> Hide a bug</h3>
           <p>One switch quietly changes one line of the bank's code. There are 20 of these switches, each a real kind of bug.</p>
+          <details class="tell"><summary>Tell me more</summary><p>Each bug is switched on with a setting called <code>BUG_PROFILE</code>. With it off, the bank is correct. The full list is the answer key, and the tests never see it.</p></details>
         </li>
         <li>
           <div class="pic" aria-hidden="true">
@@ -101,6 +102,7 @@
           </div>
           <h3><span>3</span> Send in the tests</h3>
           <p>Test robots click, type and read the screen like a person, and also talk to the bank's back end directly.</p>
+          <details class="tell"><summary>Tell me more</summary><p>Playwright and Selenium drive a real browser. Other tests call the API straight away, which is faster. Each run gets a brand-new bank, so runs can't affect each other.</p></details>
         </li>
         <li>
           <div class="pic" aria-hidden="true">
@@ -108,6 +110,7 @@
           </div>
           <h3><span>4</span> Catch it</h3>
           <p>The test fails on the broken bank, passes on the normal one, and says exactly what went wrong.</p>
+          <details class="tell"><summary>Tell me more</summary><p>Every bug has its own test. The proof is two-sided: the test must fail on the bugged bank and pass on the normal one, or it doesn't count.</p></details>
         </li>
       </ol>
     </section>
@@ -192,13 +195,17 @@
       <div class="tech">
         <div class="t"><span class="ico">🦾</span><h3>Playwright &amp; Selenium</h3><p><b>Robot hands.</b> They open a real browser and click, type and read the screen like a person would.</p></div>
         <div class="t"><span class="ico">🥒</span><h3>Cucumber</h3><p><b>Tests in plain English.</b> "Given, When, Then" sentences anyone can read, which run as real tests.</p></div>
-        <div class="t"><span class="ico">📮</span><h3>Postman &amp; REST Assured</h3><p><b>Skip the screen.</b> Talk straight to the bank's back end to check every rule quickly.</p></div>
         <div class="t"><span class="ico">🧬</span><h3>Mutation testing</h3><p><b>Testing the tests.</b> Break the code on purpose. If no test notices, the tests aren't good enough yet.</p></div>
         <div class="t"><span class="ico">🕵️</span><h3>Bug-hunting agents</h3><p><b>Hunt blind.</b> A bot gets only the web address and has to find bugs on its own. Here it follows a free scripted plan, so no paid AI.</p></div>
+      </div>
+      <details class="tell all-tech"><summary>Show the other 4 tools</summary>
+      <div class="tech">
+        <div class="t"><span class="ico">📮</span><h3>Postman &amp; REST Assured</h3><p><b>Skip the screen.</b> Talk straight to the bank's back end to check every rule quickly.</p></div>
         <div class="t"><span class="ico">🔁</span><h3>GitHub Actions</h3><p><b>Always on guard.</b> Every code change re-runs hundreds of tests automatically before it's allowed in.</p></div>
         <div class="t"><span class="ico">📦</span><h3>Docker &amp; Cloudflare</h3><p><b>How you're seeing this.</b> The site runs in a container on a small server and reaches the internet safely through Cloudflare.</p></div>
         <div class="t"><span class="ico">♿</span><h3>Accessibility &amp; security checks</h3><p><b>For everyone, safely.</b> Automated checks for screen-reader problems and common security holes.</p></div>
       </div>
+      </details>
     </section>
 
     <!-- Explore -->

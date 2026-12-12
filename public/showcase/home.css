@@ -127,3 +127,9 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.02;margin:18px 0 16px;letter-spa
 .score{white-space:nowrap}.now{flex:1;min-width:0}
 .gherkin p.verdict b.red{color:var(--red)}.gherkin p.verdict b.green{color:var(--green)}
 .sec{scroll-margin-top:70px}
+.how h3 span{display:none}
+.more .menu{min-width:270px}.more .menu a{display:grid}.more .menu small{color:var(--dim);font-size:13px}
+.mh{margin:6px 10px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.tell{margin-top:8px}.tell summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600}
+.tell p{margin:6px 0 0;font-size:14px;color:#c3cbe0}
+.all-tech>summary{margin-top:14px}
