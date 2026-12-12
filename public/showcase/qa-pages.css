@@ -58,3 +58,21 @@ table.t td.fail { color: var(--red); background: rgba(255, 51, 85, 0.08); }
   .bar nav { flex-wrap: wrap; gap: 8px 14px; }
   .bar nav a:not(.pill) { display: inline; }
 }
+
+/* Bug hunter dashboard */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.chart { margin: 0; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; background: rgba(17, 17, 20, 0.7); }
+.chart figcaption { font: 500 12px var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.bar-row { display: grid; grid-template-columns: 84px 1fr 28px; align-items: center; gap: 10px; margin: 7px 0; font: 13px var(--sans); color: var(--bone-2); }
+.bar-row .track { height: 10px; border-radius: 99px; background: var(--ink-3); overflow: hidden; }
+.bar-row .fill { height: 100%; border-radius: 99px; background: var(--bone-2); }
+.bar-row .n { font: 500 13px var(--mono); color: var(--bone); text-align: right; font-variant-numeric: tabular-nums; }
+.fill.high { background: var(--red); } .fill.medium { background: var(--amber); } .fill.low { background: var(--mute); }
+.fill.fixed { background: var(--mint); } .fill.open { background: var(--verm); } .fill.area { background: var(--acid); }
+.filters { display: flex; gap: 8px; margin-bottom: 12px; }
+.chipbtn { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-2); background: none; color: var(--bone-2); cursor: pointer; }
+.chipbtn[aria-pressed="true"] { border-color: var(--acid); color: var(--acid); }
+.bh td small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
+.bh a { color: var(--acid); }
+.tag.fixed { border-color: var(--mint); color: var(--mint); } .tag.open { border-color: var(--verm); color: var(--verm); }
+.cs .muted { color: var(--mute); font-size: 14px; }

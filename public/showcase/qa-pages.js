@@ -118,4 +118,49 @@
       ul('redesign', d.redesign, (r) => [el('b', {}, `${r.f}: `), r.idea]);
     }).catch(() => set('top10', 'Could not load data/ux-audit.json.'));
   }
+  if (page === 'bug-hunter') {
+    load('bug-hunter.json').then((d) => {
+      const bugs = d.bugs;
+      const count = (key) => bugs.reduce((m, b) => m.set(b[key], (m.get(b[key]) ?? 0) + 1), new Map());
+      const fixed = bugs.filter((b) => b.status === 'fixed').length;
+      set('k-found', bugs.length);
+      set('k-fixed', fixed);
+      set('k-open', bugs.length - fixed);
+      set('k-high', bugs.filter((b) => b.severity === 'high').length);
+      // Horizontal bars: one row per label, width relative to the largest count.
+      const bars = (id, rows, cls) => {
+        const max = Math.max(...rows.map((r) => r[1]), 1);
+        document.getElementById(id).append(...rows.map(([label, n]) => {
+          const fill = el('div', { class: `fill ${cls(label)}` });
+          fill.style.width = `${(n / max) * 100}%`;
+          return el('div', { class: 'bar-row', role: 'img', 'aria-label': `${label}: ${n}` }, el('span', {}, label), el('div', { class: 'track' }, fill), el('span', { class: 'n' }, n));
+        }));
+      };
+      const sev = count('severity');
+      bars('c-sev', ['high', 'medium', 'low'].map((s) => [s, sev.get(s) ?? 0]), (s) => s);
+      bars('c-status', [['found', bugs.length], ['fixed', fixed], ['open', bugs.length - fixed]], (s) => (s === 'found' ? '' : s));
+      bars('c-area', [...count('area')].sort((a, b) => b[1] - a[1]), () => 'area');
+
+      const blob = (w) => `${d.repo}/blob/${d.locatedAt ?? 'main'}/${w.file}#L${w.line}`;
+      const tbody = document.getElementById('bugs');
+      const rows = bugs.map((b) => {
+        const where = b.where ? el('a', { href: blob(b.where), target: '_blank', rel: 'noopener' }, el('code', {}, `${b.where.file.split('/').pop()}:${b.where.line}`)) : '–';
+        const status = b.pr && b.status === 'fixed' ? el('a', { href: b.pr, target: '_blank', rel: 'noopener' }, tag('fixed', 'fixed')) : tag(b.status, b.status);
+        const tr = el('tr', { 'data-status': b.status },
+          el('td', {}, el('b', {}, b.title), el('small', {}, b.fix)),
+          el('td', {}, tag(b.severity, b.severity)),
+          el('td', {}, b.area),
+          el('td', { title: b.where ? `${b.where.file}:${b.where.line}` : '' }, where),
+          el('td', {}, status));
+        tr.title = b.detail;
+        return tr;
+      });
+      tbody.append(...rows);
+      if (d.locatedAt) set('located', `Locations from ApplyPilot at ${d.locatedAt}. Hover a row for what the agent saw.`);
+      for (const btn of document.querySelectorAll('.chipbtn')) btn.addEventListener('click', () => {
+        for (const o of document.querySelectorAll('.chipbtn')) o.setAttribute('aria-pressed', String(o === btn));
+        for (const r of rows) r.hidden = btn.dataset.f !== 'all' && r.dataset.status !== btn.dataset.f;
+      });
+    }).catch(() => set('bugs', 'Could not load data/bug-hunter.json.'));
+  }
 })();
