@@ -118,3 +118,4 @@ body:not([data-mode="one"]) [data-show="one"], body:not([data-mode="think"]) [da
 .g-A, .g-B { color: var(--ok); } .g-C { color: #fbbf24; } .g-D, .g-F { color: var(--bad); }
 .foot { max-width: 980px; margin: 60px auto 30px; padding: 0 20px; color: var(--mute); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 520px) { .invaders { gap: 18px 8px; } .inv { width: 44px; height: 44px; } }
