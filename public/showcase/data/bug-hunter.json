@@ -1,0 +1,184 @@
+{
+  "target": "ApplyPilot",
+  "site": "https://applypilot.kevinvtran.dev",
+  "repo": "https://github.com/abravebean/Applypilot",
+  "foundAt": "2026-12-12",
+  "bugs": [
+    {
+      "id": "AP-1",
+      "title": "Foreign pay shown as US dollars",
+      "severity": "high",
+      "area": "Pay",
+      "status": "fixed",
+      "detail": "A Mexico City role listed $950k; a New Delhi role $750k (pesos, rupees).",
+      "fix": "Pay is parsed as USD only, so it is dropped for jobs abroad.",
+      "pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "locate": {
+        "pattern": "pay: country === 'intl' ? null",
+        "path": "apps/web/src"
+      },
+      "where": {
+        "file": "apps/web/src/build.ts",
+        "line": 56
+      }
+    },
+    {
+      "id": "AP-2",
+      "title": "Mexico City job in US filter",
+      "severity": "high",
+      "area": "Filters",
+      "status": "fixed",
+      "detail": "\"NOAM (Non USA)\" matched the word USA, so the job counted as US.",
+      "fix": "Strip \"Non USA\", \"Non-US\", \"outside the US\" before looking for US words.",
+      "pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "locate": {
+        "pattern": "const NOT_US",
+        "path": "apps/crawler/src"
+      },
+      "where": {
+        "file": "apps/crawler/src/classify.ts",
+        "line": 89
+      }
+    },
+    {
+      "id": "AP-3",
+      "title": "Emoji or non-English search returns everything",
+      "severity": "medium",
+      "area": "Search",
+      "status": "fixed",
+      "detail": "Searching 日本語, 🚀 or !!! showed all 80,163 roles.",
+      "fix": "Words split on Unicode letters; a symbol-only query matches nothing.",
+      "pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "locate": {
+        "pattern": "const words = (q: string)",
+        "path": "apps/web/src"
+      },
+      "where": {
+        "file": "apps/web/src/shared.ts",
+        "line": 210
+      }
+    },
+    {
+      "id": "AP-4",
+      "title": "No menu on phones",
+      "severity": "medium",
+      "area": "Mobile",
+      "status": "fixed",
+      "detail": "At 375px the main nav was hidden with no toggle.",
+      "fix": "Mobile menu added earlier on main.",
+      "locate": {
+        "pattern": "<nav aria-label=\"Main\">",
+        "path": "apps/web/src"
+      },
+      "where": {
+        "file": "apps/web/src/build.ts",
+        "line": 139
+      }
+    },
+    {
+      "id": "AP-5",
+      "title": "16 MB job list loaded on first visit",
+      "severity": "medium",
+      "area": "Speed",
+      "status": "open",
+      "detail": "Home downloads the full 16 MB index (3.5 MB gzip), seen twice.",
+      "fix": "Proposed: ship the first page of rows in HTML, load the rest after paint.",
+      "locate": {
+        "pattern": "fetch(`${base}data/index.json`)",
+        "path": "apps/web/src/client/jobs.ts"
+      },
+      "where": {
+        "file": "apps/web/src/client/jobs.ts",
+        "line": 239
+      }
+    },
+    {
+      "id": "AP-6",
+      "title": "Hybrid job tagged onsite",
+      "severity": "medium",
+      "area": "Data",
+      "status": "open",
+      "detail": "Posting says \"Work Model: Hybrid\"; site says Onsite, field Education.",
+      "fix": "Proposed: read \"Work model: hybrid\" in the description rules.",
+      "locate": {
+        "pattern": "export function workplaceFrom",
+        "path": "apps/crawler/src"
+      },
+      "where": {
+        "file": "apps/crawler/src/classify.ts",
+        "line": 123
+      }
+    },
+    {
+      "id": "AP-7",
+      "title": "244 duplicate listings",
+      "severity": "low",
+      "area": "Data",
+      "status": "fixed",
+      "detail": "Same title, company and location listed more than once.",
+      "fix": "Build already dedupes by company, title, locations; confirm on next deploy.",
+      "locate": {
+        "pattern": "The same posting listed twice",
+        "path": "apps/web/src"
+      },
+      "where": {
+        "file": "apps/web/src/build.ts",
+        "line": 89
+      }
+    },
+    {
+      "id": "AP-8",
+      "title": "Template postings listed as jobs",
+      "severity": "low",
+      "area": "Data",
+      "status": "fixed",
+      "detail": "\"Default Job Template\" and \"General Application\" on page 1.",
+      "fix": "Placeholder titles are dropped from the index.",
+      "pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "locate": {
+        "pattern": "const PLACEHOLDER",
+        "path": "apps/web/src"
+      },
+      "where": {
+        "file": "apps/web/src/build.ts",
+        "line": 92
+      }
+    },
+    {
+      "id": "AP-9",
+      "title": "Unknown job blamed on company",
+      "severity": "low",
+      "area": "Job page",
+      "status": "fixed",
+      "detail": "A mistyped id said \"The company took this posting down\".",
+      "fix": "Says \"Job not found\" and sets the page title.",
+      "pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "locate": {
+        "pattern": "if (res.status === 404)",
+        "path": "apps/web/src/client/job.ts"
+      },
+      "where": {
+        "file": "apps/web/src/client/job.ts",
+        "line": 270
+      }
+    },
+    {
+      "id": "AP-10",
+      "title": "Location repeated in long string",
+      "severity": "low",
+      "area": "Data",
+      "status": "open",
+      "detail": "\"San Mateo, California, United States, California, United States\".",
+      "fix": "Proposed: collapse repeated parts in cleanLocation.",
+      "locate": {
+        "pattern": "export function cleanLocation",
+        "path": "apps/crawler/src"
+      },
+      "where": {
+        "file": "apps/crawler/src/crawl.ts",
+        "line": 64
+      }
+    }
+  ],
+  "locatedAt": "614d80e"
+}
