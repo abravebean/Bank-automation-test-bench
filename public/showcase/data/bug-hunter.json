@@ -26,7 +26,8 @@
         "label": "Job page, Appian Mexico City role",
         "how": "Sort by highest pay, open the Appian role"
       },
-      "screenshot": "applypilot/03-appian-950k-mexico.jpg"
+      "screenshot": "applypilot/03-appian-950k-mexico.jpg",
+      "fixSimple": "Jobs outside the US no longer show a dollar salary."
     },
     {
       "id": "AP-2",
@@ -50,7 +51,8 @@
         "label": "Home, US + remote list, sorted by pay",
         "how": "Default region, sort by highest pay"
       },
-      "screenshot": "applypilot/03-appian-950k-mexico.jpg"
+      "screenshot": "applypilot/03-appian-950k-mexico.jpg",
+      "fixSimple": "\"Non USA\" now counts as outside the US."
     },
     {
       "id": "AP-3",
@@ -74,7 +76,8 @@
         "label": "Home search box",
         "how": "Search 日本語 or 🚀"
       },
-      "screenshot": "applypilot/02-cjk-search-returns-all.jpg"
+      "screenshot": "applypilot/02-cjk-search-returns-all.jpg",
+      "fixSimple": "Search now reads any language, and emoji-only finds nothing."
     },
     {
       "id": "AP-4",
@@ -97,7 +100,8 @@
         "label": "Home on a 375px phone",
         "how": "Open the site on a phone"
       },
-      "screenshot": "applypilot/04-mobile-no-nav.jpg"
+      "screenshot": "applypilot/04-mobile-no-nav.jpg",
+      "fixSimple": "Phones now get a menu button."
     },
     {
       "id": "AP-5",
@@ -119,7 +123,9 @@
         "url": "https://applypilot.kevinvtran.dev/",
         "label": "Home, browser Network tab",
         "how": "Load home with DevTools open"
-      }
+      },
+      "fixSimple": "Not fixed yet. Plan: load the first jobs first, the rest later.",
+      "stand": "16 MB"
     },
     {
       "id": "AP-6",
@@ -141,7 +147,9 @@
         "url": "https://applypilot.kevinvtran.dev/job/?id=1i9rlyb04ivdfl",
         "label": "Job page, Appian role details",
         "how": "Compare tags with the posting"
-      }
+      },
+      "fixSimple": "Not fixed yet. Plan: read \"Work model: hybrid\" in the posting.",
+      "stand": "Hybrid ≠ Onsite"
     },
     {
       "id": "AP-7",
@@ -163,7 +171,9 @@
         "url": "https://applypilot.kevinvtran.dev/?q=Crusoe+Chief+of+Staff",
         "label": "Home search results",
         "how": "Search Crusoe Chief of Staff"
-      }
+      },
+      "fixSimple": "The site build already drops exact repeats.",
+      "stand": "244 repeats"
     },
     {
       "id": "AP-8",
@@ -186,7 +196,9 @@
         "url": "https://applypilot.kevinvtran.dev/?q=Default+Job+Template",
         "label": "Home search results",
         "how": "Search Default Job Template"
-      }
+      },
+      "fixSimple": "Placeholder postings are left out of the list.",
+      "stand": "“Default Job Template”"
     },
     {
       "id": "AP-9",
@@ -209,7 +221,9 @@
         "url": "https://applypilot.kevinvtran.dev/job/?id=doesnotexist123",
         "label": "Job page with a made-up id",
         "how": "Open a job link with a wrong id"
-      }
+      },
+      "fixSimple": "A wrong link now says \"Job not found\".",
+      "stand": "404"
     },
     {
       "id": "AP-10",
@@ -232,7 +246,8 @@
         "label": "Home list, Skydio row",
         "how": "Browse the home list"
       },
-      "screenshot": "applypilot/01-home.jpg"
+      "screenshot": "applypilot/01-home.jpg",
+      "fixSimple": "Not fixed yet. Plan: remove repeated place names."
     }
   ],
   "locatedAt": "89ba842"

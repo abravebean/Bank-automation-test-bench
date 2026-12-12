@@ -1,4 +1,4 @@
-// Renders ../data/bug-hunter.json in one of four simple designs (body[data-design]). Text goes in via textContent only.
+// Renders ../data/bug-hunter.json in simple cards: screenshot, severity, plain-words fix, Explore more. Text goes in via textContent only.
 (() => {
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -7,16 +7,16 @@
     return n;
   };
   const pill = (t, c = t) => el('span', { class: `pill ${c}` }, t);
-  const design = document.body.dataset.design;
-  const root = document.getElementById('app');
+    const root = document.getElementById('app');
+  const SCRIPT = document.currentScript.src;
   const SEV = { high: '#d92d20', medium: '#dc8a00', low: '#8a8a8e' };
 
-  fetch('../data/bug-hunter.json').then((r) => r.json()).then((d) => {
+  fetch(new URL('../data/bug-hunter.json', SCRIPT)).then((r) => r.json()).then((d) => {
     const bugs = d.bugs;
     const fixed = bugs.filter((b) => b.status === 'fixed').length;
     const code = (b) => b.where && el('a', { href: `${d.repo}/blob/${d.locatedAt ?? 'main'}/${b.where.file}#L${b.where.line}`, target: '_blank', rel: 'noopener', title: `${b.where.file}:${b.where.line}` }, el('code', {}, `${b.where.file.split('/').pop()}:${b.where.line}`));
     const site = (b) => el('a', { href: b.seen.url, target: '_blank', rel: 'noopener' }, b.seen.label);
-    const shot = (b) => b.screenshot && el('img', { class: 'shot', src: `../${b.screenshot}`, alt: `Screenshot: ${b.title}`, loading: 'lazy' });
+    const shot = (b) => b.screenshot && el('img', { class: 'shot', src: new URL(`../${b.screenshot}`, SCRIPT).href, alt: `Screenshot: ${b.title}`, loading: 'lazy' });
     const status = (b) => (b.pr && b.status === 'fixed' ? el('a', { href: b.pr, target: '_blank', rel: 'noopener' }, pill('fixed')) : pill(b.status));
 
     const stats = el('div', { class: 'stats' },
@@ -42,42 +42,24 @@
 
     root.append(stats, minis);
 
-    if (design === '1') {
-      for (const b of bugs) root.append(el('div', { class: 'row' },
-        el('div', { class: 't' }, el('span', { class: `dot ${b.status}`, 'aria-hidden': 'true' }), b.title),
-        el('div', {}, pill(b.severity)),
-        el('div', { class: 'meta' }, el('span', {}, 'Seen: ', site(b)), el('span', {}, 'Code: ', code(b)), el('span', {}, b.status === 'fixed' ? 'Fixed' : 'Open')),
-        el('details', {}, el('summary', {}, 'What happened'), el('p', {}, b.detail), el('p', { class: 'muted' }, `How: ${b.seen.how}. Fix: ${b.fix}`), shot(b))));
-    }
-    if (design === '2') {
-      root.append(el('div', { class: 'grid' }, bugs.map((b) => el('article', { class: 'card' },
-        el('div', { class: 'img' }, shot(b) || 'No screenshot'),
-        el('div', { class: 'b' },
-          el('div', {}, pill(b.severity), ' ', status(b)),
-          el('div', { class: 't' }, b.title),
-          el('div', {}, b.detail),
-          el('div', { class: 'muted' }, 'Seen: ', site(b)),
-          el('div', { class: 'muted' }, 'Code: ', code(b)))))));
-    }
-    if (design === '3') {
-      const col = (name, list) => el('section', { class: 'col' }, el('h2', {}, el('span', {}, name), el('span', { class: 'muted' }, list.length)),
-        list.map((b) => el('div', { class: 'tile' },
-          el('div', {}, pill(b.severity), ' ', el('span', { class: 'muted' }, b.area)),
-          el('div', { class: 't' }, b.title),
-          el('div', { class: 'muted' }, 'Seen: ', site(b)),
-          el('div', { class: 'muted' }, 'Code: ', code(b), b.pr && b.status === 'fixed' ? [' · ', el('a', { href: b.pr, target: '_blank', rel: 'noopener' }, 'PR')] : ''))));
-      root.append(el('div', { class: 'board' }, col('Open', bugs.filter((b) => b.status !== 'fixed')), col('Fixed', bugs.filter((b) => b.status === 'fixed'))));
-    }
-    if (design === '4') {
-      root.append(el('div', { class: 'tw' }, el('table', {},
-        el('thead', {}, el('tr', {}, ['Bug', 'Severity', 'Where on the site', 'Where in code', 'Status'].map((h) => el('th', { scope: 'col' }, h)))),
-        el('tbody', {}, bugs.map((b) => el('tr', {},
-          el('td', {}, el('div', { class: 't' }, b.title), el('div', { class: 'muted' }, b.detail)),
-          el('td', {}, pill(b.severity)),
-          el('td', {}, site(b), el('div', { class: 'muted' }, b.seen.how)),
-          el('td', {}, code(b)),
-          el('td', {}, status(b))))))));
-    }
+    const filter = el('div', { class: 'filter', role: 'group', 'aria-label': 'Show' }, ['All', 'Open', 'Fixed'].map((f, i) => el('button', { type: 'button', 'aria-pressed': String(i === 0), 'data-f': f.toLowerCase() }, f)));
+    const cards = bugs.map((b) => el('article', { class: 'card', 'data-status': b.status === 'fixed' ? 'fixed' : 'open' },
+      el('div', { class: 'img' }, shot(b) || el('div', { class: 'stand' }, b.stand ?? b.area)),
+      el('div', { class: 'b' },
+        el('div', {}, pill(b.severity), ' ', pill(b.status === 'fixed' ? 'fixed' : 'open')),
+        el('h2', { class: 't' }, b.title),
+        el('p', { class: 'fix' }, el('b', {}, b.status === 'fixed' ? 'Fix: ' : 'Next: '), b.fixSimple),
+        el('details', {}, el('summary', {}, 'Explore more'),
+          el('dl', {},
+            el('dt', {}, 'What happened'), el('dd', {}, b.detail),
+            el('dt', {}, 'Where on the site'), el('dd', {}, site(b), ' · ', b.seen.how),
+            el('dt', {}, 'Where in the code'), el('dd', {}, code(b)),
+            el('dt', {}, 'Code change'), el('dd', {}, b.fix, b.pr ? [' ', el('a', { href: b.pr, target: '_blank', rel: 'noopener' }, 'See the pull request')] : ''))))));
+    root.append(filter, el('div', { class: 'grid' }, cards));
+    for (const btn of filter.querySelectorAll('button')) btn.addEventListener('click', () => {
+      for (const o of filter.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === btn));
+      for (const c of cards) c.hidden = btn.dataset.f !== 'all' && c.dataset.status !== btn.dataset.f;
+    });
     root.append(el('p', { class: 'muted' }, `Code locations from ApplyPilot at ${d.locatedAt}. Found ${d.foundAt}.`));
   }).catch(() => root.append(el('p', {}, 'Could not load the bug list.')));
 })();
