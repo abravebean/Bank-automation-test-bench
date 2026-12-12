@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledgerline · Five ways to see it work</title>
+  <meta name="description" content="It plants bugs in a fake bank and my tests catch all of them. Press one button, watch the bot think, see a bug fixed live, play it as an arcade game, or check your own site." />
+  <meta name="theme-color" content="#0b0d12" />
+  <link rel="stylesheet" href="modes.css" />
+</head>
+<body data-mode="simple">
+  <header class="top">
+    <a class="brand" href="/showcase/">◈ Ledgerline</a>
+    <div class="toggle" role="tablist" aria-label="View">
+      <button role="tab" data-mode="simple" aria-selected="true">Simple</button>
+      <button role="tab" data-mode="live" aria-selected="false">Live AI</button>
+      <button role="tab" data-mode="arcade" aria-selected="false">Arcade</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <p><b>Goal:</b> prove I can catch bugs before customers do.</p>
+    <p><b>What it does:</b> it plants bugs in a fake bank and my tests catch all of them.</p>
+  </section>
+
+  <!-- 1 · One button -->
+  <section class="mode" id="m-one" data-show="simple" aria-labelledby="h-one">
+    <h2 id="h-one" class="sr">Break the bank</h2>
+    <div class="stage" id="one-stage">
+      <div class="bank" aria-hidden="true">🏦</div>
+      <div class="drop" id="one-bug" aria-hidden="true">🐛</div>
+      <div class="net" id="one-net" aria-hidden="true">🤖</div>
+      <div class="check" id="one-check" aria-hidden="true">✓</div>
+    </div>
+    <button class="big" id="one-go" type="button">Break the bank</button>
+    <p class="say" id="one-say" aria-live="polite">Press the button. I'll plant a real bug, and my bot will catch it.</p>
+    <p class="tally" id="one-tally"></p>
+  </section>
+
+  <!-- 2 · Watch it think -->
+  <section class="mode" id="m-think" data-show="live" aria-labelledby="h-think">
+    <h2 id="h-think">Watch the bot think</h2>
+    <p class="lede">Left: the bot using the bank. Right: what it's thinking, in plain words.</p>
+    <div class="split">
+      <div class="browser">
+        <div class="chrome"><i></i><i></i><i></i><span id="think-url">bank / sign in</span></div>
+        <div class="screen" id="think-screen"><div class="scr-title">Ledgerline Bank</div><div class="scr-body" id="think-body">Pick a bug below.</div></div>
+      </div>
+      <ol class="thoughts" id="think-log" aria-live="polite"></ol>
+    </div>
+    <div class="picks" id="think-picks"></div>
+  </section>
+
+  <!-- 3 · Bug to fix -->
+  <section class="mode" id="m-fix" data-show="live" aria-labelledby="h-fix">
+    <h2 id="h-fix">Bug to fix in 30 seconds</h2>
+    <p class="lede">A bug is hidden in secret. The bot hunts it blind, shrinks it, points at the code, writes the test, and proves the fix.</p>
+    <div class="fixbar">
+      <button class="big small" id="fix-go" type="button">Hide a bug and start the clock</button>
+      <div class="clock" id="fix-clock">0.0s</div>
+      <div class="counter" id="fix-counter" aria-live="polite">0 tries</div>
+    </div>
+    <ol class="steps" id="fix-steps">
+      <li data-k="hunt">Hunt: try random customer actions on a good bank and the secret one</li>
+      <li data-k="found">Found: the two banks disagree</li>
+      <li data-k="shrink">Shrink: cut it down to the fewest steps</li>
+      <li data-k="code">Point: here's the line of code</li>
+      <li data-k="test">Test: the bot writes it</li>
+      <li data-k="green">Fix: the test passes on the fixed bank</li>
+    </ol>
+    <div class="fixout">
+      <pre class="code" id="fix-repro" aria-label="Smallest steps that show the bug"></pre>
+      <pre class="code" id="fix-code" aria-label="The buggy line"></pre>
+      <pre class="code" id="fix-test" aria-label="The test the bot wrote"></pre>
+    </div>
+  </section>
+
+  <!-- 4 · Arcade -->
+  <section class="mode arcade" id="m-arcade" data-show="arcade" aria-labelledby="h-arcade">
+    <h2 id="h-arcade">BUG INVADERS</h2>
+    <div class="hud"><span>SCORE <b id="ar-score">000000</b></span><span>COMBO <b id="ar-combo">x1</b></span><span>LEFT <b id="ar-left">20</b></span></div>
+    <div class="invaders" id="ar-grid"></div>
+    <div class="ship" aria-hidden="true">▲</div>
+    <button class="big arcade-btn" id="ar-go" type="button">PRESS START</button>
+    <p class="say" id="ar-say" aria-live="polite">All 20 bugs planted at once. Each test that fires knocks one out. Real tests, live.</p>
+  </section>
+
+  <!-- 5 · Your site -->
+  <section class="mode" id="m-site" data-show="simple" aria-labelledby="h-site">
+    <h2 id="h-site">Try it on your site</h2>
+    <p class="lede">Paste a site you own and get a report card. To prove it's yours, you add a one-line file to it first.</p>
+    <form id="site-form" class="siteform">
+      <input id="site-url" type="text" inputmode="url" placeholder="yoursite.com" aria-label="Your site's address" autocomplete="off" />
+      <button class="big small" type="submit">Get my token</button>
+      <button class="ghost" id="site-self" type="button">Or check this site</button>
+    </form>
+    <div id="site-verify" class="verify" hidden>
+      <p>Put this line in <code id="site-file"></code>, then press Check.</p>
+      <pre class="code" id="site-token"></pre>
+      <button class="big small" id="site-check" type="button">Check my site</button>
+    </div>
+    <p class="say" id="site-say" aria-live="polite"></p>
+    <div id="site-card" class="card" hidden></div>
+  </section>
+
+  <footer class="foot">Everything here runs live on this server against throwaway copies of the bank, for $0. The bot is a scripted test agent, not a paid AI model. <a href="engineers.html">Check the proof</a> · <a href="https://github.com/abravebean/Bank-automation-test-bench">Code on GitHub</a></footer>
+
+  <script src="modes.js"></script>
+</body>
+</html>
