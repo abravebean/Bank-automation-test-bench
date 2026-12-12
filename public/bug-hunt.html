@@ -24,22 +24,25 @@
     </header>
 
     <main>
-      <section aria-labelledby="scan-title" class="bh-section" id="site-scan" data-testid="site-scan">
+      <section aria-labelledby="scan-title" class="bh-section scan-card" id="site-scan" data-testid="site-scan">
         <h2 id="scan-title">Scan any website</h2>
-        <p class="bh-note">Paste a link or the page's HTML. It opens the page at desktop, tablet and phone size, clicks its menus and buttons, and finds broken layout, cut-off or overlapping text, dead buttons, broken images and links, accessibility problems, console errors, slow loading, and spelling or grammar mistakes. No source code or API key needed. Runs on your own machine only; from a terminal use <code>npm run scan -- https://example.com</code>.</p>
-        <form id="scan-form">
-          <label for="scan-url" class="bh-label">Website link</label>
-          <input id="scan-url" type="url" placeholder="https://example.com" class="scan-input" />
-          <label for="scan-pages" class="bh-label">Pages to scan on that site</label>
-          <input id="scan-pages" type="number" min="1" max="10" value="1" class="scan-input scan-small" />
-          <label for="scan-html" class="bh-label">…or paste HTML</label>
-          <textarea id="scan-html" rows="4" class="scan-input" placeholder="<html>…</html>"></textarea>
-          <label class="scan-check"><input id="scan-ui-only" type="checkbox" checked /> UI only (layout, buttons, menus, accessibility): faster</label>
-          <button type="submit" id="scan-go">Scan for bugs</button>
+        <p class="bh-note">Give it a link. It opens the page on desktop, tablet and phone, clicks its buttons, and shows the worst bugs with a marked-up screenshot and steps to recreate them. No source code or API key needed. Runs on your own machine only.</p>
+        <form id="scan-form" class="scan-row">
+          <label for="scan-url" class="visually-hidden">Website link</label>
+          <input id="scan-url" type="url" placeholder="https://example.com" class="scan-url" />
+          <label for="scan-pages" class="scan-inline">Pages <input id="scan-pages" type="number" min="1" max="10" value="1" class="scan-pages" /></label>
+          <label class="scan-inline"><input id="scan-ui-only" type="checkbox" checked /> UI only</label>
+          <button type="submit" id="scan-go">Scan</button>
+          <details class="scan-paste">
+            <summary>Paste HTML instead</summary>
+            <label for="scan-html" class="visually-hidden">Page HTML</label>
+            <textarea id="scan-html" rows="4" placeholder="<html>…</html>"></textarea>
+          </details>
         </form>
+        <ol id="scan-live" class="scan-live" aria-live="polite" hidden></ol>
         <p class="bh-note" id="scan-status" role="status"></p>
-        <div id="scan-shots" class="scan-shots"></div>
-        <div id="scan-results" class="table-scroll"></div>
+        <div id="scan-bugs" class="scan-bugs" data-testid="scan-bugs"></div>
+        <button type="button" id="scan-more" class="scan-more" hidden></button>
       </section>
       <p class="bh-status" id="bh-status" role="status">Loading runs…</p>
 

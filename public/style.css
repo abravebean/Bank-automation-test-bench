@@ -624,13 +624,27 @@ h1 {
 .bh-thoughts { white-space: pre-wrap; }
 .bh-pre { white-space: pre-wrap; background: rgba(255, 255, 255, 0.6); padding: 8px; font-size: 12px; max-height: 240px; overflow: auto; }
 
-/* Site scan form (Bug Hunt tab) */
-.scan-input { display: block; width: 100%; max-width: 640px; box-sizing: border-box; font: inherit; padding: 8px; margin-bottom: 12px; }
-.scan-small { max-width: 100px; }
-.scan-sev-high { color: #b3261e; font-weight: 600; }
-.scan-sev-medium { color: #8a5a00; font-weight: 600; }
-.scan-check { display: block; font-size: 14px; margin-bottom: 12px; }
-.scan-shots { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
-.scan-shots figure { margin: 0; }
-.scan-shots img { display: block; max-height: 320px; width: auto; border: 1px solid #ccc; }
-.scan-shots figcaption { font-size: 13px; color: var(--muted); }
+/* Site scan (Bug Hunt tab): compact form, live progress, top bugs as cards */
+.scan-card { max-width: 980px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.scan-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.scan-url { flex: 1 1 280px; font: inherit; padding: 7px 8px; min-width: 0; }
+.scan-pages { width: 3.5em; font: inherit; padding: 6px; }
+.scan-inline { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.scan-paste { flex-basis: 100%; font-size: 14px; }
+.scan-paste textarea { display: block; width: 100%; box-sizing: border-box; font: 13px/1.4 "IBM Plex Mono", monospace; margin-top: 6px; }
+.scan-live { list-style: none; padding: 8px 12px; margin: 12px 0 0; max-height: 7.5em; overflow-y: auto; font-size: 13px; background: rgba(0,0,0,.04); border-radius: 6px; }
+.scan-live li::before { content: "✓ "; color: #2e7d32; }
+.scan-live li.now::before { content: "● "; color: #e11d48; }
+.scan-bugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.scan-bug { background: rgba(255,255,255,.6); border: 1px solid rgba(0,0,0,.12); border-radius: 8px; padding: 12px; font-size: 14px; }
+.scan-bug h3 { font-size: 15px; margin: 6px 0 8px; line-height: 1.3; }
+.scan-bug img { display: block; width: 100%; height: 170px; object-fit: cover; object-position: top; border-radius: 4px; cursor: zoom-in; border: 1px solid rgba(0,0,0,.1); }
+.scan-bug img.big { height: auto; cursor: zoom-out; }
+.scan-bug ol { margin: 4px 0 8px; padding-left: 20px; }
+.scan-bug p { margin: 4px 0; }
+.scan-chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #eee; text-transform: uppercase; letter-spacing: .03em; }
+.scan-sev-high { background: #fde2e1; color: #b3261e; }
+.scan-sev-medium { background: #fff0cc; color: #7a4d00; }
+.scan-sev-low { background: #e6eef7; color: #1d4f8a; }
+.scan-more { margin-top: 14px; }

@@ -240,13 +240,19 @@ app.post('/api/site-scan', express.json({ limit: '5mb' }), async (req, res) => {
   if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'url must start with http:// or https://' });
   if (siteScanBusy) return res.status(429).json({ error: 'A scan is already running; try again in a moment' });
   siteScanBusy = true;
+  // Streams newline-delimited JSON: {"progress": "..."} lines while it works, then {"report": {...}}.
+  res.type('application/x-ndjson');
+  const send = (obj) => res.write(`${JSON.stringify(obj)}\n`);
   try {
     const { scanSite } = require('./lib/site-scan');
     const target = url ? { url, pages: Math.min(Math.max(Number(pages) || 1, 1), 10) } : { html: String(html), baseUrl };
-    res.json(await scanSite(target, { uiOnly: Boolean(uiOnly) }));
+    const annotate = Math.min(Math.max(Number(req.body.pictures) || 10, 0), 30);
+    const report = await scanSite(target, { uiOnly: Boolean(uiOnly), annotate, onProgress: (m) => send({ progress: m }) });
+    send({ report });
   } catch (err) {
-    res.status(500).json({ error: String(err.message).split('\n')[0] });
+    send({ error: String(err.message).split('\n')[0] });
   } finally {
+    res.end();
     siteScanBusy = false;
   }
 });

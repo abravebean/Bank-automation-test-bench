@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Page with things that look like bugs but are not, plus a broken cookie banner.">
+  <title>Tricky page</title>
+  <style>
+    body { margin: 0; overflow-x: hidden; font: 16px/1.5 sans-serif; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    header { display: flex; justify-content: space-between; padding: 12px; }
+    #burger { display: none; width: 44px; height: 44px; }
+    nav button { margin-right: 12px; padding: 8px; }
+    @media (max-width: 600px) {
+      #burger { display: block; }
+      nav { display: none; }
+      body.is-nav-open nav { display: block; }
+    }
+    .wide-but-hidden { width: 2000px; height: 10px; }
+    .social a { display: inline-block; width: 40px; height: 40px; font-size: 0; background: #ccc; margin-right: 8px; }
+    .footer-links a { display: inline-block; font-size: 12px; margin: 0 24px 12px 0; }
+    .banner { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; padding: 12px; }
+    .banner p { margin: 0 0 8px; max-width: 70%; }
+    .accept { position: absolute; right: -60px; bottom: 16px; width: 140px; padding: 8px; }
+    .close { position: absolute; right: 20px; bottom: 16px; width: 40px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to main content</a>
+  <header>
+    <strong>Ledgerline</strong>
+    <button id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="document.body.classList.toggle('is-nav-open'); this.setAttribute('aria-expanded', document.body.classList.contains('is-nav-open'))">☰</button>
+    <nav id="menu" aria-label="Main"><button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Accounts</button><button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Cards</button><button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">Loans</button></nav>
+  </header>
+  <main id="main">
+    <h1>Welcome to Ledgerline</h1>
+    <p>Our research shows that customers want faster payments<sup><a href="#n1">1</a></sup> and clearer fees<sup><a href="#n2">2</a></sup> from their bank every single day.</p>
+    <div class="wide-but-hidden"></div>
+    <p>Lorem-free content that reads well. Scroll down to see the footer of this page and its links.</p>
+    <p class="social"><a href="/in">LinkedIn</a><a href="/yt">YouTube</a></p>
+    <p class="footer-links"><a href="/terms">Terms of Use</a><a href="/privacy">Privacy</a><a href="/a11y">Accessibility</a></p>
+    <p>Fees are shown before you pay. Transfers between your own accounts are free and arrive at once.</p>
+    <p>Card payments abroad have no extra charge. Savings earn interest every month, paid on the first day.</p>
+    <p>Help is open every day. You can chat, call or visit a branch, whichever suits you best.</p>
+    <p>Statements are ready on the first of each month and kept for seven years in your account.</p>
+    <p id="n1">1. Survey of customers, 2026.</p>
+    <p id="n2">2. Fee study, 2026.</p>
+  </main>
+  <div class="banner" role="dialog" aria-label="Cookies">
+    <p>We use cookies to understand which pages you visit and how long you stay on each page of the site.</p>
+    <button class="accept" type="button">Accept Cookies</button>
+    <button class="close" type="button" aria-label="Close">✕</button>
+  </div>
+</body>
+</html>

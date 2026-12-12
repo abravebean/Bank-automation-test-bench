@@ -45,6 +45,30 @@ test.describe('@site-scan site scanner', () => {
     expect(titles(r)).toEqual([]);
   });
 
+  // Things that fooled the first version on a real site (capco.com, 2026-12-12), plus the
+  // broken cookie banner it missed there.
+  test('no false alarms for hidden skip links, button menus, clipped overflow, icon links or footnotes; catches a broken banner', async () => {
+    const r = await scanSite({ html: fixture('tricky-page.html') }, { uiOnly: true, annotate: 0 });
+    expect(titles(r).sort()).toEqual([
+      'ui: Buttons on top of each other on desktop, a tablet and a phone',
+      'ui: Popup or banner runs off the screen on desktop, a tablet and a phone',
+      'ui: See-through popup or banner on a phone',
+    ]);
+  });
+
+  test('the worst bugs get a screenshot with an arrow on the problem, and progress is reported', async () => {
+    const progress: string[] = [];
+    const r = await scanSite({ html: fixture('buggy-page.html') }, { uiOnly: true, annotate: 3, onProgress: (m: string) => progress.push(m) });
+    const top = r.pages[0].findings.filter((f: any) => f.rank).sort((a: any, b: any) => a.rank - b.rank);
+    expect(top.map((f: any) => f.rank)).toEqual([1, 2, 3]);
+    for (const f of top) {
+      expect(f.shot, f.title).toMatch(/^data:image\/jpeg;base64,/);
+      expect(f.pointed, f.title).toBe(true); // all three point at an element
+    }
+    expect(r.pages[0].findings.filter((f: any) => f.shot)).toHaveLength(3);
+    expect(progress.join('\n')).toMatch(/opening the page[\s\S]*phone layout[\s\S]*drawing screenshots of the top 3 bugs/);
+  });
+
   test('UI-only mode skips spelling, links, speed and SEO', async () => {
     const r = await scanSite({ html: fixture('buggy-page.html') }, { uiOnly: true });
     const cats = new Set(r.pages[0].findings.map((f: any) => f.category));
