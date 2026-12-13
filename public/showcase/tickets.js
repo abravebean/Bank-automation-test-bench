@@ -13,7 +13,9 @@
     n.append(...kids.filter((k) => k !== null && k !== undefined));
     return n;
   };
-  const href = (p) => new URL(p, base || location.href).href;
+  // Only web and file links: a findings file could carry a javascript: or data: URL.
+  const safe = (u, schemes) => { try { const x = new URL(u, base || location.href); return schemes.includes(x.protocol) ? x.href : null; } catch { return null; } };
+  const href = (p) => safe(p, ['http:', 'https:', 'file:']);
 
   function toast(msg) {
     const t = $('toast');
@@ -47,7 +49,8 @@
     const btn = el('button', { type: 'button', class: 'copy' }, `Copy ${f.id}`);
     btn.addEventListener('click', () => copy(ticketText(f)));
     const fix = f.status ? el('span', { class: `badge ${f.status}` }, f.status) : null;
-    const pr = f.fix_pr ? el('a', { href: f.fix_pr, target: '_blank', rel: 'noopener' }, 'fix PR') : null;
+    const prUrl = f.fix_pr && safe(f.fix_pr, ['http:', 'https:']);
+    const pr = prUrl ? el('a', { href: prUrl, target: '_blank', rel: 'noopener' }, 'fix PR') : null;
     return el('article', { class: 'ticket', id: f.id, 'data-severity': f.severity },
       el('header', {},
         el('span', { class: `sev ${f.severity}` }, f.severity),
@@ -55,9 +58,9 @@
         el('span', { class: `badge ${verified ? 'verified' : 'pending'}` }, verified ? 'Verified' : 'Needs confirmation'),
         fix, pr),
       el('div', { class: 'body' },
-        shot ? el('a', { class: 'shot', href: href(shot.path), target: '_blank', rel: 'noopener' }, el('img', { src: href(shot.path), alt: `Screenshot for ${f.id}: ${f.actual}`, loading: 'lazy' })) : null,
+        shot && href(shot.path) ? el('a', { class: 'shot', href: href(shot.path), target: '_blank', rel: 'noopener' }, el('img', { src: href(shot.path), alt: `Screenshot for ${f.id}: ${f.actual}`, loading: 'lazy' })) : null,
         pre),
-      el('footer', {}, btn, ...(f.evidence ?? []).filter((e) => e.type !== 'screenshot').map((e) => el('a', { href: href(e.path), target: '_blank', rel: 'noopener' }, e.type))));
+      el('footer', {}, btn, ...(f.evidence ?? []).filter((e) => e.type !== 'screenshot' && href(e.path)).map((e) => el('a', { href: href(e.path), target: '_blank', rel: 'noopener' }, e.type === 'other' ? e.path.split('/').pop() : e.type))));
   }
 
   function render() {

@@ -64,6 +64,9 @@ test.describe('Defect tickets', { tag: '@R41' }, () => {
     expect((await verifyLive('x', 'u', { runs: 3, run: fake('failed', 'passed', 'failed') })).verdict).toBe('flaky');
     expect((await verifyLive('x', 'u', { runs: 2, run: fake('passed', 'passed') })).verdict).toBe('not-reproduced');
     expect((await verifyLive('x', 'u', { runs: 2, run: fake('failed', 'error') })).verdict).toBe('broken');
+    // A site that is down fails every run too, but that is not proof of the bug.
+    const down = async () => ({ status: 'failed', error: 'page.goto: net::ERR_NAME_NOT_RESOLVED' });
+    expect((await verifyLive('x', 'u', { runs: 2, run: down })).verdict).toBe('broken');
   });
 
   test('the audit CLI takes only http(s) addresses without credentials', () => {
@@ -99,6 +102,7 @@ function site(mode: { broken: boolean }): Promise<{ server: Server; url: string 
     if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end(page(mode.broken));
     if (req.url === '/logo.png') return res.writeHead(200, { 'content-type': 'image/png' }).end(png);
     if (req.url === '/about') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><title>About</title>');
+    if (req.url === '/data.json') return res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
     if (req.url === '/favicon.ico') return res.writeHead(204).end();
     if (req.url === '/gone') return res.writeHead(500).end('error');
     if (req.url === '/missing.png') return res.writeHead(404).end();
@@ -138,6 +142,7 @@ test.describe('Audit CLI end to end', { tag: '@R41' }, () => {
     for (const f of findings) {
       expect(findingProblems(f), f.id).toEqual([]);
       for (const e of f.evidence) expect(existsSync(path.join(dir, e.path)), e.path).toBe(true);
+      expect(f.repro.command).toMatch(/^EXPLORER_TARGET='http:\/\/127\.0\.0\.1:\d+' npx playwright test/);
     }
     const alt = findings.find((f: { title: string }) => f.title === 'Images have no alt text');
     const spec = path.join(root, alt.repro.spec);
@@ -153,6 +158,11 @@ test.describe('Audit CLI end to end', { tag: '@R41' }, () => {
   test('a clean page produces no findings', async () => {
     mode.broken = false;
     expect(await auditPage(s.url, dir, specDir)).toEqual([]);
+  });
+
+  test('a URL that is not an HTML page gets no page checks', async () => {
+    mode.broken = false; // with soft 404s on, that site-wide check would still (rightly) report
+    expect(await auditPage(`${s.url}data.json`, dir, specDir)).toEqual([]);
   });
 });
 

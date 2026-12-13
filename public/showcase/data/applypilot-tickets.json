@@ -34,7 +34,7 @@
       "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-1-foreign-pay.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-1-foreign-pay.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-1-foreign-pay.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -97,7 +97,7 @@
       "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-3-non-latin-search.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-3-non-latin-search.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-3-non-latin-search.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -130,7 +130,7 @@
       ],
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-4-mobile-nav.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-4-mobile-nav.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-4-mobile-nav.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -159,7 +159,7 @@
       ],
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-5-index-json-once.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-5-index-json-once.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-5-index-json-once.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -239,7 +239,7 @@
       "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-8-template-postings.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-8-template-postings.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-8-template-postings.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -267,7 +267,7 @@
       "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-9-unknown-job.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-9-unknown-job.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-9-unknown-job.spec.ts --reporter=list",
         "verified": false
       }
     },
@@ -300,7 +300,7 @@
       ],
       "repro": {
         "spec": "playwright/explorer/tickets/applypilot/ap-10-location-strings.spec.ts",
-        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-10-location-strings.spec.ts --reporter=list",
+        "command": "EXPLORER_TARGET='https://applypilot.kevinvtran.dev' npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-10-location-strings.spec.ts --reporter=list",
         "verified": false
       }
     }

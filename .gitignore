@@ -12,3 +12,4 @@ reports/
 .features-gen/
 bug-hunt-runs/
 playwright/explorer/candidates/
+playwright/explorer/tickets/audit-*/

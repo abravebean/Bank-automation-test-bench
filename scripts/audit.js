@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
-const { CHECKS, MOBILE } = require('../lib/tickets/checks');
+const { CHECKS, MOBILE, DOM_CHECKS } = require('../lib/tickets/checks');
 const { scoreSeverity } = require('../lib/tickets/severity');
 const { renderTicket } = require('../lib/tickets/render');
 const { validateFinding } = require('../lib/tickets/finding');
@@ -48,7 +48,7 @@ function parseArgs(argv) {
 }
 
 const reproCommand = (spec, origin) =>
-  `EXPLORER_TARGET=${origin} npx playwright test -c playwright/explorer/gate.config.ts ${path.relative(EXPLORER_DIR, spec).split(path.sep).join('/')} --reporter=list`;
+  `EXPLORER_TARGET='${origin.replace(/'/g, '%27')}' npx playwright test -c playwright/explorer/gate.config.ts ${path.relative(EXPLORER_DIR, spec).split(path.sep).join('/')} --reporter=list`;
 
 async function auditPage(url, dir, specDir) {
   const origin = new URL(url).origin;
@@ -69,26 +69,30 @@ async function auditPage(url, dir, specDir) {
       } catch {
         response = await page.goto(url, { waitUntil: 'load', timeout: 30_000 }).catch(() => null);
       }
-      return { context, page, log, response, request: context.request, url, viewport, traced };
+      const html = !!response && /html/i.test(response.headers()['content-type'] ?? '');
+      return { context, page, log, response, request: context.request, url, viewport, traced, html };
     };
     const desktop = await visit({ width: 1280, height: 800 });
     const mobile = await visit(MOBILE);
     for (const visitCtx of [desktop, mobile]) {
       const mine = [];
-      for (const check of CHECKS.filter((c) => !!c.mobile === (visitCtx === mobile))) {
+      for (const check of CHECKS.filter((c) => !!c.mobile === (visitCtx === mobile) && (visitCtx.html || !DOM_CHECKS.has(c.key)))) {
         const hit = await check.run(visitCtx).catch((e) => ({ expected: 'The check runs', actual: `Check crashed: ${e.message}`, data: null, crashed: true }));
         if (!hit || hit.crashed) continue;
         const id = `AUD-${findings.length + 1}`;
         const { severity, rationale } = scoreSeverity(check);
         const spec = path.join(specDir, `${id.toLowerCase()}-${check.key}.spec.ts`);
         fs.writeFileSync(spec, check.spec(rel, hit.data));
+        // A copy travels with the report, so whoever gets the ticket can run it too.
+        fs.mkdirSync(path.join(dir, id), { recursive: true });
+        fs.copyFileSync(spec, path.join(dir, id, 'repro.spec.ts'));
         const vp = `${visitCtx.viewport.width}×${visitCtx.viewport.height}`;
         const f = {
           id, title: check.title, severity, severity_rationale: rationale, area: check.area,
           environment: { url, browser: 'Chromium', viewport: vp, date },
           steps: [`Open ${url} in a ${vp} window${visitCtx === mobile ? ' (phone size)' : ''}`, ...(check.key === 'soft-404' ? [`Open ${origin}/ledgerline-audit-no-such-page`] : []), 'Wait for the page to finish loading', `Check: ${check.title.toLowerCase()}`],
           expected: hit.expected, actual: hit.actual,
-          evidence: await captureEvidence({ page: visitCtx.page, log: visitCtx.log, dir, id }),
+          evidence: [...await captureEvidence({ page: visitCtx.page, log: visitCtx.log, dir, id }), { type: 'other', path: `${id}/repro.spec.ts` }],
           repro: { spec: path.relative(ROOT, spec).split(path.sep).join('/'), command: reproCommand(spec, origin), verified: false },
           tags: check.tags ?? [],
           details: hit.data,
@@ -154,7 +158,8 @@ async function main() {
     data.evidence_base = pathToFileURL(path.dirname(path.resolve(a.findings))).href + '/';
     console.log(`Re-verifying ${data.findings.length} ticket(s) against ${origin}`);
   } else {
-    const specDir = path.join(EXPLORER_DIR, 'candidates', `audit-${host}`);
+    // Kept out of candidates/, which `npm run explore` wipes; the gate config runs tickets/**.
+    const specDir = path.join(EXPLORER_DIR, 'tickets', `audit-${host}`);
     fs.rmSync(specDir, { recursive: true, force: true });
     fs.mkdirSync(specDir, { recursive: true });
     console.log(`Auditing ${a.url} (read-only)`);
