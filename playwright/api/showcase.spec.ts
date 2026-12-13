@@ -57,7 +57,7 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     const home = await fetch(`${server.base}/`, { redirect: 'manual' });
     expect(home.status).toBe(302);
     expect(home.headers.get('location')).toBe('/showcase/');
-    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('AI designed');
+    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('Bugsight');
     expect(await (await fetch(`${server.base}/showcase/engineers.html`)).text()).toContain("Don't trust the animation. Check it.");
     expect(await (await fetch(`${server.base}/showcase/lab.html`)).text()).toContain('Pick a bug below');
     expect(await (await fetch(`${server.base}/showcase/case-study.html`)).text()).toContain('Risk matrix');

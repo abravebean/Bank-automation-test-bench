@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ledgerline · AI designed to break</title>
-  <meta name="description" content="A fake bank with 20 hidden bugs, and automated tests that catch every one in seconds. See how it works, with real examples, running live." />
+  <title>Bugsight · AI bug detector</title>
+  <meta name="description" content="Bugsight is an AI bug detector. Paste a link and it tests the site like a real person, then writes the defect tickets. Practice on a pretend bank with 20 hidden bugs." />
   <meta name="theme-color" content="#0a0e1a" />
   <link rel="stylesheet" href="home.css" />
 </head>
 <body>
   <a class="skip" href="#how">Skip to how it works</a>
   <header class="top">
-    <a class="brand" href="/showcase/"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Ledgerline</a>
+    <a class="brand" href="/showcase/"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Bugsight</a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
       <a href="#record">Record a test</a>
@@ -41,31 +41,28 @@
     <!-- Hook -->
     <section class="hero">
       <div class="hero-copy">
-        <p class="kicker"><span class="dot" aria-hidden="true"></span> Running live · $0 per run</p>
-        <h1>AI designed<br /><span class="red">to break.</span></h1>
-        <p class="hook">One bug can send money the wrong way. So I built a pretend bank with <b>20 bugs hidden inside</b> and automated tests that <b class="green">catch every one</b> in seconds, plus a bug hunter that <b>tests real websites</b> from a link.</p>
+        <p class="kicker"><span class="dot" aria-hidden="true"></span> AI bug detector · running live</p>
+        <h1>See the bugs<br /><span class="cyan">before users do.</span></h1>
+        <p class="hook">Paste a link and <b>Bugsight</b> tests the site like a real person, then <b>writes the defect tickets</b> for you. Practice on a pretend bank with <b>20 hidden bugs</b>: it <b class="green">catches every one</b>.</p>
+        <form class="scanbar" action="/bug-hunt.html" method="get" role="search" aria-label="Scan a website for bugs">
+          <label for="hero-url" class="sr">Website link</label>
+          <input id="hero-url" name="url" type="url" placeholder="https://your-site.com" required />
+          <button class="btn scan" type="submit">Scan for bugs</button>
+        </form>
         <div class="ctas">
-          <button class="btn primary" id="hero-go" type="button">Catch a bug live</button>
+          <button class="btn primary" id="hero-go" type="button">Catch a bank bug live</button>
           <a class="btn ghost" href="#how">How does it work?</a>
-          <a class="btn ghost" href="verdict/">Try Verdict →</a>
         </div>
         <p class="hero-result" id="hero-result" aria-live="polite"></p>
       </div>
 
-      <figure class="scene" aria-label="Animation: a test robot scans the bank and catches each of its 20 bugs">
-        <div class="robot" id="robot" aria-hidden="true">
-          <div class="r-ant"></div>
-          <div class="r-head"><i></i><i></i></div>
-          <div class="r-beam"></div>
-        </div>
-        <div class="building" aria-hidden="true">
-          <div class="roof"></div>
-          <div class="sign">LEDGERLINE BANK</div>
-          <div class="windows" id="windows"></div>
-          <div class="steps"></div>
+      <figure class="scene radar-scene" aria-label="Animation: the Bugsight radar sweeps the pretend bank and finds each of its 20 bugs">
+        <div class="radar" aria-hidden="true">
+          <div class="sweep" id="robot"></div>
+          <div class="blips" id="windows"></div>
         </div>
         <figcaption>
-          <span class="score"><b id="caught">0</b> / 20 bugs caught</span>
+          <span class="score"><b id="caught">0</b> / 20 bugs found</span>
           <span class="now" id="now">Scanning…</span>
         </figcaption>
       </figure>

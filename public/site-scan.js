@@ -3,6 +3,9 @@
 // actual); "Show all" reveals the rest.
 (() => {
   const $ = (id) => document.getElementById(id);
+  // A link sent from the showcase scan bar (?url=...) fills the box and scrolls to it.
+  const sent = new URLSearchParams(location.search).get('url');
+  if (sent && $('scan-url')) { $('scan-url').value = sent; $('site-scan')?.scrollIntoView(); }
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text != null) n.textContent = text;
