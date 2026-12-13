@@ -130,12 +130,90 @@ var LedgerlineEngine = (() => {
     }
   });
 
+  // lib/demo-bank/generated-bugs.js
+  var require_generated_bugs = __commonJS({
+    "lib/demo-bank/generated-bugs.js"(exports, module) {
+      "use strict";
+      init_buffer_shim();
+      var OPS = Object.freeze({
+        // Lockout after `threshold` failures instead of 3.
+        "lockout-threshold": { threshold: { int: [4, 20] } },
+        // An unknown username gets the generic message but a different HTTP status.
+        "enumeration-status": { status: { oneOf: [403, 404] } },
+        // Unknown usernames are never locked out, so a 423 tells you the username exists.
+        "enumeration-lockout": {},
+        // Signing out doesn't end the session server-side: the old cookie still works.
+        "session-survives-logout": {},
+        // Amounts of `minDollars` or more go through floating point and lose a cent.
+        "float-above-threshold": { minDollars: { int: [1, 1e3] } },
+        // The daily transfer limit enforced is `limitDollars`, not $2,500.
+        "daily-limit-raised": { limitDollars: { int: [2600, 1e5] } },
+        // Memos are cut at `maxChars` instead of 80.
+        "memo-truncated": { maxChars: { int: [1, 79] } },
+        // A $0.00 transfer is accepted and posted.
+        "zero-amount-accepted": {},
+        // The funds check lets an account go `marginCents` below zero.
+        "overdraft-margin": { marginCents: { int: [1, 1e6] } },
+        // The destination account's owner isn't checked: money can go to another customer.
+        "transfer-to-foreign-account": {},
+        // A Unicode minus sign (hex code point `codePoint`) is read as a negative amount.
+        "unicode-minus": { codePoint: { oneOf: ["2212", "FE63", "FF0D"] } }
+      });
+      var GENERATED_OPS = Object.freeze(Object.keys(OPS));
+      function checkParams(op, params) {
+        const spec = OPS[op];
+        const keys = Object.keys(params ?? {});
+        const extra = keys.filter((k) => !(k in spec));
+        if (extra.length) throw new Error(`GENERATED_BUGS: ${op} has no parameter(s) ${extra.join(", ")}`);
+        for (const [k, rule] of Object.entries(spec)) {
+          const v = params?.[k];
+          if (rule.int && !(Number.isInteger(v) && v >= rule.int[0] && v <= rule.int[1])) {
+            throw new Error(`GENERATED_BUGS: ${op}.${k} must be a whole number from ${rule.int[0]} to ${rule.int[1]}`);
+          }
+          if (rule.oneOf && !rule.oneOf.includes(v)) throw new Error(`GENERATED_BUGS: ${op}.${k} must be one of ${rule.oneOf.join(", ")}`);
+        }
+      }
+      function generatedSet(list = []) {
+        const byOp = /* @__PURE__ */ new Map();
+        for (const b of list) {
+          if (!b || typeof b !== "object") throw new Error("GENERATED_BUGS: each entry must be an object");
+          if (!/^FG-[A-Z0-9]{4,12}$/.test(String(b.id))) throw new Error(`GENERATED_BUGS: bad id ${b.id} (expected FG- and 4-12 letters or digits)`);
+          if (!OPS[b.op]) throw new Error(`GENERATED_BUGS: unknown operator ${b.op}. Use one of ${GENERATED_OPS.join(", ")}.`);
+          if (byOp.has(b.op)) throw new Error(`GENERATED_BUGS: operator ${b.op} planted twice`);
+          checkParams(b.op, b.params);
+          byOp.set(b.op, Object.freeze({ ...b.params ?? {} }));
+        }
+        return Object.freeze({
+          get: (op) => byOp.get(op) ?? null,
+          has: (op) => byOp.has(op),
+          size: byOp.size,
+          list: () => list.map((b) => ({ id: b.id, op: b.op, params: { ...b.params ?? {} } }))
+        });
+      }
+      var NO_GENERATED = generatedSet();
+      function parseGeneratedBugs(value) {
+        const text = String(value ?? "").trim();
+        if (!text) return NO_GENERATED;
+        let list;
+        try {
+          list = JSON.parse(text);
+        } catch {
+          throw new Error("GENERATED_BUGS must be a JSON array");
+        }
+        if (!Array.isArray(list)) throw new Error("GENERATED_BUGS must be a JSON array");
+        return generatedSet(list);
+      }
+      module.exports = { OPS, GENERATED_OPS, NO_GENERATED, generatedSet, parseGeneratedBugs };
+    }
+  });
+
   // lib/demo-bank/bank.js
   var require_bank = __commonJS({
     "lib/demo-bank/bank.js"(exports, module) {
       init_buffer_shim();
       var crypto = require_crypto_shim();
       var { BUG, NO_BUGS } = require_bugs();
+      var { NO_GENERATED } = require_generated_bugs();
       var RULES = Object.freeze({
         maxFailedLogins: 3,
         lockMinutes: 15,
@@ -156,21 +234,28 @@ var LedgerlineEngine = (() => {
           this.field = field;
         }
       };
-      function parseAmountToCents(input, bugs = NO_BUGS) {
-        const text = String(input ?? "").trim().replace(/,/g, "");
-        const format = bugs.has(BUG.NEGATIVE_AMOUNT) ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/;
+      function parseAmountToCents(input, bugs = NO_BUGS, gen = NO_GENERATED) {
+        let text = String(input ?? "").trim().replace(/,/g, "");
+        let negativeAllowed = bugs.has(BUG.NEGATIVE_AMOUNT);
+        const unicodeMinus = gen.get("unicode-minus");
+        if (unicodeMinus && text.startsWith(String.fromCodePoint(parseInt(unicodeMinus.codePoint, 16)))) {
+          text = `-${Array.from(text).slice(1).join("")}`;
+          negativeAllowed = true;
+        }
+        const format = negativeAllowed ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/;
         if (!format.test(text)) {
           throw new BankError(400, "Enter an amount like 25 or 25.50 (up to two decimal places)", "amount");
         }
         let cents;
-        if (bugs.has(BUG.FLOAT_ROUNDING)) {
+        const floatFrom = gen.get("float-above-threshold")?.minDollars;
+        if (bugs.has(BUG.FLOAT_ROUNDING) || floatFrom !== void 0 && Number(text) >= floatFrom) {
           cents = Math.trunc(Number(text) * 100);
         } else {
           const negative = text.startsWith("-");
           const [whole, fraction = ""] = text.replace("-", "").split(".");
           cents = (Number(whole) * 100 + Number(fraction.padEnd(2, "0"))) * (negative ? -1 : 1);
         }
-        if (cents === 0 || cents < 0 && !bugs.has(BUG.NEGATIVE_AMOUNT)) {
+        if (cents === 0 && !gen.has("zero-amount-accepted") || cents < 0 && !negativeAllowed) {
           throw new BankError(400, "Amount must be more than $0.00", "amount");
         }
         if (cents > RULES.maxAmountCents) throw new BankError(400, "Amount is too large", "amount");
@@ -204,9 +289,10 @@ var LedgerlineEngine = (() => {
       }
       var Bank = class {
         /** `bugs`: the seeded defects to switch on (see bugs.js). Default: none, the correct bank. */
-        constructor({ now = () => /* @__PURE__ */ new Date(), bugs = NO_BUGS } = {}) {
+        constructor({ now = () => /* @__PURE__ */ new Date(), bugs = NO_BUGS, generated = NO_GENERATED } = {}) {
           this.now = now;
           this.bugs = bugs;
+          this.gen = generated;
           this.reset();
         }
         reset() {
@@ -291,7 +377,9 @@ var LedgerlineEngine = (() => {
           const ok = customer && typeof password === "string" && !password.includes("\0") && sameHash(hashPassword(password, customer.salt), customer.passwordHash);
           if (!ok) {
             state.failures += 1;
-            if (state.failures >= RULES.maxFailedLogins && !this.bugs.has(BUG.LOCKOUT_NOT_ENFORCED)) {
+            const maxFailures = this.gen.get("lockout-threshold")?.threshold ?? RULES.maxFailedLogins;
+            const neverLock = this.bugs.has(BUG.LOCKOUT_NOT_ENFORCED) || !customer && this.gen.has("enumeration-lockout");
+            if (state.failures >= maxFailures && !neverLock) {
               state.lockedUntil = nowMs + RULES.lockMinutes * 6e4;
               state.failures = 0;
               this.loginAttempts.set(key, state);
@@ -301,7 +389,7 @@ var LedgerlineEngine = (() => {
             if (this.bugs.has(BUG.USERNAME_ENUMERATION)) {
               throw new BankError(401, customer ? "Incorrect password" : "No account found with that username");
             }
-            throw new BankError(401, "Invalid username or password");
+            throw new BankError(!customer && this.gen.get("enumeration-status")?.status || 401, "Invalid username or password");
           }
           this.loginAttempts.delete(key);
           const token = crypto.randomBytes(24).toString("hex");
@@ -309,6 +397,7 @@ var LedgerlineEngine = (() => {
           return { token, customer };
         }
         logout(token) {
+          if (this.gen.has("session-survives-logout")) return;
           this.sessions.delete(token);
         }
         /**
@@ -332,6 +421,12 @@ var LedgerlineEngine = (() => {
         // ---------------------------------------------------------------- accounts
         accountsFor(customer) {
           return customer.accountIds.map((id) => this.accounts.get(id));
+        }
+        /** Any account by id (404 if none). Only the arena's transfer-to-foreign-account bug uses it. */
+        anyAccount(accountId) {
+          const account = this.accounts.get(accountId);
+          if (!account) throw new BankError(404, "Account not found");
+          return account;
         }
         /** 404, not 403, for someone else's account: don't confirm that it exists. */
         ownedAccount(customer, accountId) {
@@ -379,24 +474,26 @@ var LedgerlineEngine = (() => {
             }
             return { ...saved.result, replayed: true };
           }
-          const amountCents = parseAmountToCents(amount, this.bugs);
+          const amountCents = parseAmountToCents(amount, this.bugs, this.gen);
           if (memo !== void 0 && memo !== null && typeof memo !== "string") {
             throw new BankError(400, "Memo must be text", "memo");
           }
           const from = this.ownedAccount(customer, fromAccountId);
-          const to = this.ownedAccount(customer, toAccountId);
+          const to = this.gen.has("transfer-to-foreign-account") ? this.anyAccount(toAccountId) : this.ownedAccount(customer, toAccountId);
           if (from.id === to.id) throw new BankError(400, "Choose two different accounts", "toAccountId");
-          const overdrawn = this.bugs.has(BUG.EXACT_BALANCE_REJECTED) ? amountCents >= from.balanceCents : amountCents > from.balanceCents;
+          const available = from.balanceCents + (this.gen.get("overdraft-margin")?.marginCents ?? 0);
+          const overdrawn = this.bugs.has(BUG.EXACT_BALANCE_REJECTED) ? amountCents >= available : amountCents > available;
           if (overdrawn) {
             throw new BankError(422, `Insufficient funds: ${from.name} has ${formatCents(from.balanceCents)} available`, "amount");
           }
           const usedToday = this.bugs.has(BUG.DAILY_LIMIT_PER_TRANSFER) ? 0 : this.transferredToday(customer);
-          if (usedToday + amountCents > RULES.dailyTransferLimitCents) {
+          const enforcedLimit = (this.gen.get("daily-limit-raised")?.limitDollars ?? RULES.dailyTransferLimitCents / 100) * 100;
+          if (usedToday + amountCents > enforcedLimit) {
             const left = RULES.dailyTransferLimitCents - usedToday;
             throw new BankError(422, `Daily transfer limit is ${formatCents(RULES.dailyTransferLimitCents)}. You can transfer ${formatCents(left)} more today.`, "amount");
           }
           const id = this.nextId("trf_");
-          const note = truncateChars(String(memo ?? ""), RULES.maxMemoLength);
+          const note = truncateChars(String(memo ?? ""), this.gen.get("memo-truncated")?.maxChars ?? RULES.maxMemoLength);
           from.balanceCents -= amountCents;
           to.balanceCents += amountCents;
           const transfer = {

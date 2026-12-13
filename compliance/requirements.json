@@ -309,6 +309,13 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-2 test completion (confirmation and regression testing)",
       "risk": "P2"
+    },
+    {
+      "id": "R45",
+      "title": "The public results page shows the latest CI result and its playground enforces the same bank rules",
+      "category": "Reporting",
+      "control": "Functional; WCAG 2.1 Level AA",
+      "risk": "P3"
     }
   ]
 }

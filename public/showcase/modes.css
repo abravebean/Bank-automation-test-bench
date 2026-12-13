@@ -121,6 +121,7 @@ body:not([data-mode="one"]) [data-show="one"], body:not([data-mode="think"]) [da
 .siteform { display: flex; gap: 10px; flex-wrap: wrap; }
 .siteform input { flex: 1; min-width: 220px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
 .verify { margin-top: 14px; }
+.verify[hidden], .card[hidden] { display: none; }
 .card { margin-top: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 20px; }
 .card .head { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
 .card .overall { font: 800 64px/1 system-ui; }

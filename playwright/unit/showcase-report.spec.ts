@@ -33,6 +33,39 @@ test('grades a page from its headers and HTML', () => {
   expect(bare[2].findings.some((f: { text: string }) => f.text.includes('1 of 1 images'))).toBe(true);
 });
 
+test('no images reads as nothing to fix, not "All 0 images"', () => {
+  const cats = gradePage({ url: new URL('https://example.com/'), ms: 100, bytes: 1000, headers: {}, body: '<html lang="en"><h1>x</h1></html>' });
+  const texts = cats[2].findings.map((f: { text: string }) => f.text);
+  expect(texts).toContain('No images, so nothing needs alt text');
+  expect(texts.join(' ')).not.toContain('All 0');
+});
+
+test('a CSP in a meta tag counts, but its frame-ancestors does not stop framing', () => {
+  const body = `<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-ancestors 'none'"></head></html>`;
+  const sec = gradePage({ url: new URL('https://example.com/'), ms: 100, bytes: 1000, headers: {}, body })[0].findings.map((f: { text: string }) => f.text);
+  expect(sec).toContain('Has a Content Security Policy against injected scripts (in a meta tag)');
+  expect(sec).toContain('Other sites can frame this page (clickjacking risk)');
+});
+
+test('compressed pages are decoded, so size and HTML checks see the real page', async () => {
+  const zlib = require('zlib');
+  const { decode } = require('../../lib/showcase/report');
+  const html = '<html lang="en"><title>t</title></html>'.repeat(50);
+  expect((await decode(zlib.brotliCompressSync(html), 'br')).toString()).toBe(html);
+  expect((await decode(zlib.gzipSync(html), 'gzip')).toString()).toBe(html);
+  expect((await decode(zlib.deflateSync(html), 'deflate')).toString()).toBe(html);
+  expect((await decode(zlib.deflateRawSync(html), 'deflate')).toString()).toBe(html);
+  expect((await decode(Buffer.from(html), undefined)).toString()).toBe(html);
+  expect((await decode(Buffer.from('not gzip'), 'gzip')).length).toBe(0);
+  // A page bigger than the cap keeps its first part, not nothing.
+  const big = await decode(zlib.gzipSync('<html lang="en">' + 'a'.repeat(50_000)), 'gzip', 1000);
+  expect(big.length).toBe(1000);
+  expect(big.toString().startsWith('<html lang="en">')).toBe(true);
+  // A cut-off stream keeps what decoded.
+  const cut = zlib.gzipSync('<title>x</title>' + 'b'.repeat(100_000)).subarray(0, 200);
+  expect((await decode(cut, 'gzip')).toString().startsWith('<title>x</title>')).toBe(true);
+});
+
 test.describe('owner sites skip the token step', () => {
   const { isTrustedHost } = require('../../lib/showcase/report');
   test('the domain and its subdomains are trusted; look-alikes are not', () => {
