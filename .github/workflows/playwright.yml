@@ -269,8 +269,10 @@ jobs:
           name: postman-report
           path: _site/api
 
-      - name: Add the landing page and its images
-        run: cp site/index.html docs/demo.gif docs/demo-bank.png _site/
+      - name: Add the landing page, its images and the Verdict demo
+        run: |
+          cp site/index.html docs/demo.gif docs/demo-bank.png _site/
+          mkdir -p _site/verdict && cp verdict/index.html _site/verdict/
 
       - uses: actions/upload-pages-artifact@v3
         with:

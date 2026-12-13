@@ -39,6 +39,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | If you want to see… | Open |
 | --- | --- |
+| **Verdict:** a credit decision tester that finds the wrong variable, across Dev, QA and Prod | [`verdict/`](verdict/) · [live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/) |
 | Requirements traced to tests, with evidence | [Live compliance report](https://abravebean.github.io/Bank-automation-test-bench/compliance/) · [`compliance/requirements.json`](compliance/requirements.json) |
 | Test strategy and risk-based priorities | [`TEST_PLAN.md`](TEST_PLAN.md) |
 | Banking business rules, IDOR, race conditions | [`playwright/bank/bank-api.spec.ts`](playwright/bank/bank-api.spec.ts) |
@@ -103,6 +104,7 @@ Tests are only useful if they find problems. These were found while building the
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
 - [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
+- [Site scan: find bugs on any website](#site-scan-find-bugs-on-any-website)
 - [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
 - [Defect tickets with proof](#defect-tickets-with-proof)
 - [Compliance Evidence Report](#compliance-evidence-report)
@@ -500,6 +502,37 @@ How to read these rows:
 - **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
   checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
   hasn't run yet.
+
+## Site scan: find bugs on any website
+
+Point it at any website's link, or paste its HTML. No source code and no API key needed.
+
+```bash
+npm run scan -- https://example.com              # one page
+npm run scan -- https://example.com --pages 5    # plus 4 more pages from the same site
+npm run scan -- https://example.com --ui-only    # only what visitors see and click (faster)
+npm run scan -- https://example.com --pictures 20 # marked-up screenshots of the worst 20 bugs (default 10)
+npm run scan -- saved-page.html                  # HTML you saved or copied
+pbpaste | npm run scan -- -                      # HTML on the clipboard (macOS)
+```
+
+Or use the **Scan any website** panel on the [Bug Hunt tab](http://localhost:3000/bug-hunt.html) (it only answers requests from your own machine, because it fetches whatever URL it is given). It shows each step live while it scans, then the worst 3 bugs as cards: a screenshot with a red box and numbered arrow on the problem, steps to recreate, expected and actual. **Show all** reveals the rest. Reports are saved to `reports/site-scan/` as Markdown and JSON.
+
+It opens each page in headless Chromium at desktop (1366×900), tablet (820×1180) and phone (390×844) size, saves a screenshot of each, and reports, by severity:
+
+| Type | What it catches |
+|---|---|
+| ui | At each size: sideways scrolling (and which element is too wide), cut-off text, text drawn over other text, stretched or squashed images, popups or banners covering a third of the screen, running off the edge of the screen, or see-through so page text shows behind them, and buttons drawn on top of each other. On a phone: tap targets under 24×24 px that are crowded together (WCAG 2.5.8), text under 11 px, and a menu that is hidden with no button to open it, or a button that doesn't open it (open = `aria-expanded="true"` or more items appear). Sideways scrolling only counts when a visitor can actually scroll, and screen-reader-only text, 0 px icon labels and links inside sentences are left out. Clicks every menu button and toggle (never links, form submits or cookie buttons) and reports ones that do nothing or throw an error. Also broken images, placeholder text (`lorem ipsum`, `undefined`, `[object Object]`) and a missing viewport tag. The same problem at several sizes is one finding ("on desktop, a tablet and a phone") |
+| keyboard | Tabs through the first 15 stops and reports focus you can't see |
+| a11y | Every axe-core rule: missing alt text, unlabelled fields, low contrast, bad ARIA, duplicate ids |
+| links | Dead links (404, 410, 5xx, no answer) and links that go nowhere (`href="#"`) |
+| console | JavaScript errors and uncaught exceptions |
+| network | Failed requests, `http://` content on an `https://` page, files over 1 MB |
+| performance | Server response time, LCP, layout shift (CLS), load time, page weight, request count, against Google's Core Web Vitals lines |
+| seo | Missing title, description or `<h1>` |
+| spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
+
+Tests: `npm run test:site-scan` scans a page with 26 planted bugs and a clean page that must come back empty. Every finding comes with steps to recreate, expected and actual, in the Markdown report, the JSON and the dashboard. The worst 10 (or `--pictures N`) also get a screenshot taken at the size the bug was found, scrolled to the element or misspelt word, with a box and an arrow on it ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
 
 ## AI exploratory tester and security suite
 
