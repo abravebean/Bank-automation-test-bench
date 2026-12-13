@@ -25,7 +25,7 @@
     "bddgen": "bddgen",
     "test:bdd": "bddgen && playwright test --project=bdd-login --project=bdd-recorder",
     "test:bank": "bddgen && playwright test --project=bank --project=bdd-bank",
-    "site:build": "esbuild lib/demo-bank/bank.js --bundle --format=iife --global-name=LedgerlineEngine --alias:crypto=./site/src/crypto-shim.js --platform=browser --target=es2020 --outfile=site/dist/ledgerline-engine.js",
+    "site:build": "esbuild lib/demo-bank/bank.js --bundle --format=iife --global-name=LedgerlineEngine --alias:crypto=./site/src/crypto-shim.js --inject:./site/src/buffer-shim.js --platform=browser --target=es2020 --outfile=site/dist/ledgerline-engine.js",
     "site:preview": "npm run -s site:build && node scripts/serve-site.js",
     "test:mutant": "playwright test --project=unit --project=api --project=bank --grep @R32",
     "demo:mutant": "bash scripts/mutant-bank-demo.sh all",

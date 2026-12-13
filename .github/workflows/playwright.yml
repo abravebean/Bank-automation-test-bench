@@ -355,7 +355,7 @@ jobs:
 
       # The playground runs Ledgerline's real rules engine (lib/demo-bank/bank.js) in the visitor's browser.
       - name: Build the playground engine
-        run: npx --yes esbuild@0.28.2 lib/demo-bank/bank.js --bundle --format=iife --global-name=LedgerlineEngine --alias:crypto=./site/src/crypto-shim.js --platform=browser --target=es2020 --outfile=_site/ledgerline-engine.js
+        run: npx --yes esbuild@0.28.2 lib/demo-bank/bank.js --bundle --format=iife --global-name=LedgerlineEngine --alias:crypto=./site/src/crypto-shim.js --inject:./site/src/buffer-shim.js --platform=browser --target=es2020 --outfile=_site/ledgerline-engine.js
 
       - name: Add the landing page, requirement catalog, its images and the Verdict demo
         run: |
