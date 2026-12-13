@@ -1,0 +1,38 @@
+name: Verdict nightly
+on:
+  push:
+    branches: [main]
+    paths: ['verdict/**', '.github/workflows/verdict-*.yml']
+  pull_request:
+    paths: ['verdict/**', '.github/workflows/verdict-*.yml']
+  schedule:
+    - cron: "17 9 * * *"   # every night, 3:17 am Denver time
+  workflow_dispatch: {}
+
+defaults:
+  run:
+    working-directory: verdict
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the tester (hand-checked answers, planted bugs, coverage)
+        run: node test.js
+      - name: Run every test person and write the one-page summary
+        # For a real engine, use: ENGINE_URL=${{ secrets.ENGINE_URL }} node report.js
+        run: BUGS=off node report.js
+      - name: Show the summary on the run page
+        if: always()
+        run: cat reports/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: verdict/reports/
+          retention-days: 90

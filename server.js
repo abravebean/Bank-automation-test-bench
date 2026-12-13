@@ -126,7 +126,8 @@ app.get('/compliance', (req, res) => {
     <a href="/compliance/" aria-current="page">Compliance report</a></nav><h1>Compliance report</h1></header>
     <main><p>No report yet. Run <code>npm run test:compliance</code>, then reload this page.</p></main></div></body></html>`);
 });
-app.use(express.json());
+const jsonBody = express.json();
+app.use((req, res, next) => (req.path === '/api/site-scan' ? next() : jsonBody(req, res, next))); // site scan takes up to 5 MB of pasted HTML
 
 function loadTests() {
   return fs
@@ -224,6 +225,37 @@ function localOnly(req, res, next) {
   }
   next();
 }
+
+// Site scan (Bug Hunt tab): find bugs on any website from a link or pasted HTML.
+// It opens a browser and fetches any URL you give it, so like the recorder it only
+// answers this machine (a public server must not fetch URLs for strangers).
+let siteScanBusy = false;
+app.post('/api/site-scan', express.json({ limit: '5mb' }), async (req, res) => {
+  const ip = req.socket.remoteAddress || '';
+  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+    return res.status(403).json({ error: 'Site scan only runs on your own machine (localhost). Use npm run scan instead.' });
+  }
+  const { url, html, baseUrl, pages, uiOnly } = req.body || {};
+  if (!url && !html) return res.status(400).json({ error: 'Give a url or some html' });
+  if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'url must start with http:// or https://' });
+  if (siteScanBusy) return res.status(429).json({ error: 'A scan is already running; try again in a moment' });
+  siteScanBusy = true;
+  // Streams newline-delimited JSON: {"progress": "..."} lines while it works, then {"report": {...}}.
+  res.type('application/x-ndjson');
+  const send = (obj) => res.write(`${JSON.stringify(obj)}\n`);
+  try {
+    const { scanSite } = require('./lib/site-scan');
+    const target = url ? { url, pages: Math.min(Math.max(Number(pages) || 1, 1), 10) } : { html: String(html), baseUrl };
+    const annotate = Math.min(Math.max(Number(req.body.pictures) || 10, 0), 30);
+    const report = await scanSite(target, { uiOnly: Boolean(uiOnly), annotate, onProgress: (m) => send({ progress: m }) });
+    send({ report });
+  } catch (err) {
+    send({ error: String(err.message).split('\n')[0] });
+  } finally {
+    res.end();
+    siteScanBusy = false;
+  }
+});
 
 function sendError(res, err) {
   res.status(err.status || 500).json({ error: err.message });
