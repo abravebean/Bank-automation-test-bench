@@ -1,6 +1,9 @@
 /* Landing page (index.html): the hook, the animated double-click demo, and the plain-language
    sections above the live demos. Colours and fonts come from arena.css. */
 
+/* The sticky header must stay above the page: main and .bar share z-index 2 in arena.css. */
+.bar { z-index: 20; }
+
 /* ------------------------------------------------------------ hero with the demo */
 .hero2 { flex-direction: row; align-items: center; gap: clamp(32px, 5vw, 80px); max-width: 1440px; margin: 0 auto; padding-top: 8vh; }
 .hero2 .hero-copy { flex: 1 1 560px; min-width: 0; }
