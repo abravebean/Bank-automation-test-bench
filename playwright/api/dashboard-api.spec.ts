@@ -96,3 +96,32 @@ test.describe('POST /api/tests/:name/run', () => {
     }
   });
 });
+
+test.describe('Run queue', { tag: '@R27' }, () => {
+  test('two runs requested together both finish, and only one runs at a time', async ({ request }) => {
+    test.setTimeout(120_000);
+    const run = () => request.post('/api/tests/invalid-login-rejected-playwright/run', { timeout: 110_000 });
+    let peakActive = 0;
+    let finished = false;
+    const sample = (async () => {
+      while (!finished) {
+        const { runs } = await (await request.get('/api/health')).json();
+        peakActive = Math.max(peakActive, runs.active);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    })();
+    const [a, b] = await Promise.all([run(), run()]).finally(() => (finished = true));
+    await sample;
+
+    expect(peakActive).toBe(1);
+    const streams = [parseNdjson(await a.text()), parseNdjson(await b.text())];
+    for (const events of streams) {
+      expect([a.status(), b.status()]).toEqual([200, 200]);
+      expect(events.filter((e) => e.type === 'result')).toHaveLength(1);
+      expect(events[events.length - 1]?.type).toBe('result');
+    }
+    // They overlapped, so at least one of them waited and said so.
+    const queued = streams.filter((events) => events.some((e) => e.type === 'log' && (e as LogEvent).message.startsWith('Queued')));
+    expect(queued.length).toBeGreaterThanOrEqual(1);
+  });
+});

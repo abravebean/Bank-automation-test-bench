@@ -11,13 +11,13 @@ module.exports = {
   engine: 'playwright',
   area: 'Login',
   description: 'Playwright version: logs in with valid credentials and confirms the welcome screen appears.',
-  async run(log) {
+  async run(log, signal) {
     if (!BANK_URL || !USERNAME || !PASSWORD) {
       throw new Error('Missing BANK_URL / BANK_USERNAME / BANK_PASSWORD in .env');
     }
 
     log('Launching Chromium (Playwright)...');
-    const { browser, page } = await launchPage();
+    const { browser, page } = await launchPage({ signal });
     try {
       const loginPage = new LoginPage(page);
 

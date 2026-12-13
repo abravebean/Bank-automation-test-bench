@@ -1,0 +1,49 @@
+name: Verdict environments
+on:
+  push:
+    branches: [main]
+    paths: ['verdict/**', '.github/workflows/verdict-*.yml']
+  pull_request:
+    paths: ['verdict/**', '.github/workflows/verdict-*.yml']
+  schedule:
+    - cron: "47 9 * * *"   # nightly, after the main suite
+  workflow_dispatch: {}
+
+defaults:
+  run:
+    working-directory: verdict
+
+jobs:
+  # One job per environment, run side by side (a "matrix build").
+  each-env:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, qa, prod-east, prod-west]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the fake bureau and the ${{ matrix.env }} environment
+        run: docker compose -f docker-compose.envs.yml up -d --build --wait bureau ${{ matrix.env }}
+      - name: Test ${{ matrix.env }}
+        run: node run-envs.js --demo --env ${{ matrix.env }}
+      - name: Post the result
+        if: always()
+        run: cat reports/ENVIRONMENTS-${{ matrix.env }}.md >> "$GITHUB_STEP_SUMMARY"
+
+  # All environments together, to check they give the same decisions.
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: docker compose -f docker-compose.envs.yml up -d --build --wait
+      - run: node run-envs.js --demo
+      - if: always()
+        run: cat reports/ENVIRONMENTS.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: environment-evidence, path: verdict/reports/, retention-days: 90 }

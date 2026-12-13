@@ -1,0 +1,413 @@
+{
+ "target": "Ledgerline (local build, same code as bank.kevinvtran.dev)",
+ "account": "Fresh test customer 'Maria-Guadalupe Fernández-Oyelaran 🚀' created with the test hook; no real data",
+ "date": "2026-12-12",
+ "method": "Playwright-driven walkthrough of every built flow as 7 personas: desktop, 320 px and 375 px phones, keyboard only, 200% zoom, 3 s latency, offline, session expiry, two tabs, long names and emoji. Every item below was observed in a run or is shown in the code (file:line).",
+ "bugs": [
+  {
+   "n": 1,
+   "t": "Offline or dropped request freezes the Login button forever",
+   "flow": "Sign in",
+   "persona": "Mobile on bad Wi-Fi, Impatient",
+   "sev": "Blocker",
+   "steps": "Fill username and password; lose the network; press Login",
+   "exp": "A message like \"No connection. Check your internet and try again\", with the button usable again",
+   "act": "Nothing. No message, and the Login button stays disabled until the page is reloaded",
+   "why": "The user thinks the bank is broken or their password is wrong, and has no way forward except guessing to refresh",
+   "fix": "Wrap fetch in try/finally: always re-enable the button, and show a connection error in the existing alert",
+   "ev": "public/bank/app.js:37 (button.disabled is never reset when fetch throws)",
+   "shot": null
+  },
+  {
+   "n": 2,
+   "t": "Dropped request freezes the Transfer button with no error, so the user can't tell if money moved",
+   "flow": "Transfer",
+   "persona": "Mobile on bad Wi-Fi, Nervous",
+   "sev": "Critical",
+   "steps": "Sign in; Transfer money; enter 5; lose the network; press Transfer",
+   "exp": "\"We couldn't reach the bank. Your money has not moved.\" and a working Retry",
+   "act": "Silent. The button stays disabled, no error, no receipt",
+   "why": "Money plus uncertainty is the worst combination: users retry from another device or call support",
+   "fix": "try/finally around the request; on network failure say clearly that nothing moved, keep the same Idempotency-Key so a retry is safe",
+   "ev": "public/bank/app.js:108",
+   "shot": "ux-shots/12-offline-transfer.jpg"
+  },
+  {
+   "n": 3,
+   "t": "Session expiry mid-transfer drops you on the login page with no explanation and loses what you typed",
+   "flow": "Transfer / session timeout",
+   "persona": "Older, cautious; Distracted",
+   "sev": "Critical",
+   "steps": "Start a transfer, type amount 40 and a memo; wait 15+ minutes; press Transfer; sign in again",
+   "exp": "\"You were signed out for your security. Sign in to finish your transfer\", then back on the transfer with the fields kept",
+   "act": "Login page with no message. After signing in you land on Accounts; amount and memo are gone",
+   "why": "Feels like a crash. The user has to redo the task and may wonder whether the first attempt went through",
+   "fix": "On 401 show a 'signed out for inactivity' notice, remember the hash (and draft fields) and return there after sign-in",
+   "ev": "public/bank/app.js:46 and :263",
+   "shot": "ux-shots/10-session-expired.jpg"
+  },
+  {
+   "n": 4,
+   "t": "No review step before money moves",
+   "flow": "Transfer",
+   "persona": "Nervous, First-time",
+   "sev": "Major",
+   "steps": "Fill From, To, Amount; press Transfer",
+   "exp": "A summary (from, to, amount, when) with Confirm and Edit",
+   "act": "The transfer is sent immediately on the first press",
+   "why": "One mistyped zero is a real transfer. The in-app assistant asks for confirmation but the main form doesn't, which is inconsistent",
+   "fix": "Add a one-screen review step (or make the button read 'Review transfer'); reuse the assistant's Confirm pattern",
+   "ev": "public/bank/app.js:103",
+   "shot": null
+  },
+  {
+   "n": 5,
+   "t": "Slow network: blank screen on load and buttons that seem to do nothing",
+   "flow": "Dashboard / Transfer",
+   "persona": "Mobile on bad Wi-Fi, Impatient",
+   "sev": "Major",
+   "steps": "Load the bank with 3 s API latency; then press Transfer money",
+   "exp": "A skeleton or spinner, and immediate feedback after a click",
+   "act": "Only the demo banner for 3+ seconds. Clicking Transfer money keeps showing Accounts until data arrives",
+   "why": "Users click again, go Back, or assume the app is frozen",
+   "fix": "Show the target view at once with a loading state; add aria-busy and a small spinner on buttons",
+   "ev": "public/bank/app.js:267 (route awaits the API before showing anything)",
+   "shot": "ux-shots/18-slow-first-paint.jpg"
+  },
+  {
+   "n": 6,
+   "t": "Assistant button covers the Transfer money button on small phones",
+   "flow": "Dashboard",
+   "persona": "Mobile one-handed",
+   "sev": "Major",
+   "steps": "Sign in on a 320 px wide phone",
+   "exp": "Primary action fully visible and tappable",
+   "act": "The floating 'Ask Ledger' pill overlaps 'Transfer money' (measured overlap at 320 px)",
+   "why": "Thumb taps on the main action can open the chat instead",
+   "fix": "Reserve bottom padding equal to the pill height on small screens, or shrink the pill to an icon + label below 360 px",
+   "ev": "public/bank/bank.css:190",
+   "shot": "ux-shots/14-mobile-320-accounts.jpg"
+  },
+  {
+   "n": 7,
+   "t": "On mobile the chat panel covers the transfer form and shows two 'Ask Ledger' buttons",
+   "flow": "Assistant",
+   "persona": "Mobile one-handed",
+   "sev": "Major",
+   "steps": "On a 320 px phone open Transfer, then open Ask Ledger",
+   "exp": "A full-screen chat sheet with one clear Close",
+   "act": "The panel floats over From/To/Amount, the placeholder is cut off ('Ask about your ba'), and the floating pill stays visible under it",
+   "why": "Users lose their place and can't see the amounts the assistant is talking about",
+   "fix": "Below 600 px make the panel a full-height sheet and hide the pill while it is open",
+   "ev": "public/bank/bank.css:190",
+   "shot": "ux-shots/16-mobile-320-chat.jpg"
+  },
+  {
+   "n": 8,
+   "t": "Receipt reference can't be found again",
+   "flow": "Transfer receipt / History",
+   "persona": "Nervous, Power user",
+   "sev": "Major",
+   "steps": "Make a transfer, note reference LL-1028; refresh, or open the account history",
+   "exp": "The reference on the history row (and a way back to the receipt)",
+   "act": "Refresh loses the receipt, and the history row shows no reference",
+   "why": "The one proof the user has disappears; support calls need it",
+   "fix": "Show the reference in history and keep the receipt reachable (e.g. #/transfers/LL-1028)",
+   "ev": "public/bank/app.js:165",
+   "shot": "ux-shots/06-receipt.jpg"
+  },
+  {
+   "n": 9,
+   "t": "Validation only fires on submit, and the error sits under Memo, not under Amount",
+   "flow": "Transfer form",
+   "persona": "Older, Screen-reader",
+   "sev": "Major",
+   "steps": "Type 'abc' in Amount, press Transfer",
+   "exp": "The error right under the Amount field as soon as you leave it",
+   "act": "Error appears 105 px below the Amount field, after the Memo field, only after submitting",
+   "why": "Users read top to bottom and miss errors that aren't next to the field",
+   "fix": "Move the alert directly under the amount input and validate on blur",
+   "ev": "public/bank/index.html:65",
+   "shot": "ux-shots/05-amount-error.jpg"
+  },
+  {
+   "n": 10,
+   "t": "Same account allowed in From and To",
+   "flow": "Transfer form",
+   "persona": "First-time",
+   "sev": "Minor",
+   "steps": "Pick Everyday Checking in both From and To, enter 10, Transfer",
+   "exp": "The To list hides the account chosen in From",
+   "act": "Accepted by the form, then 'Choose two different accounts' after a round trip",
+   "why": "An avoidable error message",
+   "fix": "Filter the To options by the From choice",
+   "ev": "public/bank/app.js:89",
+   "shot": null
+  },
+  {
+   "n": 11,
+   "t": "'$25' is rejected even though the field shows a $ sign",
+   "flow": "Transfer form",
+   "persona": "Older, First-time",
+   "sev": "Minor",
+   "steps": "Type $25 in Amount",
+   "exp": "Accepted as $25.00",
+   "act": "'Enter an amount like 25 or 25.50'",
+   "why": "Users naturally type the currency symbol; commas are already accepted, so this is inconsistent",
+   "fix": "Strip a leading $ (and spaces) before validating, as commas are",
+   "ev": "lib/demo-bank/bank.js:33",
+   "shot": null
+  },
+  {
+   "n": 12,
+   "t": "Memo silently cut at 80 characters",
+   "flow": "Transfer form",
+   "persona": "Power user",
+   "sev": "Minor",
+   "steps": "Paste a 120-character memo",
+   "exp": "A counter or a message",
+   "act": "Only 80 characters kept, no notice",
+   "why": "Users find a truncated memo in their history later",
+   "fix": "Show '0/80' under the field",
+   "ev": "public/bank/index.html:64",
+   "shot": null
+  },
+  {
+   "n": 13,
+   "t": "Unknown account shows an empty table instead of a helpful empty state",
+   "flow": "History",
+   "persona": "First-time",
+   "sev": "Minor",
+   "steps": "Open #/accounts/acc_doesnotexist",
+   "exp": "'We couldn't find that account' with a button back to your accounts",
+   "act": "Title 'Account not found' above empty column headers",
+   "why": "Looks broken rather than handled",
+   "fix": "Hide the table and show a one-line empty state",
+   "ev": "public/bank/app.js:154",
+   "shot": "ux-shots/08-not-found.jpg"
+  },
+  {
+   "n": 14,
+   "t": "Focus and page title don't move on navigation",
+   "flow": "All signed-in pages",
+   "persona": "Screen-reader, Keyboard",
+   "sev": "Minor",
+   "steps": "Sign in, then open Transfer, with a screen reader",
+   "exp": "Focus on the new page heading and a page title per view",
+   "act": "Focus falls back to <body>; the title stays 'Ledgerline (demo bank)' on every view",
+   "why": "Screen-reader users get no announcement that the page changed",
+   "fix": "On route change set document.title and focus the h1 (tabindex=-1)",
+   "ev": "public/bank/app.js:267",
+   "shot": null
+  },
+  {
+   "n": 15,
+   "t": "No skip link, and content outside landmarks",
+   "flow": "All pages",
+   "persona": "Keyboard, Screen-reader",
+   "sev": "Minor",
+   "steps": "Tab from the top of the accounts page; run axe on Transfer",
+   "exp": "'Skip to content' first; every element inside a landmark",
+   "act": "No skip link; axe reports 1 'region' violation",
+   "why": "Keyboard users tab through the header on every page",
+   "fix": "Add a skip link and put the banner and chat button inside landmarks",
+   "ev": "public/bank/index.html:13",
+   "shot": null
+  },
+  {
+   "n": 16,
+   "t": "Tap targets below 44 px",
+   "flow": "Header / Dashboard",
+   "persona": "Mobile one-handed, Older",
+   "sev": "Minor",
+   "steps": "Measure controls at 375 px",
+   "exp": "At least 44x44 px (WCAG 2.5.5 / Apple HIG)",
+   "act": "Logo link 30 px tall, Sign out 33 px, Transfer money 41 px",
+   "why": "Missed taps, especially one-handed",
+   "fix": "min-height: 44px on buttons and links",
+   "ev": "public/bank/bank.css:94",
+   "shot": null
+  },
+  {
+   "n": 17,
+   "t": "'Login', 'Sign in' and 'Sign out' used for the same idea",
+   "flow": "Sign in",
+   "persona": "First-time",
+   "sev": "Polish",
+   "steps": "Read the sign-in card",
+   "exp": "One verb everywhere",
+   "act": "Heading 'Sign in to online banking', button 'Login', header 'Sign out'",
+   "why": "Small, but inconsistency erodes trust in a bank",
+   "fix": "Button text 'Sign in'",
+   "ev": "public/bank/index.html:26",
+   "shot": "ux-shots/01-login.jpg"
+  },
+  {
+   "n": 18,
+   "t": "Header takes a third of a small screen",
+   "flow": "All signed-in pages",
+   "persona": "Mobile",
+   "sev": "Polish",
+   "steps": "Sign in at 320 px with a long name",
+   "exp": "Compact one-line header",
+   "act": "Logo, full name and Sign out wrap onto three rows (~190 px) before any content",
+   "why": "Balances fall below the fold",
+   "fix": "Hide the full name under 400 px or move it into a menu",
+   "ev": "public/bank/bank.css:219",
+   "shot": "ux-shots/14-mobile-320-accounts.jpg"
+  },
+  {
+   "n": 19,
+   "t": "No 'you've signed out' confirmation",
+   "flow": "Sign out",
+   "persona": "Nervous, shared-computer user",
+   "sev": "Polish",
+   "steps": "Press Sign out",
+   "exp": "'You've signed out' on the login page",
+   "act": "Login form only",
+   "why": "On a shared computer users aren't sure it worked",
+   "fix": "Show a one-line status on the login card after sign-out",
+   "ev": "public/bank/app.js:50",
+   "shot": null
+  },
+  {
+   "n": 20,
+   "t": "Assistant opens to an empty box",
+   "flow": "Assistant",
+   "persona": "First-time",
+   "sev": "Polish",
+   "steps": "Open Ask Ledger",
+   "exp": "A greeting and 2-3 example questions",
+   "act": "Empty conversation and a placeholder",
+   "why": "Users don't know what it can do",
+   "fix": "Seed a greeting with tappable suggestions",
+   "ev": "public/bank/app.js:227",
+   "shot": null
+  }
+ ],
+ "top10": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  8,
+  6,
+  7,
+  9,
+  14
+ ],
+ "flows": [
+  {
+   "f": "Sign in",
+   "clicks": 3,
+   "ease": 7,
+   "clarity": 7,
+   "trust": 5,
+   "notes": "Clear labels and a demo hint. Freezes offline, no forgot-password path (a locked-out user is told to wait 15 minutes with no other option), Login/Sign in wording."
+  },
+  {
+   "f": "Dashboard: accounts and balances",
+   "clicks": 0,
+   "ease": 8,
+   "clarity": 8,
+   "trust": 7,
+   "notes": "Balances and daily limit are clear. Blank while loading; chat pill overlaps the main button on small phones."
+  },
+  {
+   "f": "Transfer between own accounts",
+   "clicks": 5,
+   "ease": 7,
+   "clarity": 6,
+   "trust": 4,
+   "notes": "Good error copy, keeps the amount after an error, blocks double submits. No review step, error far from the field, silent failure offline, lost on session expiry."
+  },
+  {
+   "f": "Receipt",
+   "clicks": 0,
+   "ease": 6,
+   "clarity": 8,
+   "trust": 5,
+   "notes": "Amount, both new balances, reference. Gone on refresh; reference not in history; no 'make another transfer'."
+  },
+  {
+   "f": "Transaction history",
+   "clicks": 1,
+   "ease": 6,
+   "clarity": 7,
+   "trust": 7,
+   "notes": "Newest first, running balance, readable at 200% zoom. No search, filter or export; no reference column."
+  },
+  {
+   "f": "Ask Ledger assistant (transfer)",
+   "clicks": 3,
+   "ease": 7,
+   "clarity": 6,
+   "trust": 8,
+   "notes": "Asks for Confirm before moving money (better than the main form). Covers the page on mobile, empty first state."
+  },
+  {
+   "f": "Session timeout",
+   "clicks": null,
+   "ease": 3,
+   "clarity": 2,
+   "trust": 4,
+   "notes": "Times out correctly at 15 minutes, but silently, and loses the task in progress."
+  },
+  {
+   "f": "Sign out",
+   "clicks": 1,
+   "ease": 9,
+   "clarity": 6,
+   "trust": 7,
+   "notes": "Works and clears the chat. No confirmation message."
+  }
+ ],
+ "missing": [
+  "Sign-up / onboarding",
+  "Forgot password",
+  "Deposit and withdraw",
+  "Pay another person",
+  "Statements / export",
+  "Scheduled or automated payments",
+  "Settings / profile"
+ ],
+ "quickWins": [
+  "try/finally around every API call: re-enable buttons and show a connection error (fixes the two worst bugs, ~20 lines)",
+  "On 401 show 'You were signed out for inactivity' and return to the page you were on",
+  "Move the transfer error under the Amount field",
+  "Filter the To list by the From choice",
+  "Accept a leading $ in amounts",
+  "Rename the Login button to 'Sign in'",
+  "min-height: 44px for buttons and links; padding so the chat pill can't cover the main button",
+  "Set document.title and focus the h1 on every route change",
+  "Show the reference in each history row",
+  "Seed the assistant with a greeting and three example questions"
+ ],
+ "redesign": [
+  {
+   "f": "Transfer",
+   "idea": "One screen: big amount keypad first, From/To as two tappable cards with balances, then a review sheet ('Send $40.00 from Checking to Savings, arrives now') with Confirm. Receipt gets its own URL and a 'Make another' button."
+  },
+  {
+   "f": "Sign in",
+   "idea": "'Sign in' button, show-password toggle, 'Forgot password?' link, and plain-language errors for lockout ('Locked for 12 more minutes. Reset your password to get in now')."
+  },
+  {
+   "f": "Errors and connectivity",
+   "idea": "One shared request helper that shows a banner on offline/timeout, keeps buttons usable, and says explicitly whether money moved."
+  },
+  {
+   "f": "Mobile",
+   "idea": "Compact header, bottom tab bar (Accounts, Transfer, Assistant), assistant as a full-screen sheet."
+  }
+ ],
+ "clean": [
+  "Double-clicking Transfer posts once (button disabled + Idempotency-Key)",
+  "Amount kept after an error; commas accepted",
+  "Visible 3 px focus ring on every control",
+  "No horizontal scroll at 320 px; history table readable at 200% zoom",
+  "Session cookie HttpOnly + SameSite=Strict; idle timeout enforced at 15 minutes",
+  "Long names and emoji render correctly"
+ ]
+}

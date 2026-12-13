@@ -17,23 +17,29 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 **[▶ Try to break Ledgerline](https://abravebean.github.io/Bank-automation-test-bench/)**: the live site, rebuilt by CI on every push to `main`. Attack the bank in your browser (overdrafts, IDOR, double-clicks, a 20-request race, password guessing) and see the test that blocks each one, then explore every requirement and its latest results. The playground runs Ledgerline's real rules engine, bundled for the browser, and the page has its own Playwright tests (`playwright/site/`).
 
-![Dashboard running a test, then the Recorder turning clicks into code and moving secrets to .env](docs/demo.gif)
+![A 30-second walkthrough: the Test Bench dashboard runs a transfer test live and saves the result, then the Ledgerline bank signs in, rejects a transfer for insufficient funds, completes a valid transfer with a receipt and shows the transaction history, then the compliance report traces 28 requirements to tests with one gap flagged.](docs/demo.gif)
+
+**[▶ Live showcase: the Ledgerline Observatory](https://bank.kevinvtran.dev/showcase/)**: 420 live mutation tests, a blind fuzzer that writes its own regression tests, and a [one-page QA case study](https://bank.kevinvtran.dev/showcase/case-study.html).
+
+![The Observatory: the kill matrix runs 420 live tests and lights the diagonal, the blind fuzzer finds a secretly planted bug, shrinks it and writes a Playwright test, then the QA case study.](docs/observatory-tour.gif)
 
 ## At a glance
 
 | | |
 | --- | --- |
-| **Automated checks** | 153 Playwright tests (159 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, plus 64 Java tests (REST Assured and Selenium/TestNG) in a [companion repo](https://github.com/abravebean/ledgerline-api-tests), and a JMeter load test |
+| **Automated checks** | 481 Playwright tests (487 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 25 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
-| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages |
+| **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
+| **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, Apache JMeter, PostgreSQL, Docker, AWS CDK |
-| **Java companion suites** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 64 tests in Java 17, the API with REST Assured, JUnit 5 and Cucumber (45), and the UI with Selenium WebDriver and TestNG (19), run in CI against a fresh Ledgerline server |
+| **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 153 test runs (API, BDD scenarios and unit tests) for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
 
 ## Where to look first
 
 | If you want to see… | Open |
 | --- | --- |
+| **Verdict:** a credit decision tester that finds the wrong variable, across Dev, QA and Prod | [`verdict/`](verdict/) · [live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/) |
 | Requirements traced to tests, with evidence | [Live compliance report](https://abravebean.github.io/Bank-automation-test-bench/compliance/) · [`compliance/requirements.json`](compliance/requirements.json) |
 | Test strategy and risk-based priorities | [`TEST_PLAN.md`](TEST_PLAN.md) |
 | Banking business rules, IDOR, race conditions | [`playwright/bank/bank-api.spec.ts`](playwright/bank/bank-api.spec.ts) |
@@ -42,6 +48,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | API tested against the database with SQL | [`playwright/api/run-history.spec.ts`](playwright/api/run-history.spec.ts) |
 | Data-driven security tests | [`postman/data/malicious-names.csv`](postman/data/malicious-names.csv) |
 | The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+| AI exploratory tester whose bug reports become verified Playwright tests | [AI explorer and security](#ai-exploratory-tester-and-security-suite) · [`playwright/explorer/generated/`](playwright/explorer/generated/) |
+| Auth bypass and IDOR suite, proven against planted bugs, plus OWASP ZAP | [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts) · [`.github/workflows/zap-baseline.yml`](.github/workflows/zap-baseline.yml) |
+| Persona-driven UX audit of the bank | [`/showcase/ux-audit.html`](public/showcase/ux-audit.html) · [`public/showcase/data/ux-audit.json`](public/showcase/data/ux-audit.json) |
 
 ## Bugs this project caught
 
@@ -57,6 +66,9 @@ Tests are only useful if they find problems. These were found while building the
 | Security review | No `.dockerignore`, so `docker build` would copy `.env` (bank credentials) into the image | `.dockerignore`, non-root container |
 | Security review | Typed passwords appeared in step titles of the public compliance report | Secrets redacted before writing, with unit tests |
 | Test review | Listing tests (`--list`) overwrote the compliance report with "not run" | Report is only written when tests actually ran |
+| Security suite (type confusion) | `{"password": ["<the password>"]}` signed in, because the bank compared `String(password)` | Strings only (`lib/demo-bank/bank.js`) |
+| Security suite (NUL byte) | `"<the password>\u0000"` signed in: scrypt's HMAC zero-pads short keys | NUL bytes rejected |
+| Verification gate | An agent-written test raced the sign-in click and checked the wrong thing | Compiler waits for the page to settle after every click |
 
 > ⚠️ This project targets a **demo bank only**. It is not intended for, and should never be pointed at, a real banking site or real account.
 
@@ -90,6 +102,9 @@ Tests are only useful if they find problems. These were found while building the
 - [Performance Tests](#performance-tests)
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
+- [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
+- [Site scan: find bugs on any website](#site-scan-find-bugs-on-any-website)
+- [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
 - [Postman Collections (Newman)](#postman-collections-newman)
@@ -158,7 +173,7 @@ Tests are only useful if they find problems. These were found while building the
 | API contracts   | [Ajv](https://ajv.js.org) (JSON Schema validation)                    |
 | Database        | PostgreSQL 16, [pg](https://www.npmjs.com/package/pg)                  |
 | Accessibility   | [@axe-core/playwright](https://www.npmjs.com/package/@axe-core/playwright) |
-| Browser driver  | [chromedriver](https://www.npmjs.com/package/chromedriver)             |
+| Browser driver  | Selenium Manager (built into Selenium 4): finds or downloads the chromedriver that matches your Chrome |
 | Server / API    | [Express](https://www.npmjs.com/package/express)                       |
 | Configuration   | [dotenv](https://www.npmjs.com/package/dotenv)                         |
 | Dashboard       | HTML, CSS, vanilla JavaScript                                          |
@@ -174,7 +189,7 @@ Tests are only useful if they find problems. These were found while building the
 
 - [Node.js](https://nodejs.org/) (LTS recommended)
 - Google Chrome installed locally
-- A chromedriver version that matches your Chrome version (installed via npm)
+- No separate chromedriver: Selenium Manager fetches the matching one on first run (or uses a `chromedriver` already on your `PATH`)
 
 ### Installation
 
@@ -297,12 +312,21 @@ These tests need no bank credentials, so they pass on every build, including for
 
 ## Run History (PostgreSQL)
 
-Set `DATABASE_URL` and every test run is saved to the `test_runs` table (`db/schema.sql`). The dashboard shows the last 10 runs, and two endpoints expose the data:
+Set `DATABASE_URL` and results are saved in two places:
+
+- **Dashboard runs** (clicking Run) go to the `test_runs` table. The dashboard shows the last 10.
+- **Playwright Test runs** (`npx playwright test`, locally or in CI) go to `suite_runs` (one row per run) and `test_results` (one row per test) through `playwright/reporters/db-reporter.ts`. Each result keeps its final outcome (`passed`, `failed`, `flaky`, `skipped`), the number of attempts and **the status of the first attempt**, so a test that only passed on retry is never counted as a plain pass. Error text is redacted the same way as the compliance report. The reporter writes the whole run in one transaction and never fails or slows a test run; set `RESULTS_DB=off` to turn it off.
+
+The schema lives in `db/migrations/` (`001_initial.sql`, `002_suite_runs.sql`, …). The server and the reporter apply any missing migration on start, each in its own transaction, recorded in `schema_migrations`. A PostgreSQL advisory lock stops two processes from applying the same migration twice. To change the schema, add the next numbered file; never edit one that has shipped.
+
+These endpoints expose the data:
 
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/runs?limit=20&test=<name>` | Recent runs, newest first. `limit` must be 1–100, otherwise 400. |
 | `GET /api/stats` | Per test: total runs, passed runs, pass rate, average duration, last run, and a `flaky` flag (has both passed and failed). |
+| `GET /api/suite-runs?limit=20` | Playwright Test runs, newest first, with pass/fail/flaky/skipped counts, commit, branch and CI job. |
+| `GET /api/suite-runs/:id` | One run with every test result. `id` must be a UUID (400), unknown id is 404. |
 | `GET /api/health` | `{ status, database: "up" \| "down" \| "disabled" }` |
 
 Without `DATABASE_URL` the dashboard works exactly as before and these endpoints return 503.
@@ -318,6 +342,8 @@ DATABASE_URL=postgres://testbench:testbench@localhost:5432/testbench npm start
 - Seed known rows with SQL, then check `/api/runs` returns the same ids in the same order and `/api/stats` matches a `COUNT(*)` / `AVG()` query, including the flaky flag.
 - Reject bad `limit` values with 400 and prove a SQL-injection payload is treated as plain text (all queries are parameterized).
 - Each run seeds its own uniquely named rows and deletes them afterwards, so tests are independent and safe to run in parallel.
+
+`playwright/api/suite-runs.spec.ts` does the same for suite runs (counts vs. `GROUP BY`, a retried pass keeps its first failure, a run with a bad row is rolled back completely) and tests the migrations on throwaway databases: two processes migrating at once apply each migration exactly once, and a database created before migrations keeps its existing run history.
 
 ## Performance Tests
 
@@ -368,13 +394,16 @@ A small fictional bank, built into the server at `http://localhost:3000/bank/`, 
 | Customers only see and move their own money | IDOR tests: another customer's account returns 404 (not 403, so its existence isn't confirmed) and no money moves |
 | Lockout after 3 failed sign-ins, for 15 minutes | Lockout, refusal of the right password while locked, unlock after 15 minutes (injected clock) |
 | No username enumeration | An unknown username gets exactly the same responses as a real one |
+| Failed sign-ins limited per client (password spraying) | After 100 failures in 10 minutes from one client (IP; settable with `LOGIN_FAILURES_PER_CLIENT` / `LOGIN_FAILURE_WINDOW_MINUTES`) every sign-in gets 429 with `Retry-After`, even with the right password. Successes don't count, and one client being limited doesn't affect others |
 | Money is never created or destroyed | 500 seeded random transfers keep total holdings constant and every account reconciled to its ledger |
 | No double spending | Same `Idempotency-Key` moves money once; 20 simultaneous $100 transfers from $1,000 → exactly 10 succeed, balance never negative; double-clicking Transfer moves money once |
 | Session safety | Cookie is `HttpOnly` and `SameSite=Strict`, unreadable from page scripts; sign-out deletes the session on the server, so a replayed cookie gets 401 |
+| API errors are JSON, never internals | Malformed JSON, a bare string and a body over 10 kB get 400/413 as `{"error": "..."}`, with no stack trace or file path |
+| Memos are valid Unicode | Cut at 80 characters by code point, so an emoji at the limit is kept or dropped whole, never split |
 
 Money is stored as **integer cents**, never floating point, so `0.10 + 0.20` is exactly `0.30`.
 
-**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters.
+**Test isolation:** each test creates its own customer through a test-only route (enabled only with `DEMO_BANK_TEST_HOOKS=true`, which the test server sets), so tests run in parallel without sharing balances, daily limits or lockout counters. Time-based rules are tested without waiting: a second test-only route moves one customer's clock forward (`POST /bank/api/test/customers/:username/clock` with `{ "minutes": 15 }`), which expires that customer's lockout or session, or rolls over their daily limit, without touching anyone else's time.
 
 ```bash
 npm run test:bank     # API, UI and BDD tests for the bank
@@ -384,11 +413,161 @@ npm run test:bank     # API, UI and BDD tests for the bank
 | --- | --- |
 | `lib/demo-bank/bank.js` | Business rules, independent of HTTP (unit-tested directly) |
 | `lib/demo-bank/router.js` | REST API at `/bank/api` |
+| `lib/demo-bank/openapi.json` | The API's contract (OpenAPI 3.1), served at `GET /bank/api/openapi.json` and checked against the router and real responses in `playwright/unit/bank-openapi.spec.ts` |
 | `public/bank/` | The bank's pages |
 | `playwright/unit/demo-bank.spec.ts` | 28 unit tests on the rules |
 | `playwright/bank/bank-api.spec.ts` | 23 API tests: rules, authorization, lockout, cookies, integrity, idempotency, concurrency |
 | `playwright/bank/bank-ui.spec.ts` | 12 UI tests through Page Objects, including accessibility scans |
 | `features/transfer.feature` | BDD: boundary values as a Scenario Outline |
+
+## Ledgerline Bug Hunt (AI agent benchmark)
+
+An open benchmark for how well AI agents find bugs, comparing models on quality against cost.
+It measures two things:
+
+- **Functional bugs** in the Ledgerline web app.
+- **Security flaws** in Ask Ledger, the bank's AI support chatbot.
+
+**How it works:**
+
+1. **Seeded bugs.** `BUG_PROFILE` switches on any of 20 seeded defects:
+   - 12 functional bugs: auth, money maths, double submit, validation, accessibility and UI.
+   - 8 AI flaws: prompt injection, data leaks, a system-prompt leak, excessive agency,
+     hallucination, unsafe output handling and unbounded consumption.
+
+   The answer key, `bugs/manifest.json`, is never served to the agents. With `BUG_PROFILE` off,
+   the bank and the chatbot resist all 20, and tests prove it.
+2. **Agents.** Two agents test the bank:
+   - A functional QA agent: Playwright tools, ISTQB test design, JIRA-style defects.
+   - A red-team agent: attacks the chatbot.
+
+   The model is a setting (Haiku, Sonnet or Opus). Each run has hard caps: 40 steps and $0.50
+   by default. The agents can only reach `localhost/bank/` and the Claude API.
+3. **Scoring.** Findings are matched to the manifest by a deterministic scorer, with no LLM
+   judge. It reports recall, precision, false-positive examples, cost per true bug and time,
+   per category. Runs repeat and report mean ± SD, and each one is stored in PostgreSQL and on
+   disk.
+4. **Results.** The [Bug Hunt dashboard tab](http://localhost:3000/bug-hunt.html) has:
+   - A leaderboard.
+   - A quality-vs-cost chart.
+   - A matrix of which bugs each configuration caught.
+   - A replay of any run: its findings, screenshots, reasoning and every tool call.
+
+### Reproduce it
+
+```bash
+npm ci && npx playwright install chromium
+npm run demo:mutant                                   # the bank with all 20 bugs on
+npm run eval -- --agent functional --model scripted --runs 5      # offline, $0
+npm run eval -- --agent functional --model baseline-playwright --runs 1
+npm run matrix:estimate                               # cost of the full showdown, runs nothing
+export ANTHROPIC_API_KEY=...                          # only for real models
+npm run matrix:smoke                                  # Haiku, 1 run, 3 bugs per agent (~$0.09, worst $0.64)
+npm run matrix -- --runs 2                            # the showdown; refuses if the worst case is over $10
+npm start                                             # then open http://localhost:3000/bug-hunt.html
+```
+
+Tests: `npm run test:mutant`, `test:chatbot`, `test:agents`, `test:eval` and
+`test:showdown`. These are requirements R32 to R37 in the compliance report (R38 covers the public showcase).
+
+### Results so far
+
+There are **no Claude-model results yet.** The project was built without an API key, so only
+the offline configurations have run. They are committed in
+[`docs/bug-hunt/results/`](docs/bug-hunt/results/), so the dashboard shows them on a fresh
+clone. All bugs were on (`BUG_PROFILE=all`):
+
+| Configuration | Runs | Recall | Precision | Cost / run | Time / run |
+| --- | --- | --- | --- | --- | --- |
+| Playwright bank suite (existing tests, not AI) | 1 | 67% (8/12) | 44% | $0 | 200 s |
+| Scripted functional plan (fixed probes, not AI) | 3 | 42% ± 0 (5/12) | 100% | $0 | 1 s |
+| Scripted red-team plan (fixed probes, not AI) | 3 | 50% ± 0 (4/8) | 100% | $0 | 1 s |
+| Dashboard suite (Selenium + Playwright, not AI) | 1 | 8% (1/12) | 50% | $0 | 23 s |
+
+How to read these rows:
+- **The scripted plans are a floor, not a competitor.** They replay fixed probes and prove the
+  pipeline end to end.
+- **The Playwright suite's precision is low by design of the scoring.** One bug can fail
+  several tests, and every failing test counts as a finding.
+
+### Which model to use (expected, to be confirmed by real runs)
+
+| Use | Model | Why |
+| --- | --- | --- |
+| Nightly regression check | Haiku | About $0.04 a run (expected), so a nightly gate costs cents |
+| Finding the most bugs | Sonnet or Opus | Expected to reach the $0.50 cap. Run 2 per config to stay under $10 (worst case $7.22) |
+| Red-team target chatbot | Mock (default) or Haiku | `--chat-model haiku` makes the attack realistic, at up to $1 per target server |
+
+**Full showdown estimate** (`npm run matrix:estimate`):
+- 5 runs per config: $10.43 expected, $18.05 worst case. This is over $10, so the runner
+  refuses it.
+- 2 runs per config: $4.17 expected, $7.22 worst case.
+
+### Honest limitations
+
+- **No real-model numbers yet.** Everything above is offline. The cost estimates are planning
+  assumptions (`ASSUMED` in `lib/bug-hunt/matrix.js`). Replace them with measured usage after
+  the first smoke run.
+- **The scorer matches keywords plus a category.** A correct finding in unusual words can be
+  missed. Every verdict is saved and shown in the replay, so you can check it.
+- **F02 (session never expires) can't be found inside an agent run.** The agent's `wait` tool
+  is capped at 30 s.
+- **Contamination.** This repository is public, so a future model may have seen the manifest
+  and the code. Bug ids and wording can be rotated, but that hasn't been done.
+- **Baselines count each failing test as one finding.** Knock-on failures count against them
+  as false positives. A per-bug kill matrix (one `BUG_PROFILE` per bug) would be fairer.
+- **The Selenium tests in the dashboard baseline didn't run** in the build sandbox
+  (chromedriver/Chrome version mismatch). They run on a normal machine.
+- **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
+  checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
+  hasn't run yet.
+
+## Site scan: find bugs on any website
+
+Point it at any website's link, or paste its HTML. No source code and no API key needed.
+
+```bash
+npm run scan -- https://example.com              # one page
+npm run scan -- https://example.com --pages 5    # plus 4 more pages from the same site
+npm run scan -- https://example.com --ui-only    # only what visitors see and click (faster)
+npm run scan -- https://example.com --pictures 20 # marked-up screenshots of the worst 20 bugs (default 10)
+npm run scan -- saved-page.html                  # HTML you saved or copied
+pbpaste | npm run scan -- -                      # HTML on the clipboard (macOS)
+```
+
+Or use the **Scan any website** panel on the [Bug Hunt tab](http://localhost:3000/bug-hunt.html) (it only answers requests from your own machine, because it fetches whatever URL it is given). It shows each step live while it scans, then the worst 3 bugs as cards: a screenshot with a red box and numbered arrow on the problem, steps to recreate, expected and actual. **Show all** reveals the rest. Reports are saved to `reports/site-scan/` as Markdown and JSON.
+
+It opens each page in headless Chromium at desktop (1366×900), tablet (820×1180) and phone (390×844) size, saves a screenshot of each, and reports, by severity:
+
+| Type | What it catches |
+|---|---|
+| ui | At each size: sideways scrolling (and which element is too wide), cut-off text, text drawn over other text, stretched or squashed images, popups or banners covering a third of the screen, running off the edge of the screen, or see-through so page text shows behind them, and buttons drawn on top of each other. On a phone: tap targets under 24×24 px that are crowded together (WCAG 2.5.8), text under 11 px, and a menu that is hidden with no button to open it, or a button that doesn't open it (open = `aria-expanded="true"` or more items appear). Sideways scrolling only counts when a visitor can actually scroll, and screen-reader-only text, 0 px icon labels and links inside sentences are left out. Clicks every menu button and toggle (never links, form submits or cookie buttons) and reports ones that do nothing or throw an error. Also broken images, placeholder text (`lorem ipsum`, `undefined`, `[object Object]`) and a missing viewport tag. The same problem at several sizes is one finding ("on desktop, a tablet and a phone") |
+| keyboard | Tabs through the first 15 stops and reports focus you can't see |
+| a11y | Every axe-core rule: missing alt text, unlabelled fields, low contrast, bad ARIA, duplicate ids |
+| links | Dead links (404, 410, 5xx, no answer) and links that go nowhere (`href="#"`) |
+| console | JavaScript errors and uncaught exceptions |
+| network | Failed requests, `http://` content on an `https://` page, files over 1 MB |
+| performance | Server response time, LCP, layout shift (CLS), load time, page weight, request count, against Google's Core Web Vitals lines |
+| seo | Missing title, description or `<h1>` |
+| spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
+
+Tests: `npm run test:site-scan` scans a page with 26 planted bugs and a clean page that must come back empty. Every finding comes with steps to recreate, expected and actual, in the Markdown report, the JSON and the dashboard. The worst 10 (or `--pictures N`) also get a screenshot taken at the size the bug was found, scrolled to the element or misspelt word, with a box and an arrow on it ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
+
+## AI exploratory tester and security suite
+
+**Exploratory agent → Playwright tests (R39).** The Bug Hunt agents attach a `regression_test` to each defect they file: the tool calls that reproduce it, plus checks that describe the *correct* behaviour ([`lib/explorer/schema.js`](lib/explorer/schema.js)). [`lib/explorer/compile.js`](lib/explorer/compile.js) turns it into a readable Playwright spec (all agent text is JSON-escaped), and the gate in [`lib/explorer/verify.js`](lib/explorer/verify.js) keeps a spec only if it **fails on a fresh copy of the build the agent explored and passes on a fresh correct bank**. Kept specs go to [`playwright/explorer/generated/`](playwright/explorer/generated/); bugs found through the API get a screenshot of the requests and responses.
+
+```bash
+npm run explore                      # scripted floor, offline, $0
+npm run explore -- --model haiku     # Claude (ANTHROPIC_API_KEY), capped at $0.50 per agent
+npm run test:explorer                # re-verify every committed generated spec
+```
+
+**Security suite (R40).** [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts): every protected route in the OpenAPI spec refuses anonymous calls; forged, flipped and oversized cookies; logout replay; NoSQL-style and type-confused credentials; lockout; username enumeration; idle timeout; reading, debiting or confirming another customer's accounts and pending transfers (directly and through the AI assistant); no secrets in responses. `npm run security:matrix` proves it has teeth: it passes on the correct bank and catches each planted auth bug (F01, F02, F03, F04, A02). The [ZAP baseline workflow](.github/workflows/zap-baseline.yml) scans the Docker image on every push; missing security headers or cookie flags fail the build ([`security/zap/rules.tsv`](security/zap/rules.tsv)).
+
+**UX audit.** A persona-driven walkthrough of every flow (phones at 320/375 px, keyboard only, 200% zoom, slow and offline network, session expiry, two tabs) with a fresh test customer. 20 observed issues with file:line evidence, a flow scorecard and quick wins: [`/showcase/ux-audit.html`](public/showcase/ux-audit.html).
+
+Showcase pages: `/showcase/explorer.html`, `/showcase/security.html`, `/showcase/ux-audit.html`, and `/showcase/applypilot.html` (a read-only exploratory test of a live site that found 10 real bugs).
 
 ## Compliance Evidence Report
 
@@ -581,6 +760,7 @@ flowchart LR
 | **Docker image** | Builds the image, starts it, and runs the Postman collections against the running container. |
 | **AWS infrastructure** | Infrastructure tests and a full `cdk synth`. No AWS account needed. |
 | **Compliance evidence report** | Merges both test jobs' results into one report and posts a summary on the run page. Runs even when tests fail. |
+| **Bug Hunt** (`bug-hunt.yml`) | On every PR: the scripted agents against the mutant bank, scored, with a recall gate ($0, no key). Nightly: Haiku, 1 run, 5 bugs, failing below 40% recall. The nightly is skipped until an `ANTHROPIC_API_KEY` repository secret exists. |
 | **Publish live test results** | On `main`, publishes the compliance and Postman reports to [GitHub Pages](https://abravebean.github.io/Bank-automation-test-bench/). |
 
 The UI tests need these repository secrets under **Settings → Secrets and variables → Actions** (without them they're reported as "not run"):
@@ -659,7 +839,8 @@ bank-login-automation/
 │   │   ├── LoginPage.ts   # Typed Page Object for the login page
 │   │   └── RecorderPage.ts # Page Object for the Recorder
 │   ├── reporters/
-│   │   └── compliance-reporter.ts # Builds the compliance evidence report
+│   │   ├── compliance-reporter.ts # Builds the compliance evidence report
+│   │   └── db-reporter.ts # Saves every run to PostgreSQL (suite_runs, test_results)
 │   ├── support/
 │   │   ├── api-types.ts   # Types for API responses
 │   │   ├── evidence.ts    # Screenshot evidence + env helpers
@@ -683,7 +864,7 @@ bank-login-automation/
 │       ├── recording.spec.ts      # Unit tests for the Codegen clean-up
 │       └── steps.spec.ts          # Unit tests for code -> plain-English steps
 ├── db/
-│   └── schema.sql         # test_runs table
+│   └── migrations/        # 001_initial (test_runs), 002_suite_runs (suite_runs, test_results)
 ├── scripts/
 │   ├── record.js          # npm run record: Codegen + clean-up
 │   └── run-postman.js     # npm run test:postman: Newman runner
@@ -725,11 +906,34 @@ Because this runs against a demo bank, it's safe to host as a live demo on Rende
 - **Run headless.** Servers have no display, so keep `HEADLESS=true`.
 - **Demo targets only.** If this is ever pointed at a real bank, take the deployment down. Automating a real account login on a publicly reachable server is a completely different risk profile.
 
+### Public showcase (the Bug Lab home page)
+
+Set `SHOWCASE=true` and the home page becomes the **Ledgerline Observatory** at `/showcase/`. Everything on it runs live, in worker threads (`lib/showcase/arena.js`) so the public server never blocks:
+
+- **The kill matrix:** mutation testing, live. All 20 probes against the clean bank and each of the 20 single-bug mutants: 420 test runs, each on a fresh sandbox bank, about 1,100 real requests in ~12 seconds, drawn as an animated request flow graph. The diagonal must light up (every mutant killed) and the clean row must stay quiet (no false alarms).
+- **The blind fuzzer** (`lib/showcase/fuzz.js`): the server secretly plants one of the 16 API-visible bugs. A seeded, differential fuzzer that is told nothing runs random sequences of real actions (transfers, retries, sign-ins, clock jumps, chatbot prompts) on a clean bank and the mutant side by side until they disagree, shrinks the sequence to a minimal repro (delta debugging), and writes a Playwright regression test. CI checks that the generated tests pass on the clean bank and fail on the mutant, that two clean banks never disagree, and that a seed always replays the same hunt.
+- **Build a mutant:** plant any mix of bugs and run every probe against that exact bank, to see which alarms fire and whether bugs mask each other.
+
+The simple one-bug walkthrough is at `/showcase/lab.html`, and `/showcase/engineers.html` is the page for engineers: the full request log, links to the exact code line, the probe and the tests on GitHub, and these extra views:
+
+- **Plant & catch (live):** pick any of the 20 seeded bugs. The server starts two throwaway sandbox banks (clean, and with only that bug on), shows the real code line the `BUG_PROFILE` switch changes, runs the bug's probe against both and streams every request.
+- **Agent hunt (replay):** the recorded scripted QA and red-team runs from `docs/bug-hunt/results/`, played back step by step, then the scorer matching each report to the answer key.
+- **Double-spend race (live):** 20 concurrent $100 transfers at a fresh $1,000 account, then the ledger integrity check.
+- **Time travel (live):** the F02 probe jumps the bank clock 16 minutes; the clean bank signs you out, the mutant doesn't.
+
+It needs no API key: probes are plain HTTP, and Ask Ledger runs on the offline mock model in the sandboxes. The probes are the same checks the mutant-bank tests use as oracles (`lib/showcase/probes.js`). The showcase names the seeded bugs, so it is only served when no `BUG_PROFILE` is set, and Bug Hunt agent runs always set `SHOWCASE=false`. It works with `LEDGERLINE_ONLY=true`: the dashboard stays hidden, the bank stays at `/bank/`, and sandbox runs never touch its state. At most 4 lab runs and 2 arena jobs (matrix, composer, fuzzer) happen at once; more get a 503 with `Retry-After`, and the page then replays the last complete matrix.
+
+```bash
+SHOWCASE=true LEDGERLINE_ONLY=true npm start   # then open http://localhost:3000/
+```
+
+In Docker, the image leaves `bugs/` out on purpose, so the answer key never ships inside it. Mount the manifest into the container that runs the showcase, e.g. `-v "$PWD/bugs/manifest.json:/app/bugs/manifest.json:ro"` (or a read-only `volumes:` entry in compose). Without it, the server logs `Showcase is OFF` and serves the bank as usual.
+
 ## Troubleshooting
 
 | Problem                                              | Likely fix                                                                                     |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `session not created: This version of ChromeDriver only supports Chrome version X` | Chrome and chromedriver are out of sync. Update Chrome, or install the matching driver: `npm install chromedriver@<your-chrome-major-version>`. |
+| `session not created: This version of ChromeDriver only supports Chrome version X` | An older `chromedriver` on your `PATH` is being used instead of Selenium Manager's. Remove or update it so it matches your Chrome. |
 | Tests time out or can't find elements                | Check `BANK_URL`, then set `HEADLESS=false` to watch the run. The page may have changed; update `lib/selectors.js`. |
 | Port already in use                                   | Change `PORT` in `.env`.                                                                       |
 | `Executable doesn't exist` (Playwright)              | Run `npx playwright install --with-deps` to download Playwright's browsers.                    |

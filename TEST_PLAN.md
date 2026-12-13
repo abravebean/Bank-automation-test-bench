@@ -101,14 +101,21 @@ The requirement catalog lives in [`compliance/requirements.json`](compliance/req
 | R20 | Lockout after 3 failures; no username enumeration | OWASP A07 | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
 | R21 | Money never created or destroyed; ledgers reconcile | Ledger reconciliation | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts` |
 | R22 | No double spending (idempotency, concurrency) | CWE-362 | `unit/demo-bank.spec.ts`, `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
-| R23 | Secure session cookie; sign-out ends the session | CWE-1004, OWASP A07 | `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts` |
+| R23 | Secure session cookie (Secure flag via COOKIE_SECURE or a trusted proxy); sessions expire (15 min idle, 8 h max); sign-out ends the session | CWE-1004, CWE-614, CWE-613, OWASP A07 | `bank/bank-api.spec.ts`, `bank/bank-ui.spec.ts`, `unit/demo-bank.spec.ts`, `unit/bank-cookie.spec.ts` |
 | R24 | Bank pages meet WCAG 2.1 AA | WCAG 2.1 AA | `bank/bank-ui.spec.ts` |
-| R25 | Public results page shows the latest CI result; its playground enforces the bank rules | Functional, WCAG 2.1 AA | `site/live-site.spec.ts` |
+| R25 | Every automated run stored per test; retried passes keep the first failure | Audit trail | `api/suite-runs.spec.ts`, `unit/db-reporter.spec.ts` |
+| R26 | Schema changes via versioned migrations, applied once, no data loss | Change management | `api/suite-runs.spec.ts` |
+| R27 | One dashboard run at a time; short queue; 429 + Retry-After when full | OWASP API4 | `unit/run-queue.spec.ts`, `api/dashboard-api.spec.ts` |
+| R28 | Security headers everywhere; strict CSP on bank pages; bank API never cached | OWASP A05 | `api/security-headers.spec.ts` |
+| R29 | Bank API errors are JSON, even for malformed or oversized requests; no stack traces | OWASP A05, CWE-209 | `unit/bank-router.spec.ts` |
+| R30 | Failed sign-ins limited per client (429 + Retry-After): stops password spraying | OWASP API4, A07 | `unit/bank-router.spec.ts` |
+| R31 | OpenAPI description matches the routes served and real responses | OWASP API9 | `unit/bank-openapi.spec.ts` |
+| R45 | Public results page shows the latest CI result; its playground enforces the bank rules | Functional, WCAG 2.1 AA | `site/live-site.spec.ts` |
 
 ## 6. Test data
 
 - **Login:** credentials come from environment variables / CI secrets, never from source code. Negative tests use obviously fake values.
-- **Bank:** every bank test creates its own customer through a test-only route, so balances, daily limits and lockout counters never leak between tests running in parallel. Time-based rules (lockout expiry, daily limit reset) use an injected clock.
+- **Bank:** every bank test creates its own customer through a test-only route, so balances, daily limits and lockout counters never leak between tests running in parallel. Time-based rules (lockout expiry, session timeouts, daily limit reset) use an injected clock in unit tests and, over HTTP, a test-only route that moves one customer's clock forward (`POST /bank/api/test/customers/:username/clock`), so no test waits and no other test's time changes.
 - **Database:** `run-history.spec.ts` seeds its own rows with a unique test name, asserts against them, and deletes them afterwards, so tests never depend on leftover data and can run in parallel.
 
 ## 7. Environments

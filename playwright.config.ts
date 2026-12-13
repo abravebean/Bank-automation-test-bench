@@ -35,6 +35,8 @@ export default defineConfig({
     ['html', { open: process.env.CI ? 'never' : 'on-failure' }],
     // Audit-ready evidence: requirement -> tests -> steps -> screenshots (compliance-report/index.html)
     ['./playwright/reporters/compliance-reporter.ts', { outputDir: 'compliance-report' }],
+    // Every run saved to PostgreSQL for the dashboard (no-op without DATABASE_URL).
+    ['./playwright/reporters/db-reporter.ts'],
     ...(process.env.CI
       ? ([
           ['junit', { outputFile: 'test-results/junit.xml' }],
@@ -61,6 +63,11 @@ export default defineConfig({
       FAKE_CODEGEN_STEP_MS: '400',
       // Lets bank tests create their own isolated customers (never enabled outside tests).
       DEMO_BANK_TEST_HOOKS: 'true',
+      // Ask Ledger answers with the offline mock in tests, even if a real API key is in .env.
+      ASK_LEDGER_MODEL: 'mock',
+      // Several test files request dashboard runs at the same time; let them all queue
+      // (still one browser at a time). The default limits are covered by unit/run-queue.spec.ts.
+      MAX_QUEUED_RUNS: '20',
       RECORDINGS_DIR: path.join(os.tmpdir(), `testbench-recordings-${API_PORT}`),
     },
     reuseExistingServer: !process.env.CI,
@@ -76,6 +83,8 @@ export default defineConfig({
   projects: [
     // Fast unit tests for helper code (no browser, no server needed).
     { name: 'unit', testMatch: 'unit/**/*.spec.ts' },
+    // Real Claude API calls (skipped without ANTHROPIC_API_KEY; costs money, never in CI by default).
+    { name: 'live', testMatch: 'live/**/*.spec.ts', timeout: 120_000 },
     // Tests recorded with `npm run record` (Playwright Codegen).
     {
       name: 'recorded',
@@ -99,6 +108,12 @@ export default defineConfig({
         baseURL: `http://localhost:${API_PORT}`,
         launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
       },
+    },
+    {
+      // Security suite: auth bypass and IDOR (OWASP API Top 10). npm run security:matrix runs it on mutant banks too.
+      name: 'security',
+      testMatch: 'security/**/*.spec.ts',
+      use: { baseURL: `http://localhost:${API_PORT}` },
     },
     {
       name: 'a11y',

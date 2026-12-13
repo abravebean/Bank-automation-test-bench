@@ -15,11 +15,11 @@ module.exports = {
   engine: 'playwright',
   area: 'Banking',
   description: 'Moves $10.00 from checking to savings in Ledgerline and checks the receipt and both new balances.',
-  async run(log) {
+  async run(log, signal) {
     if (!LEDGERLINE_URL) throw new Error('LEDGERLINE_URL is not set (start the dashboard with npm start)');
 
     log('Launching Chromium (Playwright)...');
-    const { browser, page } = await launchPage({ baseURL: new URL(LEDGERLINE_URL).origin });
+    const { browser, page } = await launchPage({ baseURL: new URL(LEDGERLINE_URL).origin, signal });
     try {
       log('Signing in to Ledgerline as demo_user...');
       const login = new LoginPage(page);

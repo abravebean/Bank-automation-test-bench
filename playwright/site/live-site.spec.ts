@@ -74,7 +74,7 @@ const stamp = (page: Page) => page.getByTestId('stamp');
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-test.describe('Live results page', { tag: '@R25' }, () => {
+test.describe('Live results page', { tag: '@R45' }, () => {
   test.beforeEach(async ({ page }) => {
     await mockResults(page, evidence());
   });
@@ -234,7 +234,7 @@ test.describe('Live results page', { tag: '@R25' }, () => {
   });
 });
 
-test.describe('Live results page with animations on', { tag: '@R25' }, () => {
+test.describe('Live results page with animations on', { tag: '@R45' }, () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
   test('race attack lands exactly 10 of 20 with real, random request timing', async ({ page }) => {

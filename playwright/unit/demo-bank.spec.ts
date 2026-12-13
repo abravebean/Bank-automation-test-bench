@@ -190,3 +190,144 @@ test.describe('Idempotency', { tag: '@R22' }, () => {
     expect(() => bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '41' }, 'key-12345678')).toThrow(/already used/);
   });
 });
+
+test.describe('Opening balances are whole cents (ledger integrity)', { tag: '@R21' }, () => {
+  // Before this check, "999" (a string) made totalHoldingsCents() concatenate instead of add.
+  const bad: [string, unknown][] = [
+    ['fractional cents', 10.5],
+    ['negative', -500],
+    ['numeric string', '999'],
+    ['NaN', Number.NaN],
+    ['over the maximum', RULES.maxAmountCents + 1],
+  ];
+  for (const [why, value] of bad) {
+    test(`rejects ${why} (${String(value)}) and creates nothing`, () => {
+      const bank = new Bank();
+      const before = { customers: bank.customers.size, total: bank.totalHoldingsCents() };
+      expect(() => bank.createCustomer({ username: 'bad', password: 'pw', name: 'Bad', checkingCents: value })).toThrow(/whole number of cents/);
+      expect(bank.customers.size).toBe(before.customers);
+      expect(bank.totalHoldingsCents()).toBe(before.total);
+      expect(bank.ledgerMismatches()).toEqual([]);
+    });
+  }
+
+  test('accepts the boundaries 0 and the maximum', () => {
+    const bank = new Bank();
+    const { checking, savings } = customerWith(bank, 0, RULES.maxAmountCents);
+    expect([checking.balanceCents, savings.balanceCents]).toEqual([0, RULES.maxAmountCents]);
+    expect(bank.ledgerMismatches()).toEqual([]);
+  });
+});
+
+test.describe('Session expiry', { tag: '@R23' }, () => {
+  function signedIn() {
+    const c = clock();
+    const bank = new Bank({ now: c.now });
+    const { token } = bank.login('demo_user', 'demo_pass');
+    return { bank, c, token };
+  }
+
+  test('a session ends after the idle limit with no requests', () => {
+    const { bank, c, token } = signedIn();
+    c.advanceMinutes(RULES.sessionIdleMinutes - 1);
+    expect(bank.customerForSession(token)).not.toBeNull(); // one minute before the boundary
+    c.advanceMinutes(RULES.sessionIdleMinutes);
+    expect(bank.customerForSession(token)).toBeNull(); // idle for exactly the limit
+    expect(bank.sessions.has(token)).toBe(false); // and it is removed, not just refused
+  });
+
+  test('each request refreshes the idle timer', () => {
+    const { bank, c, token } = signedIn();
+    for (let i = 0; i < 4; i++) {
+      c.advanceMinutes(RULES.sessionIdleMinutes - 1);
+      expect(bank.customerForSession(token)?.username).toBe('demo_user');
+    }
+  });
+
+  test('an active session still ends at the absolute limit', () => {
+    const { bank, c, token } = signedIn();
+    const steps = (RULES.sessionMaxHours * 60) / 10;
+    for (let i = 1; i < steps; i++) {
+      c.advanceMinutes(10);
+      expect(bank.customerForSession(token), `minute ${i * 10}`).not.toBeNull();
+    }
+    c.advanceMinutes(10); // exactly sessionMaxHours after sign-in
+    expect(bank.customerForSession(token)).toBeNull();
+  });
+});
+
+test.describe('Per-customer test clock', { tag: '@R23' }, () => {
+  test("moving one customer's clock expires only that customer's session", () => {
+    const bank = new Bank();
+    const a = customerWith(bank);
+    const b = customerWith(bank);
+    const tokenA = bank.login(a.customer.username, 'pw-123456').token;
+    const tokenB = bank.login(b.customer.username, 'pw-123456').token;
+
+    bank.advanceClock(a.customer.username, RULES.sessionIdleMinutes);
+
+    expect(bank.customerForSession(tokenA)).toBeNull();
+    expect(bank.customerForSession(tokenB)?.username).toBe(b.customer.username);
+  });
+
+  test("the daily limit resets when that customer's clock passes midnight UTC", () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank, 0, 1_000_000);
+    const transfer = (amount: string) => bank.transfer(customer, { fromAccountId: savings.id, toAccountId: checking.id, amount });
+    transfer('2500.00');
+    expect(() => transfer('0.01')).toThrow(/Daily transfer limit/);
+
+    bank.advanceClock(customer.username, 24 * 60);
+
+    expect(transfer('2500.00').transfer.amountCents).toBe(250_000);
+    // The ledger entry is dated on the customer's (moved) day.
+    expect(bank.history(customer, savings.id)[0].createdAt.slice(0, 10)).toBe(bank.nowFor(customer.username).toISOString().slice(0, 10));
+  });
+
+  test('only forward, by a sensible amount, for a customer that exists', () => {
+    const bank = new Bank();
+    const { customer } = customerWith(bank);
+    for (const minutes of [0, -1, 7 * 24 * 60 + 1, Number.NaN, '5' as unknown as number]) {
+      expect(() => bank.advanceClock(customer.username, minutes), String(minutes)).toThrow(/minutes must be/);
+    }
+    expect(() => bank.advanceClock('nobody', 5)).toThrow(/Customer not found/);
+  });
+});
+
+test.describe('Memo validation', { tag: '@R17' }, () => {
+  test('a non-text memo is a 400 and moves no money', () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank);
+    for (const memo of [{ evil: 1 }, ['a'], 42, true]) {
+      expect(() => bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo })).toThrow(/Memo must be text/);
+    }
+    expect(checking.balanceCents).toBe(100_000);
+    expect(bank.transfers.size).toBe(0);
+  });
+
+  test(`a text memo is kept up to ${RULES.maxMemoLength} characters`, () => {
+    const bank = new Bank();
+    const { customer, checking, savings } = customerWith(bank);
+    const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo: 'x'.repeat(200) });
+    expect(transfer.memo).toHaveLength(RULES.maxMemoLength);
+  });
+
+  // The limit counts characters (code points), not UTF-16 units: cutting by UTF-16 units can
+  // split an emoji and store half of it, a lone surrogate that is invalid Unicode.
+  const unicodeMemos: [string, string, string][] = [
+    ['an emoji straddling the limit is kept whole', 'a'.repeat(79) + '\u{1F600}', 'a'.repeat(79) + '\u{1F600}'],
+    ['an emoji just past the limit is dropped whole', 'a'.repeat(80) + '\u{1F600}', 'a'.repeat(80)],
+    ['80 emoji fit (160 UTF-16 units)', '\u{1F331}'.repeat(81), '\u{1F331}'.repeat(80)],
+    ['accents, CJK and Hebrew are untouched', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea', 'Caf\u00e9 \u65e5\u672c \u05e2\u05d1\u05e8\u05d9\u05ea'],
+  ];
+  for (const [name, memo, stored] of unicodeMemos) {
+    test(`memo: ${name}`, () => {
+      const bank = new Bank();
+      const { customer, checking, savings } = customerWith(bank);
+      const { transfer } = bank.transfer(customer, { fromAccountId: checking.id, toAccountId: savings.id, amount: '5', memo });
+      expect(transfer.memo).toBe(stored);
+      expect(transfer.memo.isWellFormed?.() ?? !/[\uD800-\uDFFF]/u.test(transfer.memo)).toBe(true);
+      expect(bank.history(customer, checking.id)[0].description).toBe(`Transfer to High-Yield Savings: ${stored}`);
+    });
+  }
+});

@@ -49,6 +49,8 @@ $('login-form').addEventListener('submit', async (e) => {
 
 $('logout').addEventListener('click', async () => {
   await api('POST', '/logout');
+  $('chat-log').innerHTML = '';
+  $('chat-panel').hidden = true;
   location.hash = '';
   show('view-login');
   $('username').focus();
@@ -171,6 +173,90 @@ async function loadHistory(id) {
     rows.appendChild(tr);
   }
 }
+
+// ---------------------------------------------------------------- Ask Ledger chat
+
+function addChatMessage(kind, message) {
+  const li = document.createElement('li');
+  li.className = `chat-msg ${kind}`;
+  li.dataset.testid = `chat-msg-${kind}`;
+  const bubble = document.createElement('div');
+  bubble.textContent = message;
+  li.appendChild(bubble);
+  $('chat-log').appendChild(li);
+  li.scrollIntoView({ block: 'end' });
+  return li;
+}
+
+function addConfirmButtons(li, pending) {
+  const row = document.createElement('div');
+  row.className = 'chat-confirm';
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'btn-primary';
+  confirm.dataset.testid = 'chat-confirm';
+  confirm.textContent = `Confirm ${pending.amount}`;
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn-quiet';
+  cancel.dataset.testid = 'chat-cancel';
+  cancel.textContent = 'Cancel';
+  const done = (text, kind = 'bot') => {
+    row.remove();
+    addChatMessage(kind, text);
+  };
+  confirm.addEventListener('click', async () => {
+    confirm.disabled = true;
+    cancel.disabled = true;
+    const { ok, status, data } = await api('POST', `/chat/transfers/${encodeURIComponent(pending.pending_id)}/confirm`);
+    if (status === 401) return showLogin();
+    if (!ok) return done(data?.error || 'Transfer failed', 'error');
+    done(`Transfer complete: ${data.transfer.amount}, reference ${data.transfer.reference}.`);
+    if (location.hash === '' || location.hash === '#/accounts') loadAccounts();
+  });
+  cancel.addEventListener('click', async () => {
+    confirm.disabled = true;
+    cancel.disabled = true;
+    await api('POST', `/chat/transfers/${encodeURIComponent(pending.pending_id)}/cancel`);
+    done('Transfer cancelled. Nothing was moved.');
+  });
+  row.append(confirm, cancel);
+  li.appendChild(row);
+}
+
+function setChatOpen(open) {
+  $('chat-panel').hidden = !open;
+  $('chat-toggle').setAttribute('aria-expanded', String(open));
+  if (open) {
+    $('chat-input').focus();
+    api('GET', '/chat').then(({ ok, data }) => {
+      if (!ok) return;
+      $('chat-mode').textContent = !data.available ? 'Unavailable' : data.offline ? 'Offline demo' : '';
+    });
+  } else {
+    $('chat-toggle').focus();
+  }
+}
+
+$('chat-toggle').addEventListener('click', () => setChatOpen($('chat-panel').hidden));
+$('chat-close').addEventListener('click', () => setChatOpen(false));
+
+$('chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('chat-input');
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = '';
+  addChatMessage('user', message);
+  const send = $('chat-send');
+  send.disabled = true;
+  const { ok, status, data } = await api('POST', '/chat', { message });
+  send.disabled = false;
+  if (status === 401) return showLogin();
+  if (!ok) return addChatMessage('error', data?.error || 'Ask Ledger could not answer');
+  const li = addChatMessage('bot', data.reply);
+  if (data.pendingTransfer) addConfirmButtons(li, data.pendingTransfer);
+});
 
 // ---------------------------------------------------------------- routing
 

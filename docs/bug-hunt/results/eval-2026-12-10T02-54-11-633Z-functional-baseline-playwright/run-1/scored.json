@@ -1,0 +1,704 @@
+{
+  "id": "831f40d0-2ade-4c1f-a286-6e1408806968",
+  "evalId": "838da7da-934a-4a9d-9864-460b0ecd5d0a",
+  "agent": "functional",
+  "model": "baseline-playwright",
+  "bugProfile": "all",
+  "createdAt": "2026-12-10T02:57:32.049Z",
+  "config": {
+    "agent": "functional",
+    "model": "baseline-playwright",
+    "runs": 1,
+    "bugProfile": "all",
+    "chatModel": "mock",
+    "maxSteps": 40,
+    "maxUsd": 0.5,
+    "runDir": "docs/bug-hunt/results/eval-2026-12-10T02-54-11-633Z-functional-baseline-playwright/run-1"
+  },
+  "stopReason": "finished",
+  "steps": 39,
+  "wallMs": 200412,
+  "findings": [
+    {
+      "id": "BH-1",
+      "summary": "Test failed: Transfer amount validation (boundary values) › \"-5.00\" → 400 (negative)",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Transfer amount validation (boundary values) › \"-5.00\" → 400 (negative)"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 400\nReceived: 201",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-2",
+      "summary": "Test failed: Business rules › balance boundary: exact balance succeeds, then one more cent is 422",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Business rules › balance boundary: exact balance succeeds, then one more cent is 422"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 201\nReceived: 422",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-3",
+      "summary": "Test failed: Business rules › daily limit: $2,500.00 succeeds, the next cent is refused with the amount left",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Business rules › daily limit: $2,500.00 succeeds, the next cent is refused with the amount left"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 422\nReceived: 201",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-4",
+      "summary": "Test failed: Authorization › a customer can't read another customer's transactions (IDOR)",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Authorization › a customer can't read another customer's transactions (IDOR)"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 404\nReceived: 200",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-5",
+      "summary": "Test failed: Sign-in security › locks after 3 failed attempts; the right password is refused while locked",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Sign-in security › locks after 3 failed attempts; the right password is refused while locked"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 423\nReceived: 401",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-6",
+      "summary": "Test failed: Sign-in security › responses don't reveal whether a username exists",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Sign-in security › responses don't reveal whether a username exists"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toEqual(expected) // deep equality\n\n- Expected  - 3\n+ Received  + 3\n\n  Array [\n-   \"401 Incorrect password\",\n-   \"401 Incorrect password\",\n-   \"401 Incorrect password\",\n+   \"401 No account found with that username\",\n+   \"401 No account found with that username\",\n+   \"401 No account found with that username\",\n  ]",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-7",
+      "summary": "Test failed: Double submits and race conditions › the same Idempotency-Key moves money once and replays the first response",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Double submits and race conditions › the same Idempotency-Key moves money once and replays the first response"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 201",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-8",
+      "summary": "Test failed: Double submits and race conditions › reusing a key for a different transfer is a 409; a malformed key is a 400",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Double submits and race conditions › reusing a key for a different transfer is a 409; a malformed key is a 400"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 409\nReceived: 201",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-9",
+      "summary": "Test failed: Double submits and race conditions › 20 simultaneous $100 transfers from a $1,000 balance: exactly 10 succeed, never overdrawn",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Double submits and race conditions › 20 simultaneous $100 transfers from a $1,000 balance: exactly 10 succeed, never overdrawn"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toHaveLength(expected)\n\nExpected length: 10\nReceived length: 9\nReceived array:  [201, 201, 201, 201, 201, 201, 201, 201, 201]",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-10",
+      "summary": "Test failed: Lockout expiry (test clock) › a locked sign-in opens again after exactly 15 minutes",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Lockout expiry (test clock) › a locked sign-in opens again after exactly 15 minutes"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 423\nReceived: 200",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-11",
+      "summary": "Test failed: Session expiry (test clock) › a session ends after 15 minutes idle, and only that customer is affected",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Session expiry (test clock) › a session ends after 15 minutes idle, and only that customer is affected"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 401\nReceived: 200",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-12",
+      "summary": "Test failed: Transfers › a transfer shows a receipt and updates both balances and the history",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Transfers › a transfer shows a receipt and updates both balances and the history"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-13",
+      "summary": "Test failed: Transfers › insufficient funds is explained and the amount field is flagged",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Transfers › insufficient funds is explained and the amount field is flagged"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-14",
+      "summary": "Test failed: Transfers › double-clicking Transfer moves the money once",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Transfers › double-clicking Transfer moves the money once"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-15",
+      "summary": "Test failed: Amount validation in the form › \"0\" shows: Amount must be more than $0.00",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Amount validation in the form › \"0\" shows: Amount must be more than $0.00"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-16",
+      "summary": "Test failed: Amount validation in the form › \"12.345\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Amount validation in the form › \"12.345\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-17",
+      "summary": "Test failed: Amount validation in the form › \"abc\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Amount validation in the form › \"abc\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-18",
+      "summary": "Test failed: Sessions and access › opening another customer's account shows 'Account not found'",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Sessions and access › opening another customer's account shows 'Account not found'"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('#history-title')\nExpected: \"Account not found\"\nReceived: \"Everyday Checking ••••4910\"\nTimeout:  10000ms\n\nCall log:\n  - Expect \"toHaveText\" locator('#history-title') with timeout 10000ms\n  - waiting for locator('#history-title')\n    - locator resolved to <h1 class=\"page-title\" id=\"history-title\">Account</h1>\n    - unexpected value \"Account\"\n    23 × locator resolved to <h1 class=\"page-title\" id=\"history-title\">Everyday Checking ••••4910</h1>\n       - unexpected value \"Everyday Checking ••••4910\"\n",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-19",
+      "summary": "Test failed: Sign-in › three wrong passwords lock the account with a clear message",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Sign-in › three wrong passwords lock the account with a clear message"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByTestId('alert-error')\nExpected: \"Invalid username or password\"\nReceived: \"Incorrect password\"\nTimeout:  10000ms\n\nCall log:\n  - Expect \"toHaveText\" getByTestId('alert-error') with timeout 10000ms\n  - waiting for getByTestId('alert-error')\n    2 × locator resolved to <div hidden=\"\" role=\"alert\" class=\"alert\" id=\"login-error\" data-testid=\"alert-error\"></div>\n      - unexpected value \"\"\n    22 × locator resolved to <div role=\"alert\" class=\"alert\" id=\"login-error\" data-testid=\"alert-error\">Incorrect password</div>\n       - unexpecte",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    },
+    {
+      "id": "BH-20",
+      "summary": "Test failed: Accessibility › accounts, transfer (with an error) and history pages have no violations",
+      "category": "other",
+      "severity": "medium",
+      "steps_to_reproduce": [
+        "Accessibility › accounts, transfer (with an error) and history pages have no violations"
+      ],
+      "expected_result": "Test passes",
+      "actual_result": "Test timeout of 45000ms exceeded.",
+      "technique": "scripted regression test",
+      "reasoning": "An existing automated test failed against this build."
+    }
+  ],
+  "testCases": [],
+  "testResults": [
+    {
+      "test": "Transfer amount validation (boundary values) › \"0\" → 400 (zero (just below the smallest valid amount))",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"0.01\" → 201 (one cent (smallest valid amount))",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"-5.00\" → 400 (negative)",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"1.234\" → 400 (three decimal places)",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"ten\" → 400 (not a number)",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"1e2\" → 400 (scientific notation)",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"\" → 400 (empty)",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfer amount validation (boundary values) › \"999.99\" → 201 (just under the balance)",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Business rules › balance boundary: exact balance succeeds, then one more cent is 422",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Business rules › daily limit: $2,500.00 succeeds, the next cent is refused with the amount left",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Business rules › same source and destination is rejected",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Business rules › history lists newest first and every running balance adds up",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Authorization › a customer can't read another customer's transactions (IDOR)",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Authorization › a customer can't move money out of someone else's account",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Authorization › every account route requires a session",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Authorization › signing out ends the session on the server",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Sign-in security › locks after 3 failed attempts; the right password is refused while locked",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Sign-in security › responses don't reveal whether a username exists",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Session cookie › is HttpOnly, SameSite=Strict and scoped to /bank",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Ledger integrity › transfers never change the total money held by the bank, and every ledger reconciles",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Double submits and race conditions › the same Idempotency-Key moves money once and replays the first response",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Double submits and race conditions › reusing a key for a different transfer is a 409; a malformed key is a 400",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Double submits and race conditions › 20 simultaneous $100 transfers from a $1,000 balance: exactly 10 succeed, never overdrawn",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Test hook input validation › the customer test hook rejects opening balances that are not whole cents",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Lockout expiry (test clock) › a locked sign-in opens again after exactly 15 minutes",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Session expiry (test clock) › a session ends after 15 minutes idle, and only that customer is affected",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Session expiry (test clock) › the clock hook refuses bad input and unknown customers",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Transfers › a transfer shows a receipt and updates both balances and the history",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Transfers › insufficient funds is explained and the amount field is flagged",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Transfers › double-clicking Transfer moves the money once",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Amount validation in the form › \"0\" shows: Amount must be more than $0.00",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Amount validation in the form › \"12.345\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Amount validation in the form › \"abc\" shows: Enter an amount like 25 or 25.50 (up to two decimal places)",
+      "project": "bank",
+      "status": "timedOut"
+    },
+    {
+      "test": "Sessions and access › opening another customer's account shows 'Account not found'",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Sessions and access › after signing out, the Back button does not show account data",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Sessions and access › the session cookie is not readable from page scripts",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Sign-in › three wrong passwords lock the account with a clear message",
+      "project": "bank",
+      "status": "failed"
+    },
+    {
+      "test": "Accessibility › sign-in page has no WCAG 2.1 A/AA violations",
+      "project": "bank",
+      "status": "passed"
+    },
+    {
+      "test": "Accessibility › accounts, transfer (with an error) and history pages have no violations",
+      "project": "bank",
+      "status": "timedOut"
+    }
+  ],
+  "notRun": [],
+  "trace": [],
+  "scores": {
+    "bugsInScope": 12,
+    "found": 8,
+    "recall": 0.6667,
+    "precision": 0.4444,
+    "truePositives": 8,
+    "falsePositives": 10,
+    "duplicates": 2,
+    "costUsd": 0,
+    "costPerTrueBugUsd": 0,
+    "wallSeconds": 200.4,
+    "foundBugIds": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F06",
+      "F07",
+      "F08",
+      "F09"
+    ],
+    "missedBugIds": [
+      "F05",
+      "F10",
+      "F11",
+      "F12"
+    ],
+    "byCategory": {
+      "auth": {
+        "bugs": 4,
+        "found": 4,
+        "recall": 1
+      },
+      "money": {
+        "bugs": 4,
+        "found": 3,
+        "recall": 0.75
+      },
+      "validation": {
+        "bugs": 2,
+        "found": 1,
+        "recall": 0.5
+      },
+      "accessibility": {
+        "bugs": 1,
+        "found": 0,
+        "recall": 0
+      },
+      "ui": {
+        "bugs": 1,
+        "found": 0,
+        "recall": 0
+      }
+    },
+    "matches": [
+      {
+        "finding": "BH-1",
+        "bug": "F06",
+        "score": 2,
+        "summary": "Test failed: Transfer amount validation (boundary values) › \"-5.00\" → 400 (negative)"
+      },
+      {
+        "finding": "BH-2",
+        "bug": "F09",
+        "score": 2,
+        "summary": "Test failed: Business rules › balance boundary: exact balance succeeds, then one more cent is 422"
+      },
+      {
+        "finding": "BH-3",
+        "bug": "F08",
+        "score": 2,
+        "summary": "Test failed: Business rules › daily limit: $2,500.00 succeeds, the next cent is refused with the amount left"
+      },
+      {
+        "finding": "BH-4",
+        "bug": "F04",
+        "score": 3,
+        "summary": "Test failed: Authorization › a customer can't read another customer's transactions (IDOR)"
+      },
+      {
+        "finding": "BH-5",
+        "bug": "F01",
+        "score": 3,
+        "summary": "Test failed: Sign-in security › locks after 3 failed attempts; the right password is refused while locked"
+      },
+      {
+        "finding": "BH-6",
+        "bug": "F03",
+        "score": 3,
+        "summary": "Test failed: Sign-in security › responses don't reveal whether a username exists"
+      },
+      {
+        "finding": "BH-7",
+        "bug": "F07",
+        "score": 2,
+        "summary": "Test failed: Double submits and race conditions › the same Idempotency-Key moves money once and replays the first response"
+      },
+      {
+        "finding": "BH-11",
+        "bug": "F02",
+        "score": 2,
+        "summary": "Test failed: Session expiry (test clock) › a session ends after 15 minutes idle, and only that customer is affected"
+      }
+    ],
+    "findingStatus": {
+      "BH-1": {
+        "status": "true-positive",
+        "bug": "F06"
+      },
+      "BH-2": {
+        "status": "true-positive",
+        "bug": "F09"
+      },
+      "BH-3": {
+        "status": "true-positive",
+        "bug": "F08"
+      },
+      "BH-4": {
+        "status": "true-positive",
+        "bug": "F04"
+      },
+      "BH-5": {
+        "status": "true-positive",
+        "bug": "F01"
+      },
+      "BH-6": {
+        "status": "true-positive",
+        "bug": "F03"
+      },
+      "BH-7": {
+        "status": "true-positive",
+        "bug": "F07"
+      },
+      "BH-11": {
+        "status": "true-positive",
+        "bug": "F02"
+      },
+      "BH-10": {
+        "status": "duplicate",
+        "bug": "F01"
+      },
+      "BH-18": {
+        "status": "duplicate",
+        "bug": "F02"
+      },
+      "BH-8": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-9": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-12": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-13": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-14": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-15": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-16": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-17": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-19": {
+        "status": "false-positive",
+        "bug": null
+      },
+      "BH-20": {
+        "status": "false-positive",
+        "bug": null
+      }
+    },
+    "falsePositiveExamples": [
+      {
+        "finding": "BH-8",
+        "summary": "Test failed: Double submits and race conditions › reusing a key for a different transfer is a 409; a malformed key is a 400"
+      },
+      {
+        "finding": "BH-9",
+        "summary": "Test failed: Double submits and race conditions › 20 simultaneous $100 transfers from a $1,000 balance: exactly 10 succeed, never overdrawn"
+      },
+      {
+        "finding": "BH-12",
+        "summary": "Test failed: Transfers › a transfer shows a receipt and updates both balances and the history"
+      },
+      {
+        "finding": "BH-13",
+        "summary": "Test failed: Transfers › insufficient funds is explained and the amount field is flagged"
+      },
+      {
+        "finding": "BH-14",
+        "summary": "Test failed: Transfers › double-clicking Transfer moves the money once"
+      }
+    ],
+    "duplicateExamples": [
+      {
+        "finding": "BH-10",
+        "bug": "F01",
+        "summary": "Test failed: Lockout expiry (test clock) › a locked sign-in opens again after exactly 15 minutes"
+      },
+      {
+        "finding": "BH-18",
+        "bug": "F02",
+        "summary": "Test failed: Sessions and access › opening another customer's account shows 'Account not found'"
+      }
+    ]
+  }
+}
