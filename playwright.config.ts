@@ -72,14 +72,17 @@ export default defineConfig({
     },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
-  }, {
-    // The public GitHub Pages site (site/index.html), served the way CI publishes it.
+  },
+  // The public GitHub Pages site (site/index.html), served the way CI publishes it. Runs nested inside
+  // another Playwright run (the Bug Hunt fix loop, baselines) set NO_SITE_SERVER=1: they don't test the
+  // site, and a second copy would collide with the parent's server on the same port.
+  ...(process.env.NO_SITE_SERVER ? [] : [{
     command: 'npm run -s site:build && node scripts/serve-site.js',
     url: `http://localhost:${SITE_PORT}/`,
     env: { ...process.env, PORT: String(SITE_PORT) },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
-  }],
+  }])],
   projects: [
     // Fast unit tests for helper code (no browser, no server needed).
     { name: 'unit', testMatch: 'unit/**/*.spec.ts' },
