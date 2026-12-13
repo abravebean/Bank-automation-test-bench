@@ -79,14 +79,28 @@
     </div>
   </section>
 
-  <!-- 4 · Arcade -->
+  <!-- 4 · Arcade: boss battle -->
   <section class="mode arcade" id="m-arcade" data-show="arcade" aria-labelledby="h-arcade">
-    <h2 id="h-arcade">BUG INVADERS</h2>
-    <div class="hud"><span>SCORE <b id="ar-score">000000</b></span><span>COMBO <b id="ar-combo">x1</b></span><span>LEFT <b id="ar-left">20</b></span></div>
-    <div class="invaders" id="ar-grid"></div>
-    <div class="ship" aria-hidden="true">▲</div>
-    <button class="big arcade-btn" id="ar-go" type="button">PRESS START</button>
-    <p class="say" id="ar-say" aria-live="polite">All 20 bugs planted at once. Each test that fires knocks one out. Real tests, live.</p>
+    <div class="bq-top"><h2 id="h-arcade">BUG QUEST</h2><span>BOSSES BEATEN <b id="ar-beaten">0/20</b></span></div>
+    <div class="bq-field">
+      <div class="bq-box bq-foe">
+        <div class="bq-row"><span id="ar-name">???</span><span id="ar-id">BUG ---</span></div>
+        <div class="bq-hp">HP<i><b id="ar-hp"></b></i><span id="ar-hpn">100</span></div>
+        <p id="ar-what">Press START. Every bug is a boss.</p>
+      </div>
+      <div class="bq-boss" id="ar-boss" aria-hidden="true"></div>
+      <div class="bq-stamp" id="ar-stamp" aria-hidden="true">CAUGHT!</div>
+      <svg class="bq-hero" viewBox="0 0 7 5" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0zM0 4h2v1H0zM3 4h1v1H3zM5 4h2v1H5z"/></svg>
+      <div class="bq-box bq-me">
+        <div class="bq-row"><span>MY TESTS</span><span>LV 99</span></div>
+        <div class="bq-hp">HP<i><b class="full"></b></i><span>100</span></div>
+      </div>
+    </div>
+    <div class="bq-trophies" id="ar-trophies" aria-label="Beaten bosses"></div>
+    <div class="bq-bottom">
+      <p class="bq-say" id="ar-say" aria-live="polite">Each boss is a real bug planted in the bank. My real tests fight it, live.</p>
+      <button class="bq-btn" id="ar-go" type="button">START</button>
+    </div>
   </section>
 
   <!-- 5 · Your site -->

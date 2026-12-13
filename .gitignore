@@ -10,5 +10,6 @@ compliance-report/
 all-blob-reports/
 reports/
 .features-gen/
+playwright-report-cucumber/
 bug-hunt-runs/
 playwright/explorer/candidates/
