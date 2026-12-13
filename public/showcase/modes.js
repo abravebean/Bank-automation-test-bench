@@ -341,34 +341,35 @@
     card.replaceChildren(head, cats);
     card.hidden = false;
   }
+  // One button: check straight away; only a site we can't trust yet gets the one-line proof step.
   async function report(qs) {
     siteSay('Checking…');
     $('site-card').hidden = true;
     const res = await fetch(`${API}/report?${qs}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return siteSay(data.error || `The server answered ${res.status}`);
+    if (!res.ok) return { error: data.error || `The server answered ${res.status}`, needsToken: !!data.needsToken };
     siteSay('');
     renderCard(data);
+    return {};
   }
   $('site-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const url = $('site-url').value.trim();
     if (!url) return siteSay('Type your site first.');
-    const res = await fetch(`${API}/report/token?url=${encodeURIComponent(url)}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return siteSay(data.error || 'That address did not work.');
-    // The owner's own sites need no proof: check straight away.
-    if (data.trusted) {
-      $('site-verify').hidden = true;
-      return report(`url=${encodeURIComponent(url)}`);
+    const tok = await fetch(`${API}/report/token?url=${encodeURIComponent(url)}`);
+    const data = await tok.json().catch(() => ({}));
+    if (!tok.ok) return siteSay(data.error || 'That address did not work.');
+    const r = await report(`url=${encodeURIComponent(url)}`);
+    if (!r.error) { $('site-verify').hidden = true; return; }
+    if (r.needsToken && !data.trusted && data.token) {
+      $('site-file').textContent = data.file;
+      $('site-token').textContent = data.token;
+      $('site-verify').hidden = false;
+      return siteSay('One step first: add the line below to your site, then press Check my site again.');
     }
-    $('site-file').textContent = data.file;
-    $('site-token').textContent = data.token;
-    $('site-verify').hidden = false;
-    siteSay('');
+    siteSay(r.error);
   });
-  $('site-check').addEventListener('click', () => report(`url=${encodeURIComponent($('site-url').value.trim())}`));
-  $('site-self').addEventListener('click', () => report('self=1'));
+  $('site-self').addEventListener('click', async () => { const r = await report('self=1'); if (r.error) siteSay(r.error); });
 
   // ---------------------------------------------------------------- start
   fetch(`${API}/catalog`)

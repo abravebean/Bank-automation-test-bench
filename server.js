@@ -52,6 +52,9 @@ app.use((req, res, next) => {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
     'Cross-Origin-Opener-Policy': 'same-origin',
+    // HSTS: browsers ignore it on plain HTTP (localhost), so it only takes effect on the live HTTPS site.
+    // One year, this host only (no includeSubDomains/preload, so other kevinvtran.dev sites are unaffected).
+    'Strict-Transport-Security': 'max-age=31536000',
   });
   next();
 });
