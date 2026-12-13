@@ -93,7 +93,7 @@ app.use('/bank', createBankRouter({ bugs: bugProfile, generated: generatedBugs }
 // seeded bugs, and agent runs (lib/bug-hunt/target.js) always set SHOWCASE=false.
 // If it can't start (e.g. the answer key isn't in this build), the bank still serves.
 let showcaseRouter = null;
-if (process.env.SHOWCASE === 'true' && !bugProfile.size) {
+if (process.env.SHOWCASE === 'true' && !bugProfile.size && !generatedBugs.size) {
   try {
     showcaseRouter = createShowcaseRouter();
   } catch (err) {
