@@ -47,17 +47,23 @@ test('a CSP in a meta tag counts, but its frame-ancestors does not stop framing'
   expect(sec).toContain('Other sites can frame this page (clickjacking risk)');
 });
 
-test('compressed pages are decoded, so size and HTML checks see the real page', () => {
+test('compressed pages are decoded, so size and HTML checks see the real page', async () => {
   const zlib = require('zlib');
   const { decode } = require('../../lib/showcase/report');
   const html = '<html lang="en"><title>t</title></html>'.repeat(50);
-  expect(decode(zlib.brotliCompressSync(html), 'br').toString()).toBe(html);
-  expect(decode(zlib.gzipSync(html), 'gzip').toString()).toBe(html);
-  expect(decode(zlib.deflateSync(html), 'deflate').toString()).toBe(html);
-  expect(decode(zlib.deflateRawSync(html), 'deflate').toString()).toBe(html);
-  expect(decode(Buffer.from(html), undefined).toString()).toBe(html);
-  expect(decode(Buffer.from('not gzip'), 'gzip').length).toBe(0);
-  expect(decode(zlib.gzipSync('a'.repeat(10_000)), 'gzip', 100).length).toBeLessThanOrEqual(100);
+  expect((await decode(zlib.brotliCompressSync(html), 'br')).toString()).toBe(html);
+  expect((await decode(zlib.gzipSync(html), 'gzip')).toString()).toBe(html);
+  expect((await decode(zlib.deflateSync(html), 'deflate')).toString()).toBe(html);
+  expect((await decode(zlib.deflateRawSync(html), 'deflate')).toString()).toBe(html);
+  expect((await decode(Buffer.from(html), undefined)).toString()).toBe(html);
+  expect((await decode(Buffer.from('not gzip'), 'gzip')).length).toBe(0);
+  // A page bigger than the cap keeps its first part, not nothing.
+  const big = await decode(zlib.gzipSync('<html lang="en">' + 'a'.repeat(50_000)), 'gzip', 1000);
+  expect(big.length).toBe(1000);
+  expect(big.toString().startsWith('<html lang="en">')).toBe(true);
+  // A cut-off stream keeps what decoded.
+  const cut = zlib.gzipSync('<title>x</title>' + 'b'.repeat(100_000)).subarray(0, 200);
+  expect((await decode(cut, 'gzip')).toString().startsWith('<title>x</title>')).toBe(true);
 });
 
 test.describe('owner sites skip the token step', () => {
