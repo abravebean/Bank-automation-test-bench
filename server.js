@@ -10,6 +10,7 @@ const { createBankRouter } = require('./lib/demo-bank/router');
 const { parseBugProfile } = require('./lib/demo-bank/bugs');
 const { parseGeneratedBugs } = require('./lib/demo-bank/generated-bugs');
 const { createBugHuntRouter } = require('./lib/bug-hunt/dashboard-router');
+const { createShowcaseRouter } = require('./lib/showcase/lab');
 const { trustProxySetting } = require('./lib/trust-proxy');
 const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
@@ -56,6 +57,27 @@ app.use((req, res, next) => {
   next();
 });
 
+// Content Security Policy for the dashboard, showcase and compliance pages (found missing by the
+// ZAP baseline scan). The bank sets its own, stricter one in lib/demo-bank/router.js. Scripts are
+// files only; inline styles are allowed because the showcase pages use style attributes.
+const SITE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "media-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+app.use((req, res, next) => {
+  res.set('Content-Security-Policy', SITE_CSP);
+  next();
+});
+
 // Ledgerline: the fictional demo bank used as the system under test (http://localhost:3000/bank/).
 // BUG_PROFILE (see lib/demo-bank/bugs.js) turns it into the "mutant bank" for the Bug Hunt benchmark.
 const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
@@ -65,6 +87,24 @@ if (bugProfile.size) console.warn(`Ledgerline BUG_PROFILE: ${bugProfile.size} se
 const generatedBugs = parseGeneratedBugs(process.env.GENERATED_BUGS);
 if (generatedBugs.size) console.warn(`Ledgerline GENERATED_BUGS: ${generatedBugs.size} planted defect(s) ON`);
 app.use('/bank', createBankRouter({ bugs: bugProfile, generated: generatedBugs }));
+
+// SHOWCASE=true (the public site): the animated Bug Lab is the home page, at /showcase/, with
+// its live API at /api/showcase. It names the seeded bugs, so it is never on a server running
+// seeded bugs, and agent runs (lib/bug-hunt/target.js) always set SHOWCASE=false.
+// If it can't start (e.g. the answer key isn't in this build), the bank still serves.
+let showcaseRouter = null;
+if (process.env.SHOWCASE === 'true' && !bugProfile.size) {
+  try {
+    showcaseRouter = createShowcaseRouter();
+  } catch (err) {
+    console.error(`Showcase is OFF: ${err.message}`);
+  }
+}
+if (showcaseRouter) {
+  app.use('/api/showcase', showcaseRouter);
+  app.use('/showcase', express.static(path.join(__dirname, 'public', 'showcase')));
+  app.get('/', (req, res) => res.redirect('/showcase/'));
+}
 
 // Bug Hunt agent runs (lib/bug-hunt/target.js) set LEDGERLINE_ONLY: the server is then just
 // the bank. The dashboard, its APIs, the compliance report and Bug Hunt results (which name
@@ -91,7 +131,8 @@ app.get('/compliance', (req, res) => {
     <a href="/compliance/" aria-current="page">Compliance report</a></nav><h1>Compliance report</h1></header>
     <main><p>No report yet. Run <code>npm run test:compliance</code>, then reload this page.</p></main></div></body></html>`);
 });
-app.use(express.json());
+const jsonBody = express.json();
+app.use((req, res, next) => (req.path === '/api/site-scan' ? next() : jsonBody(req, res, next))); // site scan takes up to 5 MB of pasted HTML
 
 function loadTests() {
   return fs
@@ -189,6 +230,37 @@ function localOnly(req, res, next) {
   }
   next();
 }
+
+// Site scan (Bug Hunt tab): find bugs on any website from a link or pasted HTML.
+// It opens a browser and fetches any URL you give it, so like the recorder it only
+// answers this machine (a public server must not fetch URLs for strangers).
+let siteScanBusy = false;
+app.post('/api/site-scan', express.json({ limit: '5mb' }), async (req, res) => {
+  const ip = req.socket.remoteAddress || '';
+  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) {
+    return res.status(403).json({ error: 'Site scan only runs on your own machine (localhost). Use npm run scan instead.' });
+  }
+  const { url, html, baseUrl, pages, uiOnly } = req.body || {};
+  if (!url && !html) return res.status(400).json({ error: 'Give a url or some html' });
+  if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'url must start with http:// or https://' });
+  if (siteScanBusy) return res.status(429).json({ error: 'A scan is already running; try again in a moment' });
+  siteScanBusy = true;
+  // Streams newline-delimited JSON: {"progress": "..."} lines while it works, then {"report": {...}}.
+  res.type('application/x-ndjson');
+  const send = (obj) => res.write(`${JSON.stringify(obj)}\n`);
+  try {
+    const { scanSite } = require('./lib/site-scan');
+    const target = url ? { url, pages: Math.min(Math.max(Number(pages) || 1, 1), 10) } : { html: String(html), baseUrl };
+    const annotate = Math.min(Math.max(Number(req.body.pictures) || 10, 0), 30);
+    const report = await scanSite(target, { uiOnly: Boolean(uiOnly), annotate, onProgress: (m) => send({ progress: m }) });
+    send({ report });
+  } catch (err) {
+    send({ error: String(err.message).split('\n')[0] });
+  } finally {
+    res.end();
+    siteScanBusy = false;
+  }
+});
 
 function sendError(res, err) {
   res.status(err.status || 500).json({ error: err.message });

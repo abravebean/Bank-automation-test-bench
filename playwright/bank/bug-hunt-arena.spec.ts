@@ -11,7 +11,7 @@ const { runArena, evaluateBench } = require('../../lib/bug-hunt/arena/arena');
 
 type Planted = { id: string; op: string; caught: boolean };
 
-test.describe('Bug Hunt arena', { tag: '@R38' }, () => {
+test.describe('Bug Hunt arena', { tag: '@R42' }, () => {
   test('rounds of plant -> validate -> hunt -> score -> learn, with the escaped bugs saved as a benchmark', async () => {
     test.setTimeout(180_000);
     const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'bug-hunt-arena-'));

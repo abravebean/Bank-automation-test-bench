@@ -107,5 +107,5 @@ Kevin approved all three ideas (the bank fights back; prove the scores are true;
 77. **The scripted fixer is a lookup table of 5 hand-written fixes keyed by the matched bug id.** It proves the gates with no key; it is not fixing skill, and every report it writes says so.
 78. **The fix loop handles seeded bugs only.** It relies on the hidden oracles, which exist for seeded bugs. Fixing arena plants is the harder, later test.
 79. **Nightly additions (only once the key secret exists): `--verify` on both evals, a Haiku fixer capped at $0.05, a 2-round Haiku arena capped at $0.20.** Raises the nightly worst case from about $0.50 to about $0.75. Reverse: delete those steps.
-80. **New requirements R38 (arena), R39 (intervals and replay), R40 (fix loop); README counts updated to 460 tests (466 runs) and 40 requirements.** Keeps the traceability report and the README-count guard green.
+80. **New requirements R42 (arena), R43 (intervals and replay), R44 (fix loop); README counts updated to 460 tests (466 runs) and 40 requirements.** Keeps the traceability report and the README-count guard green.
 81. **The separate framework PR (README layers, Jenkinsfile, Cucumber, bug reports) in the same message is handled by another thread, not here.**

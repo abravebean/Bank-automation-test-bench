@@ -11,3 +11,4 @@ all-blob-reports/
 reports/
 .features-gen/
 bug-hunt-runs/
+playwright/explorer/candidates/

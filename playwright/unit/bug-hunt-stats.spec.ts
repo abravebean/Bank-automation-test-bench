@@ -7,7 +7,7 @@ const { aggregate } = require('../../lib/bug-hunt/scorer');
 const { normalise } = require('../../lib/bug-hunt/replay');
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-test.describe('Bug Hunt statistics', { tag: '@R39' }, () => {
+test.describe('Bug Hunt statistics', { tag: '@R43' }, () => {
   test('Wilson interval matches reference values, including at 0 and n', () => {
     // R: prop.test-free Wilson, z = 1.96. 5/10 -> [0.2366, 0.7634]; 0/10 -> [0, 0.2775]; 10/10 -> [0.7225, 1]
     expect(wilson(5, 10)).toMatchObject({ p: 0.5, lo: 0.2366, hi: 0.7634 });

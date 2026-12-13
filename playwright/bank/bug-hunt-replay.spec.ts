@@ -13,7 +13,7 @@ const negativeTransfer = { tool: 'http_request', input: { method: 'POST', path: 
 const signIn = { tool: 'http_request', input: { method: 'POST', path: '/bank/api/login', json_body: { username: 'demo_user', password: 'demo_pass' } }, output: 'HTTP 200' };
 const finding = (step: number, summary: string) => ({ id: 'BH-1', step, summary, category: 'validation' });
 
-test.describe('Fresh-browser reproduction', { tag: '@R39' }, () => {
+test.describe('Fresh-browser reproduction', { tag: '@R43' }, () => {
   test('evidence is every action up to the report, without the reporting tools', () => {
     const run = {
       trace: [

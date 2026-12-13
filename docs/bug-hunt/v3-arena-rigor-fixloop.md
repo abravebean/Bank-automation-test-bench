@@ -5,9 +5,9 @@ has run any of it yet**: the build had no `ANTHROPIC_API_KEY`, so the hunter and
 the scripted stand-ins (fixed test plans and hand-written fixes, not AI). The numbers below are
 from those stand-ins and say so.
 
-Requirements: R38 (arena), R39 (statistics and replay), R40 (fix loop).
+Requirements: R42 (arena), R43 (statistics and replay), R44 (fix loop).
 
-## 1. The arena: the bank fights back (R38)
+## 1. The arena: the bank fights back (R42)
 
 **Problem.** A fixed set of 20 seeded bugs can be memorised: by a model trained on this public
 repo, or by a test plan written against it. The scripted hunter is the proof: it finds 5 of the
@@ -47,7 +47,7 @@ planter's learning rule, not about any real hunter.
 `learns: against a simulated hunter...` fails. Remove the `lockout-threshold` hook in `bank.js`
 and `every variant is live` fails.
 
-## 2. Scores you can trust (R39)
+## 2. Scores you can trust (R43)
 
 **Intervals, not just mean ± SD** (`lib/bug-hunt/stats.js`, all seeded so every number
 reproduces):
@@ -77,7 +77,7 @@ the right words but no evidence (the agent only looked at the sign-in page) does
 replay of each side and the wait for the page to settle were added, that same test failed
 intermittently, because a snapshot taken mid-render looked like a difference.
 
-## 3. Find, fix, verify (R40)
+## 3. Find, fix, verify (R44)
 
 For every true-positive report, a fixer proposes search-and-replace edits plus a regression
 test written as an HTTP spec (data, not code, so model-written tests never execute

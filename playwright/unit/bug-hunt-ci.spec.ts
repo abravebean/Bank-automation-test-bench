@@ -73,7 +73,7 @@ test.describe('Bug Hunt workflow', { tag: '@R37' }, () => {
   });
 });
 
-test.describe('Bug Hunt v3 in CI', { tag: ['@R38', '@R39', '@R40'] }, () => {
+test.describe('Bug Hunt v3 in CI', { tag: ['@R42', '@R43', '@R44'] }, () => {
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'bug-hunt.yml'), 'utf8');
   const job = (name: string) => wf.split(/\n {2}(?=[a-z-]+:\n)/).find((b) => b.startsWith(`${name}:`)) ?? '';
 

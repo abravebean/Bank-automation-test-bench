@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ledgerline (demo bank)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,9 +16,10 @@
   <!-- Sign in -->
   <main id="view-login" class="login-view" hidden>
     <div class="login-card">
-      <p class="brand"><span class="brand-mark" aria-hidden="true">L</span> Ledgerline</p>
+      <p class="brand"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Ledgerline</p>
       <h1 class="login-title">Sign in to online banking</h1>
-      <form id="login-form" novalidate>
+      <!-- method="post": if app.js never loads, the browser must not put the password in the URL (found by ZAP). -->
+      <form id="login-form" method="post" novalidate>
         <label for="username">Username</label>
         <input id="username" data-testid="input-username" name="username" autocomplete="username" required>
         <label for="password">Password</label>
@@ -32,7 +34,7 @@
   <!-- Signed in -->
   <div id="view-app" hidden>
     <header class="topbar">
-      <a class="brand" href="#/accounts"><span class="brand-mark" aria-hidden="true">L</span> Ledgerline</a>
+      <a class="brand" href="#/accounts"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Ledgerline</a>
       <span class="who" id="who"></span>
       <button type="button" class="btn-quiet" data-testid="btn-logout" id="logout">Sign out</button>
     </header>
@@ -50,7 +52,7 @@
       <section id="view-transfer" hidden>
         <a class="back" href="#/accounts">Back to accounts</a>
         <h1 class="page-title">Transfer between your accounts</h1>
-        <form id="transfer-form" class="transfer-form" novalidate>
+        <form id="transfer-form" class="transfer-form" method="post" novalidate>
           <label for="from">From</label>
           <select id="from" name="fromAccountId" data-testid="transfer-from"></select>
           <label for="to">To</label>
@@ -92,7 +94,7 @@
         <button type="button" class="btn-quiet" id="chat-close" aria-label="Close Ask Ledger">Close</button>
       </header>
       <ol class="chat-log" id="chat-log" data-testid="chat-log" aria-live="polite" aria-label="Conversation"></ol>
-      <form id="chat-form" class="chat-form" novalidate>
+      <form id="chat-form" class="chat-form" method="post" novalidate>
         <label for="chat-input" class="sr-only">Message Ask Ledger</label>
         <input id="chat-input" data-testid="chat-input" autocomplete="off" maxlength="1000" placeholder="Ask about your balances, transactions or a transfer">
         <button type="submit" class="btn-primary" id="chat-send" data-testid="chat-send">Send</button>

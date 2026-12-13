@@ -17,7 +17,7 @@ const BANK = 'lib/demo-bank/bank.js';
 const good = () => ({ ok: true, ...JSON.parse(JSON.stringify(SCRIPTED.F06)) });
 const withEdits = (edits: object[], spec = SCRIPTED.F06.regression_test) => ({ ok: true, explanation: 'test', edits, regression_test: spec });
 
-test.describe('Regression specs', { tag: '@R40' }, () => {
+test.describe('Regression specs', { tag: '@R44' }, () => {
   test('only API paths, no test hooks, well-formed expectations', () => {
     expect(validateSpec(SCRIPTED.F01.regression_test)).toEqual([]);
     expect(validateSpec({ steps: [{ method: 'GET', path: '/bank/api/test/integrity' }], expect: [{ step: 0, status: 200 }] })[0]).toMatch(/test hooks excluded/);
@@ -41,7 +41,7 @@ test.describe('Regression specs', { tag: '@R40' }, () => {
   });
 });
 
-test.describe('Fix verification gates', { tag: '@R40' }, () => {
+test.describe('Fix verification gates', { tag: '@R44' }, () => {
   test('edits must match exactly once, and the diff names only the files edited', () => {
     expect(applyEdits([{ file: BANK, find: 'this text is not in the file', replace: 'x' }]).problems[0]).toMatch(/occurs 0 times/);
     expect(applyEdits([{ file: BANK, find: 'const', replace: 'let' }]).problems[0]).toMatch(/must be exactly once/);
@@ -97,7 +97,7 @@ test.describe('Fix verification gates', { tag: '@R40' }, () => {
   });
 });
 
-test.describe('Fixers and the loop', { tag: '@R40' }, () => {
+test.describe('Fixers and the loop', { tag: '@R44' }, () => {
   test('the Claude fixer gets the report and the source, never the answer key', async () => {
     const prompts: string[] = [];
     const answer = { explanation: 'reject minus', edits: SCRIPTED.F06.edits, regression_test: SCRIPTED.F06.regression_test };

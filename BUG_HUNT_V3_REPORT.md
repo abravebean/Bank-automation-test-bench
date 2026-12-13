@@ -11,9 +11,9 @@ when they break. **No Claude model has run any of it:** there was still no
 
 | Piece | What it does | Try it |
 |---|---|---|
-| **Arena** (R38) | A planter plants new bugs at run time (11 defect kinds, 26 variants), each proven live by an oracle first. A hunter hunts them. Escapes teach the adaptive planter, and escaped bugs become a re-runnable benchmark. | `npm run arena:compare` · `npm run arena:simulate` |
-| **Rigor** (R39) | 95% intervals on recall (bootstrap, Wilson), per-bug detection intervals, paired A-vs-B test, and fresh-browser replay that marks a find *verified* only if the agent's own actions show the bug on and not off. CI gate counts verified finds only. | `npm run eval -- --agent functional --model scripted --runs 5 --verify` · `npm run compare -- --a <dir> --b <dir>` |
-| **Fix loop** (R40) | Each true positive goes to a fixer for edits + a regression test. 7 gates: allowed files, applies, test fails before and passes after, hidden oracle says bug gone, all other seeded bugs untouched, unit suites pass. | `npm run fixloop -- --run <scored.json> --fixer scripted` |
+| **Arena** (R42) | A planter plants new bugs at run time (11 defect kinds, 26 variants), each proven live by an oracle first. A hunter hunts them. Escapes teach the adaptive planter, and escaped bugs become a re-runnable benchmark. | `npm run arena:compare` · `npm run arena:simulate` |
+| **Rigor** (R43) | 95% intervals on recall (bootstrap, Wilson), per-bug detection intervals, paired A-vs-B test, and fresh-browser replay that marks a find *verified* only if the agent's own actions show the bug on and not off. CI gate counts verified finds only. | `npm run eval -- --agent functional --model scripted --runs 5 --verify` · `npm run compare -- --a <dir> --b <dir>` |
+| **Fix loop** (R44) | Each true positive goes to a fixer for edits + a regression test. 7 gates: allowed files, applies, test fails before and passes after, hidden oracle says bug gone, all other seeded bugs untouched, unit suites pass. | `npm run fixloop -- --run <scored.json> --fixer scripted` |
 
 Explainer with design and "break it" proofs:
 [docs/bug-hunt/v3-arena-rigor-fixloop.md](docs/bug-hunt/v3-arena-rigor-fixloop.md).

@@ -15,7 +15,7 @@ const { BankClient } = require('../../lib/bug-hunt/http-client');
 
 type Mutant = { id: string; op: string; params: Record<string, unknown> };
 
-test.describe('GENERATED_BUGS parsing', { tag: '@R38' }, () => {
+test.describe('GENERATED_BUGS parsing', { tag: '@R42' }, () => {
   test('empty means nothing planted', () => {
     for (const v of [undefined, '', '  ']) expect(parseGeneratedBugs(v).size).toBe(0);
   });
@@ -46,7 +46,7 @@ test.describe('GENERATED_BUGS parsing', { tag: '@R38' }, () => {
   });
 });
 
-test.describe('Arena operator catalog', { tag: '@R38' }, () => {
+test.describe('Arena operator catalog', { tag: '@R42' }, () => {
   test('the catalog and the bank agree on the operators, and every variant is a valid plant', () => {
     expect(OPERATORS.map((o: { op: string }) => o.op).sort()).toEqual([...GENERATED_OPS].sort());
     for (const o of OPERATORS) {
@@ -89,7 +89,7 @@ test.describe('Arena operator catalog', { tag: '@R38' }, () => {
   });
 });
 
-test.describe('Arena planter', { tag: '@R38' }, () => {
+test.describe('Arena planter', { tag: '@R42' }, () => {
   const clash = (a: Mutant, b: Mutant) => a.op === b.op || BY_OP[a.op].conflicts.includes(b.op) || BY_OP[b.op].conflicts.includes(a.op);
 
   test('never plants the same operator twice or two that conflict in one round; ids are opaque and unique', async () => {
