@@ -18,23 +18,30 @@
     return events;
   }
 
-  // ---- Hero: the robot scans each window of the bank, a bug pops, then gets caught.
+  // ---- Hero: the radar sweeps to each of the bank's 20 bugs, it lights up, then gets caught.
   const grid = $('windows');
   const robot = $('robot');
-  const tiles = bugs.map(() => {
+  const angles = [];
+  const tiles = bugs.map((_, i) => {
     const w = document.createElement('div');
-    w.className = 'win';
+    w.className = 'blip';
+    const a = (i * 137.5) % 360; // spread blips around the dial
+    const r = 16 + ((i * 7) % 5) * 7; // % of dial size from the centre
+    const rad = ((a - 90) * Math.PI) / 180;
+    w.style.left = `${50 + r * Math.cos(rad)}%`;
+    w.style.top = `${50 + r * Math.sin(rad)}%`;
+    angles.push(a);
     grid.append(w);
     return w;
   });
+  let turn = 0;
   let paused = false;
 
   function aim(i) {
-    const scene = robot.parentElement.getBoundingClientRect();
-    const t = tiles[i].getBoundingClientRect();
-    const x = t.left - scene.left + t.width / 2 - robot.offsetWidth / 2;
-    robot.style.transform = `translateX(${x}px)`;
-    robot.style.setProperty('--beam', `${Math.max(20, t.top - scene.top - 60)}px`);
+    // Always sweep clockwise to the blip's angle.
+    const cur = ((turn % 360) + 360) % 360;
+    turn += ((angles[i] - cur + 360) % 360) || 360;
+    robot.style.setProperty('--a', `${turn}deg`);
   }
 
   function short(title) {
@@ -49,22 +56,22 @@
       return;
     }
     for (;;) {
-      tiles.forEach((t) => (t.className = 'win'));
+      tiles.forEach((t) => (t.className = 'blip'));
       $('caught').textContent = '0';
       for (let i = 0; i < tiles.length; i++) {
         while (paused) await sleep(200);
         aim(i);
-        robot.className = 'robot scan';
+        robot.className = 'sweep scan';
         tiles[i].classList.add('bug');
         $('now').textContent = `Found: ${short(bugs[i].title)}`;
         await sleep(700);
-        tiles[i].className = 'win ok';
-        robot.className = 'robot found';
+        tiles[i].className = 'blip ok';
+        robot.className = 'sweep found';
         $('caught').textContent = String(i + 1);
         await sleep(250);
       }
       $('now').textContent = 'All 20 caught. Starting again…';
-      robot.className = 'robot';
+      robot.className = 'sweep';
       await sleep(2500);
     }
   }
@@ -82,9 +89,9 @@
     btn.disabled = true;
     paused = true;
     tiles.forEach((t) => t.classList.remove('live'));
-    tiles[i].className = 'win bug live';
+    tiles[i].className = 'blip bug live';
     aim(i);
-    robot.className = 'robot scan';
+    robot.className = 'sweep scan';
     out.textContent = `Planting bug ${bug.id} in a brand-new bank and testing it…`;
     const t0 = performance.now();
     try {
@@ -93,8 +100,8 @@
       const mv = events.find((e) => e.lane === 'mutant' && e.type === 'verdict');
       const cv = events.find((e) => e.lane === 'clean' && e.type === 'verdict');
       const calls = events.filter((e) => e.type === 'response').length;
-      tiles[i].className = `win ${mv?.caught ? 'ok' : 'bug'} live`;
-      robot.className = 'robot found';
+      tiles[i].className = `blip ${mv?.caught ? 'ok' : 'bug'} live`;
+      robot.className = 'sweep found';
       out.replaceChildren();
       const head = document.createElement('b');
       head.textContent = mv?.caught ? `Caught in ${(ms / 1000).toFixed(1)}s. ` : `Missed this time (${ms} ms). `;
