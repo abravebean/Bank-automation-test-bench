@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdict credit decision tester</title>
+<meta name="claude:search" content="Verdict, a QA tool for testing the math behind a credit line increase decision. Testers pick a made-up person, edit their score, income and debts, and compare the expected business-rule math with what the decision engine returned, step by step, with the first wrong variable highlighted. Looks like a clean test bench with person cards, a metro-style decision line and a step table, plus trust checks: rule IDs, a self-check of the tester, rule-edge coverage, run history with fingerprints and a one-page summary. Also called a decision engine tester or credit rules test harness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111111,#eef0f3);--soft:light-dark(#5b6068,#a3a9b3);--line:light-dark(#e4e6ea,#262b33);--card:light-dark(#f6f7f9,#161a21);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--redbg:light-dark(#fdeceb,#3a1513);--ambg:light-dark(#fff5dc,#382a08);--grbg:light-dark(#e3f5ec,#0d2c1f);--blbg:light-dark(#e8efff,#0f1d3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:12px}h3{font-size:19px;margin-bottom:6px}
+.soft{color:var(--soft)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:var(--card);border-radius:12px;padding:14px;font-size:14px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav style="padding:12px max(5vw,16px);font-size:15px;font-weight:600;border-bottom:1px solid var(--line)"><a href="/showcase/" style="color:inherit">← Ledgerline showcase</a></nav>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#apiUrl{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;width:260px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat{border-radius:14px;padding:14px 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.stat b{display:block;font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1}
+.stat span{font-size:14px;font-weight:600}
+.s-pass{background:var(--grbg)}.s-pass b{color:var(--green)}
+.s-warn{background:var(--ambg)}.s-warn b{color:light-dark(#9a6b00,var(--amber))}
+.s-fail{background:var(--redbg)}.s-fail b{color:var(--red)}
+</style>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Verdict</h1>
+      <p class="soft" style="margin:8px 0 0;max-width:60ch">A credit line increase tester. Pick a test person, change their numbers, and see which math step the decision engine gets wrong.</p>
+      <div class="chips" id="trustChips"></div>
+    </div>
+    <div class="ctrl">
+      <label for="engine" class="soft" style="font-size:14px">Engine</label>
+      <select id="engine">
+        <option value="bugs">Demo engine, 3 planted bugs</option>
+        <option value="fixed">Demo engine, bugs fixed</option>
+        <option value="api">My engine's API</option>
+      </select>
+      <input id="apiUrl" placeholder="http://localhost:4000/api/decide" aria-label="Engine API address" hidden>
+      <button class="go" id="runAll">Run all tests</button>
+    </div>
+  </div>
+  <p id="apiMsg" style="color:var(--red);font-size:14px;margin:8px 0 0"></p>
+  <div class="stats">
+    <div class="stat s-pass"><b id="nPass">0</b><span>Pass</span></div>
+    <div class="stat s-warn"><b id="nWarn">0</b><span>Right answer, wrong math</span></div>
+    <div class="stat s-fail"><b id="nFail">0</b><span>Fail</span></div>
+  </div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;padding-top:0}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}#list{max-height:340px}}
+#list{display:flex;flex-direction:column;gap:6px;max-height:900px;overflow-y:auto;padding:2px}
+.pc{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:56px;width:100%;border-radius:12px;background:var(--bg)}
+.pc.sel{border-color:var(--blue);background:var(--blbg)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.pc .t{flex:1;line-height:1.25}.pc .t small{display:block;color:var(--soft);font-size:13px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%}
+.pass{background:var(--green)}.warn{background:var(--amber)}.fail{background:var(--red)}.wait{background:var(--line)}
+.panel{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.who{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.who .av{width:52px;height:52px;font-size:18px}
+#nm{font-size:22px;font-weight:800;border:0;border-bottom:2px dashed var(--line);background:transparent;padding:2px 0;width:100%}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--blbg);color:var(--blue);margin-top:4px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 12px}
+.fields label{font-size:13px;font-weight:600;color:var(--soft);display:block;margin-bottom:3px}
+.fields .in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.fields .in span{color:var(--soft)}
+.fields input{border:0;background:transparent;min-height:42px;width:100%;padding:0 4px}
+.fields .in:focus-within{border-color:var(--blue)}
+.fields .in.ch{border-color:var(--amber)}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px}
+#err{color:var(--red);font-size:14px;margin:6px 0 0;min-height:1px}
+</style>
+<main class="band work" id="test">
+  <nav aria-label="Test people">
+    <h3>Test people <span class="soft" id="cnt" style="font-weight:400"></span></h3>
+    <p class="soft" style="font-size:13px;margin:0 0 8px">Made-up people. SSNs start with 900, which is never issued.</p>
+    <div id="list"></div>
+  </nav>
+  <section class="panel" aria-label="Selected person">
+    <div class="who">
+      <div class="av" id="av"></div>
+      <div style="flex:1">
+        <input id="nm" aria-label="Person name">
+        <div class="soft" style="font-size:14px">SSN <span id="ssn"></span> · <span id="tests" class="tag"></span></div>
+      </div>
+    </div>
+    <div class="fields" id="fields"></div>
+    <p id="err" role="alert"></p>
+    <div class="row-btns">
+      <button id="reset">Undo my changes</button>
+      <button id="copy">Copy as new person</button>
+      <button id="del">Delete</button>
+    </div>
+
+<style>
+.metro{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:8px 0 22px}
+.metro::before{content:"";position:absolute;left:8%;right:8%;top:15px;height:8px;border-radius:4px;background:var(--ink)}
+.stop{position:relative;text-align:center;font-size:13px;font-weight:600}
+.stop i{display:block;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;border:6px solid var(--ink);background:var(--bg)}
+.stop.ok i{border-color:var(--green)}.stop.bad i{border-color:var(--red);background:var(--red)}.stop.meh i{border-color:var(--amber);background:var(--amber)}
+#verdict{border-radius:14px;padding:14px 18px;font-size:18px;font-weight:600;margin-bottom:16px}
+.v-pass{background:var(--grbg);color:light-dark(#00703f,#5fe0a3)}.v-warn{background:var(--ambg);color:light-dark(#7a5400,#ffd166)}.v-fail{background:var(--redbg);color:light-dark(#b0160f,#ff8a84)}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;text-align:left;color:var(--soft);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+tr.x td{background:var(--redbg)}tr.x.first td:first-child{box-shadow:inset 4px 0 var(--red)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;margin-left:6px}
+#defect{margin-top:18px}
+</style>
+  <div style="margin-top:28px;border-top:2px solid var(--line);padding-top:22px" aria-label="Results">
+    <h2>Decision line</h2>
+    <div class="metro" id="metro"></div>
+    <div id="verdict"></div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Math step</th><th>Expected (rules)</th><th>Engine said</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="defect" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Ready-to-file defect</h3>
+        <button id="copyDef">Copy defect</button>
+      </div>
+      <pre id="defText"></pre>
+    </div>
+  </div>
+  </section>
+</main>
+
+<style>
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.kind{border-left:6px solid var(--blue);padding:4px 0 4px 14px;margin-bottom:14px}
+.kind:nth-child(2){border-color:var(--amber)}.kind:nth-child(3){border-color:var(--green)}.kind:nth-child(4){border-color:var(--red)}
+.kind p{margin:2px 0 0}
+#walk div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+#walk b{font-variant-numeric:tabular-nums;text-align:right}
+</style>
+<style>
+.envs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:18px}
+.env{border-radius:14px;padding:14px 16px;border:2px solid var(--line);background:var(--bg)}
+.env.ok{border-color:var(--green)}.env.no{border-color:var(--red)}
+.env h3{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.env ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.env dl{margin:6px 0 0}
+.mx{min-width:520px}
+.mx th,.mx td{text-align:center;white-space:nowrap}.mx th:first-child,.mx td:first-child{text-align:left;white-space:normal}
+.c-ok{color:var(--green);font-weight:800}.c-no{color:var(--red);font-weight:800}
+tr.split td{background:var(--redbg)}
+</style>
+<section class="band" id="envs">
+  <h2>Same tests, every environment</h2>
+  <p style="max-width:72ch;margin:0 0 18px">The same people run against Dev, QA and two production regions. Each environment first reports its version and settings in a health check, then runs the tests, and then the environments are compared with each other. Prod runs only 5 approved test profiles, read-only. Two drifts are planted: QA was redeployed from an old version, and Prod-West still has an old 55% DTI cutoff.</p>
+  <div class="envs" id="envCards"></div>
+  <div class="panel">
+    <h3>Do the environments agree?</h3>
+    <p class="soft" style="margin:0 0 10px;font-size:14px">✓ matches the rules, ✗ doesn't, – not run (prod runs the smoke set only). Red rows are people who got different answers in different environments. Hover or tap a mark to see the decision.</p>
+    <div class="scroll"><table class="mx"><thead><tr id="mxHead"></tr></thead><tbody id="mxRows"></tbody></table></div>
+  </div>
+  <p class="soft" style="font-size:13px;margin-top:14px">Simulated in this page with the 22 sample people. In the code, each environment is its own Docker container with its own settings, WireMock plays the credit bureau, and a GitHub Actions matrix checks all four every night.</p>
+</section>
+
+<style>
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.trust .panel{display:flex;flex-direction:column;gap:10px}
+.big{font-size:clamp(38px,6vw,56px);font-weight:800;line-height:1}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:600}
+.pill{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px}
+.p-amber{background:var(--ambg);color:light-dark(#7a5400,#ffd166)}.p-green{background:var(--grbg);color:light-dark(#00703f,#5fe0a3)}.p-red{background:var(--redbg);color:light-dark(#b0160f,#ff8a84)}
+.checks div{display:flex;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.checks b{font-size:26px;font-weight:800;min-width:3.4em}
+.trend{display:flex;align-items:flex-end;gap:4px;height:64px}
+.trend div{flex:1;max-width:28px;height:100%;display:flex;flex-direction:column-reverse;border-radius:4px;overflow:hidden;background:var(--line)}
+td.gap{color:var(--red);font-weight:800}
+#sumText{white-space:pre-wrap;font-size:14px}
+</style>
+<section class="band" id="trust">
+  <h2>Why stakeholders can trust these results</h2>
+  <p style="max-width:70ch;margin:0 0 22px">Five checks back every result: the rules trace to a signed document, the tester is tested, every rule edge has a test person, every run leaves evidence, and a one-page summary goes out every night.</p>
+  <div class="trust">
+    <div class="panel">
+      <h3>1. Every rule traces to the business document</h3>
+      <dl class="kv">
+        <dt>Document</dt><dd id="mDoc"></dd>
+        <dt>Version</dt><dd id="mVer"></dd>
+        <dt>Owner</dt><dd id="mOwn"></dd>
+        <dt>Status</dt><dd><span class="pill p-amber" id="mSign"></span></dd>
+      </dl>
+      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo.</p>
+    </div>
+    <div class="panel">
+      <h3>2. The tester itself is tested</h3>
+      <div class="checks">
+        <div><b id="gMatch"></b><span>hand-checked answers match the tester's own math</span></div>
+        <div><b id="bugCaught"></b><span id="bugText">planted bugs caught</span></div>
+        <div><b id="fixPass"></b><span>people pass on the fixed engine, so there are no false alarms</span></div>
+      </div>
+      <div><button id="copyGold">Copy answers for Excel</button></div>
+      <p class="soft" style="margin:0;font-size:14px">Paste the answers into Excel so an analyst can recheck them on their own.</p>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px">
+        <h3 style="margin:0">3. Every rule edge has a test person</h3>
+        <span class="big" id="covBig"></span><span class="soft" id="covTxt"></span>
+      </div>
+      <p class="soft" style="margin:0;font-size:14px">Bugs hide at the edges, so each cutoff is tested on both sides. It updates as you edit people. If an edge loses its test person, it turns red.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>Edge to test</th><th>Tested by</th></tr></thead><tbody id="covRows"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h3>4. Every run leaves evidence</h3>
+      <div class="trend" id="trend" aria-label="Results of recent runs"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Engine</th><th>Result</th><th>Fingerprint</th></tr></thead><tbody id="runRows"></tbody></table></div>
+      <div><button id="copyEv">Copy latest evidence (JSON)</button></div>
+      <p class="soft" style="margin:0;font-size:14px">The fingerprint is a SHA-256 hash of every input and output. Same people, same engine, same rules: same fingerprint, so anyone can rerun and confirm. This page keeps history in your browser only. The nightly job keeps the official record for 90 days.</p>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">5. One-page summary, every night</h3>
+        <button id="copySum">Copy summary</button>
+      </div>
+      <pre id="sumText"></pre>
+      <p class="soft" style="margin:0;font-size:14px">The code includes a GitHub Actions job that runs every night and on every change. It posts this summary, saves the evidence, and fails the build if a decision is wrong.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <h2>How it works</h2>
+  <p style="max-width:70ch;margin:0 0 24px">The tester works out the right answer from the business rules on its own, sends the same person to the decision engine, and compares the two one step at a time. A wrong final answer is easy to spot. This catches the quieter problem too: a variable the engine got wrong even when the final answer happens to come out right.</p>
+  <div class="guide">
+    <div>
+      <h3>The math, four kinds of rule</h3>
+      <div class="kind"><b>1. Cutoffs (BR-1)</b><p>Instant no if the score is under 600, debt-to-income (monthly debts ÷ monthly income) is over 60%, there's a late payment in the last 6 months, or the account is under 6 months old. 60% exactly is allowed.</p></div>
+      <div class="kind"><b>2. Points scorecard (BR-2)</b><p>Score: 750+ = 40, 700–749 = 30, 650–699 = 20, 600–649 = 10. Card usage (balance ÷ limit): under 30% = 20, 30–50% = 10, over 50% = 0. On-time months: 24+ = 20, 12–23 = 10. Income $5,000+ a month = 20, otherwise 10. You need 60 points.</p></div>
+      <div class="kind"><b>3. Lookup table (BR-3)</b><p>60–74 points = +10%, 75–89 = +20%, 90+ = +30%.</p></div>
+      <div class="kind"><b>4. Amount formula (BR-4)</b><p>New limit = current limit × (1 + increase), never more than 3 × monthly income, then rounded down to the nearest $100.</p></div>
+      <p class="soft" style="font-size:13px">These rules are made up for this demo, in the style of a real credit strategy document.</p>
+    </div>
+    <div>
+      <h3>Worked example: <span id="walkName"></span></h3>
+      <div id="walk"></div>
+    </div>
+    <div>
+      <h3>How a QA tester uses it</h3>
+      <ol class="steps">
+        <li><b>Read the rules doc.</b> Every cutoff and band edge needs a test person, like exactly 60% DTI or a score of exactly 600.</li>
+        <li><b>Make a person for each one.</b> Copy someone close, change one or two numbers, and rename their test label.</li>
+        <li><b>Run all tests.</b> Each person goes to the engine. Green passes, amber means the right answer but wrong math, red is wrong.</li>
+        <li><b>Open a red or amber person.</b> The decision line and table show the first step that's off. That's the bad variable.</li>
+        <li><b>Copy the defect.</b> It already has the inputs, the expected and actual values, and the rule. Paste it into Jira.</li>
+        <li><b>Rerun after the fix.</b> All 15 should turn green. Keep them as your regression pack.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Hooking up a real engine</h2>
+  <p style="max-width:70ch;margin:0 0 12px">Pick “My engine's API” and type its address. The tester sends each person as JSON and expects every step back. In a real setup, a thin adapter turns your engine's response (from Zoot or any other engine) into this shape. Browsers block this hosted page from calling other servers, so run it from the code on your own computer: <code>node server.js</code>, then open <code>http://localhost:4000</code>.</p>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button id="copyApi">Copy</button></div>
+  <pre id="apiDoc">POST /api/decide
+{ "creditScore": 720, "monthlyIncome": 5000, "monthlyDebt": 3000,
+  "cardBalance": 1000, "currentLimit": 4000, "onTimeMonths": 30,
+  "late6mo": 0, "accountMonths": 40 }
+
+200 OK
+{ "steps": { "dti": 0.6, "usage": 0.25, "knockout": "None",
+  "scorePts": 30, "usagePts": 20, "onTimePts": 20, "incomePts": 20,
+  "points": 90, "increasePct": 30, "rawLimit": 5200, "cap": 15000,
+  "newLimit": 5200, "decision": "Approved: $4,000 → $5,200" } }</pre>
+  <p class="soft" style="font-size:13px;margin-top:24px">Everything here is made up: rules, people and engine. Your edits stay in this browser only.</p>
+</section>
+
+<script src="rules.js"></script>
+<script src="engine.js"></script>
+<script src="people.js"></script>
+<script src="summary.js"></script>
+<script src="envs.js"></script>
+<script src="app.js"></script>
+<script src="stack.js"></script>
+<style>@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--soft);font-size:13px}.stack td:first-child{padding-inline-start:8px}.stack td:first-child::before{display:none}}</style>
+</body>
+</html>
