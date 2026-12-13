@@ -42,6 +42,7 @@
     "matrix:smoke": "node scripts/bug-hunt-matrix.js --smoke",
     "explore": "node scripts/explore.js",
     "test:explorer": "node scripts/explore.js --verify-only",
+    "audit": "node scripts/audit.js",
     "test:security": "playwright test --project=security",
     "security:matrix": "node scripts/security-matrix.js",
     "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36"

@@ -1,0 +1,34 @@
+:root { --bg: #0d0f14; --panel: #151922; --line: #262c39; --ink: #e8eaf0; --muted: #9aa3b5; --accent: #7cc4ff; --high: #ff6b6b; --medium: #ffb454; --low: #8fd18f; --critical: #ff3d71; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.top, main, .foot { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+.top { padding-top: 32px; }
+.kicker { color: var(--accent); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; margin: 0; }
+h1 { margin: 4px 0; font-size: 30px; overflow-wrap: anywhere; }
+.muted, .legend, .foot { color: var(--muted); }
+.legend { font-size: 13px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin: 16px 0 8px; }
+.formats { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.formats button { border: 0; border-radius: 0; }
+.formats button[aria-pressed="true"] { background: var(--accent); color: #04121f; font-weight: 600; }
+button.primary { background: var(--accent); color: #04121f; font-weight: 600; border-color: var(--accent); }
+button:focus-visible, a:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ticket { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin: 16px 0; overflow: hidden; }
+.ticket > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.ticket h2 { font-size: 17px; margin: 0; flex: 1 1 280px; }
+.id { color: var(--muted); font-weight: 500; }
+.sev, .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.sev { text-transform: capitalize; }
+.sev.critical { color: var(--critical); } .sev.high { color: var(--high); } .sev.medium { color: var(--medium); } .sev.low { color: var(--low); }
+.badge.verified { color: var(--low); } .badge.pending { color: var(--medium); } .badge.fixed { color: var(--low); } .badge.open { color: var(--high); }
+.body { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 16px; }
+.shot img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+pre.text { margin: 0; white-space: pre-wrap; word-break: break-word; background: #0a0c10; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 420px; overflow: auto; }
+.ticket > footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 16px 14px; }
+a { color: var(--accent); }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #04121f; padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; margin: 0; font-weight: 600; }
+.toast.on { opacity: 1; }
+.foot { padding-bottom: 32px; font-size: 13px; }
+@media (max-width: 640px) { .body { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

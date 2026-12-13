@@ -27,9 +27,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 485 Playwright tests (491 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 496 Playwright tests (502 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 41 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
@@ -51,6 +51,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | Cucumber scenarios for the core bank flows | [`features/bank-flows.feature`](features/bank-flows.feature) |
 | The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) · [`Jenkinsfile`](Jenkinsfile) |
 | Defect reports and a bug report template | [`docs/bugs/`](docs/bugs/) |
+| Defect tickets you can paste into GitHub or Jira, each with evidence and a repro test | [Defect tickets with proof](#defect-tickets-with-proof) · [`/showcase/tickets.html`](public/showcase/tickets.html) · [`scripts/audit.js`](scripts/audit.js) |
 | AI exploratory tester whose bug reports become verified Playwright tests | [AI explorer and security](#ai-exploratory-tester-and-security-suite) · [`playwright/explorer/generated/`](playwright/explorer/generated/) |
 | Auth bypass and IDOR suite, proven against planted bugs, plus OWASP ZAP | [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts) · [`.github/workflows/zap-baseline.yml`](.github/workflows/zap-baseline.yml) |
 | Persona-driven UX audit of the bank | [`/showcase/ux-audit.html`](public/showcase/ux-audit.html) · [`public/showcase/data/ux-audit.json`](public/showcase/data/ux-audit.json) |
@@ -199,6 +200,7 @@ To file a new one, copy the [bug report template](docs/bugs/TEMPLATE.md).
 - [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
 - [Site scan: find bugs on any website](#site-scan-find-bugs-on-any-website)
 - [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
+- [Defect tickets with proof](#defect-tickets-with-proof)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
 - [Postman Collections (Newman)](#postman-collections-newman)
@@ -643,6 +645,21 @@ npm run test:explorer                # re-verify every committed generated spec
 **UX audit.** A persona-driven walkthrough of every flow (phones at 320/375 px, keyboard only, 200% zoom, slow and offline network, session expiry, two tabs) with a fresh test customer. 20 observed issues with file:line evidence, a flow scorecard and quick wins: [`/showcase/ux-audit.html`](public/showcase/ux-audit.html).
 
 Showcase pages: `/showcase/explorer.html`, `/showcase/security.html`, `/showcase/ux-audit.html`, and `/showcase/applypilot.html` (a read-only exploratory test of a live site that found 10 real bugs).
+
+## Defect tickets with proof
+
+Point the audit at a site you own and get defect tickets you can paste straight into a tracker (R41):
+
+```sh
+npm run audit -- https://your-site.example            # read-only: loads pages and follows links, never submits forms
+npm run audit -- https://your-site.example --runs 1   # quicker, weaker proof (default: 3 runs)
+```
+
+It checks the page for console errors, failed requests, soft 404s, missing metadata, images without alt text, unnamed controls, broken links and sideways scrolling on a phone. Every problem becomes a **finding** ([`lib/tickets/finding.js`](lib/tickets/finding.js)) with steps, expected and actual results, a severity from one table ([`docs/SEVERITY.md`](docs/SEVERITY.md)), a screenshot, the console and network logs, a Playwright trace and a **repro spec**. Each spec is run against the site several times, and the ticket is marked **Verified** only if it failed every time ([`lib/tickets/verify-live.js`](lib/tickets/verify-live.js)); otherwise it says *Needs confirmation*. Once the bug is fixed, the same spec passes and stays on as a regression test.
+
+The report lands in `reports/<host>/<time>/`: `index.html` (open it from disk: one card per ticket, GitHub / Jira / Plain text tabs and a Copy button), plus `tickets.md`, `tickets-jira.txt`, `tickets.txt` and `findings.json`. All three formats come from one renderer ([`lib/tickets/render.js`](lib/tickets/render.js)).
+
+**Worked example:** the 10 ApplyPilot bugs from the exploratory test, as tickets with screenshots, fix status and 7 repro specs: [`/showcase/tickets.html`](public/showcase/tickets.html) · [`data/applypilot-tickets.json`](public/showcase/data/applypilot-tickets.json) · [`playwright/explorer/tickets/applypilot/`](playwright/explorer/tickets/applypilot/). Re-check them against the live site with `npm run audit -- https://applypilot.kevinvtran.dev --findings public/showcase/data/applypilot-tickets.json`.
 
 ## Compliance Evidence Report
 
