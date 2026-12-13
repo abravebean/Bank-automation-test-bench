@@ -46,3 +46,23 @@ test.describe('owner sites skip the token step', () => {
     expect(isTrustedHost('kevinvtran.dev', [])).toBe(false);
   });
 });
+
+test('a trusted site goes straight to the check (no token lookup, no crash)', async () => {
+  const express = require('express');
+  const { createReportRouter } = require('../../lib/showcase/report');
+  const app = express();
+  // .invalid never resolves, so the check fails at "reach the site", never at the token step.
+  app.use('/r', createReportRouter({ trustedDomains: ['owner.invalid'] }));
+  const srv = app.listen(0);
+  try {
+    const port = (srv.address() as { port: number }).port;
+    const own = await (await fetch(`http://127.0.0.1:${port}/r?url=owner.invalid`)).json();
+    expect(own.needsToken).toBeUndefined();
+    expect(own.error).not.toContain('Cannot read');
+    const other = await fetch(`http://127.0.0.1:${port}/r?url=stranger.invalid`);
+    expect(other.status).toBe(403);
+    expect((await other.json()).needsToken).toBe(true);
+  } finally {
+    srv.close();
+  }
+});
