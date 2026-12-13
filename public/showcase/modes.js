@@ -341,6 +341,28 @@
     card.replaceChildren(head, cats);
     card.hidden = false;
   }
+  // Owner's sites also get a real-browser bug scan, listed under the report card.
+  async function scanBugs(url) {
+    const box = el('div', 'cat bugs');
+    const h = el('h3');
+    h.append(el('span', '', 'Bugs found'), el('span', '', '…'));
+    const ul = el('ul');
+    ul.append(el('li', '', 'Scanning the page in a real browser (about 20 seconds)…'));
+    box.append(h, ul);
+    $('site-card').querySelector('.cats')?.append(box);
+    const res = await fetch(`${API}/report/scan?url=${encodeURIComponent(url)}`).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    ul.replaceChildren();
+    if (!res || !res.ok) {
+      h.lastChild.textContent = '';
+      return ul.append(el('li', '', `⚠️ ${data.error || 'The bug scan could not run.'}`));
+    }
+    h.lastChild.textContent = String(data.bugs.length);
+    if (!data.bugs.length) return ul.append(el('li', '', '✅ No bugs found on this page'));
+    const icon = { high: '🔴', medium: '🟠', low: '🟡' };
+    for (const b of data.bugs) ul.append(el('li', '', `${icon[b.severity] || '⚪'} ${b.title}${b.where ? ` (${b.where})` : ''}`));
+  }
+
   // One button: check straight away; only a site we can't trust yet gets the one-line proof step.
   async function report(qs) {
     siteSay('Checking…');
@@ -360,7 +382,11 @@
     const data = await tok.json().catch(() => ({}));
     if (!tok.ok) return siteSay(data.error || 'That address did not work.');
     const r = await report(`url=${encodeURIComponent(url)}`);
-    if (!r.error) { $('site-verify').hidden = true; return; }
+    if (!r.error) {
+      $('site-verify').hidden = true;
+      if (data.trusted) scanBugs(url);
+      return;
+    }
     if (r.needsToken && !data.trusted && data.token) {
       $('site-file').textContent = data.file;
       $('site-token').textContent = data.token;
