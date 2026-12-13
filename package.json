@@ -43,7 +43,15 @@
     "audit": "node scripts/audit.js",
     "test:security": "playwright test --project=security",
     "security:matrix": "node scripts/security-matrix.js",
-    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36"
+    "test:showdown": "playwright test --project=unit --project=api --project=dashboard --grep @R36",
+    "arena": "node scripts/bug-hunt-arena.js",
+    "arena:compare": "node scripts/bug-hunt-arena.js --rounds 12 --compare",
+    "arena:simulate": "node scripts/bug-hunt-arena.js --simulate --rounds 30",
+    "fixloop": "node scripts/bug-hunt-fixloop.js",
+    "compare": "node scripts/bug-hunt-compare.js",
+    "test:arena": "playwright test --project=unit --project=bank --grep @R42",
+    "test:rigor": "playwright test --project=unit --project=bank --grep @R43",
+    "test:fixloop": "playwright test --project=unit --project=bank --grep @R44"
   },
   "keywords": [
     "selenium",
