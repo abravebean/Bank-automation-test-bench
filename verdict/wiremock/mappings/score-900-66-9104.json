@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/bureau/v1/score",
+    "queryParameters": {
+      "ssn": {
+        "equalTo": "900-66-9104"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "ssn": "900-66-9104",
+      "score": 760,
+      "bureau": "Fake Bureau (test data)"
+    }
+  }
+}
