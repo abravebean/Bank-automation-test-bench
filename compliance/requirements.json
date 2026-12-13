@@ -283,6 +283,13 @@
       "risk": "P1"
     },
     {
+      "id": "R41",
+      "title": "Every defect the audit reports is a ready-to-paste ticket (GitHub, Jira, plain text) with steps, expected and actual results, evidence, and a repro test; a ticket is marked Verified only when that test failed against the site on every run",
+      "category": "Quality process",
+      "control": "ISO/IEC/IEEE 29119-3 incident report",
+      "risk": "P2"
+    },
+    {
       "id": "R42",
       "title": "Bug Hunt arena: a planter plants parameterised defects at run time (GENERATED_BUGS), each proven live by an oracle before it is scored; it learns from which plants the hunter misses, and the escaped bugs form a re-runnable benchmark",
       "category": "Test integrity",

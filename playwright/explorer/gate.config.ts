@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['candidates/**/*.spec.ts', 'generated/**/*.spec.ts'],
+  testMatch: ['candidates/**/*.spec.ts', 'generated/**/*.spec.ts', 'tickets/**/*.spec.ts'],
   timeout: 90_000,
   expect: { timeout: 10_000 },
   retries: 0,
