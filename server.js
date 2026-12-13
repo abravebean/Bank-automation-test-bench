@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const db = require('./lib/db');
 const { createBankRouter } = require('./lib/demo-bank/router');
 const { parseBugProfile } = require('./lib/demo-bank/bugs');
+const { parseGeneratedBugs } = require('./lib/demo-bank/generated-bugs');
 const { createBugHuntRouter } = require('./lib/bug-hunt/dashboard-router');
 const { createShowcaseRouter } = require('./lib/showcase/lab');
 const { trustProxySetting } = require('./lib/trust-proxy');
@@ -81,14 +82,18 @@ app.use((req, res, next) => {
 // BUG_PROFILE (see lib/demo-bank/bugs.js) turns it into the "mutant bank" for the Bug Hunt benchmark.
 const bugProfile = parseBugProfile(process.env.BUG_PROFILE);
 if (bugProfile.size) console.warn(`Ledgerline BUG_PROFILE: ${bugProfile.size} seeded defect(s) ON (${bugProfile.ids().join(', ')})`);
-app.use('/bank', createBankRouter({ bugs: bugProfile }));
+// GENERATED_BUGS (lib/demo-bank/generated-bugs.js): bugs planted by the Bug Hunt arena. Only
+// the count is logged: the operator names would tell anyone reading the log what to look for.
+const generatedBugs = parseGeneratedBugs(process.env.GENERATED_BUGS);
+if (generatedBugs.size) console.warn(`Ledgerline GENERATED_BUGS: ${generatedBugs.size} planted defect(s) ON`);
+app.use('/bank', createBankRouter({ bugs: bugProfile, generated: generatedBugs }));
 
 // SHOWCASE=true (the public site): the animated Bug Lab is the home page, at /showcase/, with
 // its live API at /api/showcase. It names the seeded bugs, so it is never on a server running
 // seeded bugs, and agent runs (lib/bug-hunt/target.js) always set SHOWCASE=false.
 // If it can't start (e.g. the answer key isn't in this build), the bank still serves.
 let showcaseRouter = null;
-if (process.env.SHOWCASE === 'true' && !bugProfile.size) {
+if (process.env.SHOWCASE === 'true' && !bugProfile.size && !generatedBugs.size) {
   try {
     showcaseRouter = createShowcaseRouter();
   } catch (err) {
@@ -113,7 +118,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Bug Hunt results for the dashboard tab (public/bug-hunt.html). Off on a server running
 // seeded bugs: an agent testing that server must not be able to read which bugs exist.
-if (!bugProfile.size) app.use('/api/bug-hunt', createBugHuntRouter());
+if (!bugProfile.size && !generatedBugs.size) app.use('/api/bug-hunt', createBugHuntRouter());
 
 // Latest compliance evidence report (created by any Playwright run: npm run test:compliance).
 const COMPLIANCE_DIR = path.join(__dirname, 'compliance-report');
