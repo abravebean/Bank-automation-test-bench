@@ -45,4 +45,37 @@ test.describe('owner sites skip the token step', () => {
     expect(isTrustedHost('example.com', d)).toBe(false);
     expect(isTrustedHost('kevinvtran.dev', [])).toBe(false);
   });
+
+  // Regression: the /report handler used `!trusted && !proof || proof.status ...`, where && binds
+  // tighter than ||, so a trusted host (proof === null) fell through to `null.status` and the whole
+  // report crashed with "Cannot read properties of null (reading 'status')". A trusted host must skip
+  // the token step cleanly; a failed fetch is reported, not thrown.
+  test('the report handler skips the token for a trusted host and never null-derefs', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const express = require('express');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { createReportRouter } = require('../../lib/showcase/report');
+    const app = express();
+    app.use('/report', createReportRouter({ trustedDomains: ['test.invalid'], secret: 'test-secret', perHour: 1000 }));
+    // .invalid never resolves (RFC 6761), so no real network egress; the fetch fails with a DNS error.
+    const server = await new Promise<{ address(): { port: number }; close(cb: () => void): void }>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const port = server.address().port;
+    try {
+      // Trusted host: token skipped. The fetch to a non-resolving host fails, but the handler must
+      // report that (422 with a network error) instead of crashing on null.status.
+      const trusted = await fetch(`http://127.0.0.1:${port}/report?url=site.test.invalid`);
+      expect(trusted.status).toBe(422);
+      const terr = (await trusted.json()).error as string;
+      expect(terr).not.toMatch(/reading 'status'/);
+      expect(terr).not.toMatch(/Cannot read properties of null/);
+      // Untrusted host still asks for the token, and also must not crash when proof is null.
+      const untrusted = await fetch(`http://127.0.0.1:${port}/report?url=site.other.invalid`);
+      expect(untrusted.status).toBe(403);
+      expect((await untrusted.json()).needsToken).toBe(true);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
 });
