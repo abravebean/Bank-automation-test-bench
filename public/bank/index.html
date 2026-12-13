@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ledgerline (demo bank)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +16,7 @@
   <!-- Sign in -->
   <main id="view-login" class="login-view" hidden>
     <div class="login-card">
-      <p class="brand"><span class="brand-mark" aria-hidden="true">L</span> Ledgerline</p>
+      <p class="brand"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Ledgerline</p>
       <h1 class="login-title">Sign in to online banking</h1>
       <!-- method="post": if app.js never loads, the browser must not put the password in the URL (found by ZAP). -->
       <form id="login-form" method="post" novalidate>
@@ -33,7 +34,7 @@
   <!-- Signed in -->
   <div id="view-app" hidden>
     <header class="topbar">
-      <a class="brand" href="#/accounts"><span class="brand-mark" aria-hidden="true">L</span> Ledgerline</a>
+      <a class="brand" href="#/accounts"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Ledgerline</a>
       <span class="who" id="who"></span>
       <button type="button" class="btn-quiet" data-testid="btn-logout" id="logout">Sign out</button>
     </header>
