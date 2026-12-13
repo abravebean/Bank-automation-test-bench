@@ -29,7 +29,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | --- | --- |
 | **Automated checks** | 539 Playwright tests (545 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, and a JMeter load test |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 44 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 45 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, Apache JMeter, PostgreSQL, Docker, AWS CDK |

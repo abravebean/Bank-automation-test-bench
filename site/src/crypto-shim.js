@@ -1,4 +1,4 @@
-// Browser stand-in for the three Node 'crypto' calls Ledgerline's engine makes.
+// Browser stand-in for the Node 'crypto' calls Ledgerline's engine makes.
 // Only used by the in-browser playground on the live site. The real server uses Node's crypto.
 // scryptSync here is a fast non-cryptographic hash: fine for a demo bank that lives in one tab,
 // never for real passwords.
@@ -40,4 +40,12 @@ function scryptSync(password, salt, length) {
   return wrap(out);
 }
 
-module.exports = { randomBytes, randomInt, scryptSync };
+// Compares every byte, like Node's, so the engine's timing-safe hash check works unchanged.
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) throw new RangeError('Input buffers must have the same byte length');
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+module.exports = { randomBytes, randomInt, scryptSync, timingSafeEqual };
