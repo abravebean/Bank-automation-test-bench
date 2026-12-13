@@ -65,16 +65,6 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-cucumber
         run: npm run test:cucumber
 
-      # Cucumber / BDD: the four core bank flows in features/bank-flows.feature.
-      # Own blob file and HTML folder, so it doesn't overwrite the reports of the step above.
-      - name: Run Cucumber BDD bank flows
-        if: ${{ !cancelled() }}
-        env:
-          CI_JOB_ID: cucumber
-          PWTEST_BLOB_DO_NOT_REMOVE: '1'
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-cucumber
-        run: npm run test:cucumber
-
       - name: Run Postman collections (Newman)
         if: ${{ !cancelled() }}
         run: npm run test:postman
