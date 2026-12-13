@@ -79,7 +79,7 @@ pipeline {
             }
             steps {
                 sh 'npx bddgen'
-                sh 'npx playwright test --project=unit --project=api --project=a11y --project=dashboard --project=bdd-recorder --project=bank --project=bdd-bank'
+                sh 'npx playwright test --project=unit --project=api --project=a11y --project=dashboard --project=bdd-recorder --project=bank --project=bdd-bank --project=security'
             }
             post {
                 always {
