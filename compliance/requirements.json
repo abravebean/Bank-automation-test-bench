@@ -281,6 +281,13 @@
       "category": "Security",
       "control": "OWASP API Security Top 10 API1, API2, API3, API5; CWE-287, CWE-639",
       "risk": "P1"
+    },
+    {
+      "id": "R41",
+      "title": "Every defect the audit reports is a ready-to-paste ticket (GitHub, Jira, plain text) with steps, expected and actual results, evidence, and a repro test; a ticket is marked Verified only when that test failed against the site on every run",
+      "category": "Quality process",
+      "control": "ISO/IEC/IEEE 29119-3 incident report",
+      "risk": "P2"
     }
   ]
 }

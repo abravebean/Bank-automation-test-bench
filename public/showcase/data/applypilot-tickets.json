@@ -1,0 +1,308 @@
+{
+  "target": "https://applypilot.kevinvtran.dev/",
+  "generated_at": "2026-12-12T00:00:00.000Z",
+  "source": "Exploratory test 2026-12-12 (read-only). Fix status from data/bug-hunter.json.",
+  "findings": [
+    {
+      "id": "AP-1",
+      "title": "Foreign-currency pay shown as US dollars",
+      "severity": "high",
+      "area": "Pay",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/job/?id=1i9rlyb04ivdfl",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page",
+        "Sort by \"Highest pay\"",
+        "Open Appian \"Principal Technical Consultant\" (/job/?id=1i9rlyb04ivdfl)"
+      ],
+      "expected": "Pay in pesos is converted to USD or labelled MXN",
+      "actual": "Shows \"$950k\" for a Mexico City role. A Kong New Delhi role shows $750k (likely INR). 59 jobs list a max pay above $600k",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/03-appian-950k-mexico.jpg"
+        }
+      ],
+      "tags": [
+        "data"
+      ],
+      "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-1-foreign-pay.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-1-foreign-pay.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-2",
+      "title": "Non-US onsite jobs appear in \"United States + remote\"",
+      "severity": "high",
+      "area": "Filters",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page with the default region (\"United States + remote\")",
+        "Sort by \"Highest pay\""
+      ],
+      "expected": "Only US or remote roles are listed",
+      "actual": "Appian Mexico City (\"NOAM (Non USA)\", Onsite) is listed third",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/03-appian-950k-mexico.jpg"
+        }
+      ],
+      "tags": [
+        "filters"
+      ],
+      "fix_pr": "https://github.com/abravebean/Applypilot/pull/4"
+    },
+    {
+      "id": "AP-3",
+      "title": "Non-Latin or symbol-only search returns every job",
+      "severity": "medium",
+      "area": "Search",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/?q=%E6%97%A5%E6%9C%AC%E8%AA%9E",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page",
+        "Search for 日本語, 🚀 or !!!"
+      ],
+      "expected": "0 results, or a message that nothing matched",
+      "actual": "The chip shows the query but all 80,163 roles are listed",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/02-cjk-search-returns-all.jpg"
+        }
+      ],
+      "tags": [
+        "search"
+      ],
+      "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-3-non-latin-search.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-3-non-latin-search.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-4",
+      "title": "Main navigation has no menu on phones",
+      "severity": "medium",
+      "area": "Mobile",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/",
+        "browser": "Chromium",
+        "viewport": "375×812",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page in a 375px-wide window",
+        "Look for a way to reach Jobs, Companies, Saved or Mission control"
+      ],
+      "expected": "A menu button opens the main navigation",
+      "actual": "The nav is display:none with no toggle; the only links are in the footer",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/04-mobile-no-nav.jpg"
+        }
+      ],
+      "tags": [
+        "mobile"
+      ],
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-4-mobile-nav.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-4-mobile-nav.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-5",
+      "title": "16 MB job index downloaded on first load, twice",
+      "severity": "medium",
+      "area": "Speed",
+      "status": "open",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open DevTools > Network",
+        "Load the home page",
+        "Filter requests by \"index.json\""
+      ],
+      "expected": "Paged or split data, fetched once",
+      "actual": "index.json is 16.2 MB (3.5 MB gzipped, about 2.3 s on a fast link) and is requested twice",
+      "evidence": [],
+      "tags": [
+        "performance"
+      ],
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-5-index-json-once.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-5-index-json-once.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-6",
+      "title": "Hybrid job tagged Onsite and filed under Education",
+      "severity": "medium",
+      "area": "Data",
+      "status": "open",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/job/?id=1i9rlyb04ivdfl",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open /job/?id=1i9rlyb04ivdfl",
+        "Compare the Workplace and Field labels with the posting text"
+      ],
+      "expected": "Workplace \"Hybrid\", field Tech or consulting",
+      "actual": "Workplace \"Onsite\", Field \"Education\", while the posting says \"Work Model: Hybrid\"",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/03-appian-950k-mexico.jpg"
+        }
+      ],
+      "tags": [
+        "data"
+      ]
+    },
+    {
+      "id": "AP-7",
+      "title": "244 exact duplicate listings",
+      "severity": "low",
+      "area": "Data",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Download /data/index.json",
+        "Group jobs by title + company + location"
+      ],
+      "expected": "Each job is listed once",
+      "actual": "244 groups have duplicates, e.g. Crusoe \"Chief of Staff\", ClickHouse \"Senior Cloud Software Engineer\"",
+      "evidence": [],
+      "tags": [
+        "data"
+      ]
+    },
+    {
+      "id": "AP-8",
+      "title": "Placeholder postings listed as jobs",
+      "severity": "low",
+      "area": "Data",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/?q=Default%20Job%20Template",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page",
+        "Search for \"Default Job Template\" or \"General Application\""
+      ],
+      "expected": "Placeholder postings are filtered out",
+      "actual": "OpenGov \"Default Job Template\" is on page 1; many \"General Application\" entries are listed",
+      "evidence": [],
+      "tags": [
+        "data"
+      ],
+      "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-8-template-postings.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-8-template-postings.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-9",
+      "title": "Unknown job id blamed on the company",
+      "severity": "low",
+      "area": "Job page",
+      "status": "fixed",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/job/?id=doesnotexist123",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open /job/?id=doesnotexist123"
+      ],
+      "expected": "\"Job not found\" with a 404-style title",
+      "actual": "Says the company took the posting down; the title is \"Job · ApplyPilot\"",
+      "evidence": [],
+      "tags": [
+        "copy"
+      ],
+      "fix_pr": "https://github.com/abravebean/Applypilot/pull/4",
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-9-unknown-job.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-9-unknown-job.spec.ts --reporter=list",
+        "verified": false
+      }
+    },
+    {
+      "id": "AP-10",
+      "title": "Location strings repeat the state and country",
+      "severity": "low",
+      "area": "Data",
+      "status": "open",
+      "environment": {
+        "url": "https://applypilot.kevinvtran.dev/",
+        "browser": "Chromium",
+        "viewport": "1280×800",
+        "date": "2026-12-12"
+      },
+      "steps": [
+        "Open the home page",
+        "Find the Skydio listing"
+      ],
+      "expected": "\"San Mateo, CA\"",
+      "actual": "\"San Mateo, California, United States, California, United States\"",
+      "evidence": [
+        {
+          "type": "screenshot",
+          "path": "../applypilot/01-home.jpg"
+        }
+      ],
+      "tags": [
+        "data"
+      ],
+      "repro": {
+        "spec": "playwright/explorer/tickets/applypilot/ap-10-location-strings.spec.ts",
+        "command": "EXPLORER_TARGET=https://applypilot.kevinvtran.dev npx playwright test -c playwright/explorer/gate.config.ts tickets/applypilot/ap-10-location-strings.spec.ts --reporter=list",
+        "verified": false
+      }
+    }
+  ]
+}
