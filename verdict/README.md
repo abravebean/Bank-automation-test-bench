@@ -2,12 +2,14 @@
 
 **A credit decision tester.** Verdict checks the math behind a credit line increase decision one step at a time, points to the first variable the engine got wrong, and gives a go/no-go verdict for every environment.
 
-**[Live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/)** · part of the [Ledgerline](../README.md) QA portfolio. Its demo engine and bank rules are separate from Ledgerline's, and all of it is made up.
+**[Live demo](https://bank.kevinvtran.dev/showcase/verdict/)** · [GitHub Pages copy](https://abravebean.github.io/Bank-automation-test-bench/verdict/) · part of the [Ledgerline](../README.md) QA portfolio. Its demo engine and bank rules are separate from Ledgerline's, and all of it is made up.
 
 - `rules.js`: the business rules (the "Expected" side). Change a number here to change a rule.
 - `engine.js`: a demo decision engine with 3 planted bugs (it plays the part of the real engine).
 - `people.js`: 15 hand-picked test people, each testing one edge case. SSNs use the 900 range (never issued).
-- `page.html` + `build.js`: the tester page. `node build.js` writes `index.html`.
+- `page.html` + `build.js`: the tester page. `node build.js` writes `index.html` (one self-contained file) and the
+  showcase copy in `public/showcase/verdict/`, where every script is its own file because the showcase only allows
+  scripts from files. CI runs `node build.js --check` so the two never drift.
 - `test.js`: `node test.js` proves the 3 bugs are caught and the fixed engine passes all 15.
 - `server.js`: `node server.js`, then open http://localhost:4000 and pick "My engine's API".
   Set `BUGS=off` for the fixed engine. To test a real engine, replace `decide()` with a call to it.

@@ -62,6 +62,13 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     expect(await (await fetch(`${server.base}/showcase/lab.html`)).text()).toContain('Pick a bug below');
     expect(await (await fetch(`${server.base}/showcase/case-study.html`)).text()).toContain('Risk matrix');
     expect((await fetch(`${server.base}/showcase/observatory.html`)).status).toBe(200);
+    // Verdict, the credit decision tester: scripts are files, so the showcase's CSP allows them.
+    const verdict = await (await fetch(`${server.base}/showcase/verdict/`)).text();
+    expect(verdict).toContain('<h1>Verdict</h1>');
+    expect(verdict).not.toMatch(/<script>/);
+    for (const js of ['rules.js', 'engine.js', 'people.js', 'summary.js', 'envs.js', 'app.js', 'stack.js']) {
+      expect((await fetch(`${server.base}/showcase/verdict/${js}`)).status).toBe(200);
+    }
     const modes = await (await fetch(`${server.base}/showcase/modes.html`)).text();
     for (const m of ['one', 'think', 'fix', 'arcade', 'site']) expect(modes).toContain(`data-mode="${m}"`);
     expect((await fetch(`${server.base}/bank/`)).status).toBe(200);

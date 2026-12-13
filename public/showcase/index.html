@@ -25,6 +25,7 @@
           <a href="bug-hunter.html"><b>Bug hunter</b><small>A bot finds bugs with no hints</small></a>
           <a href="tickets.html"><b>Defect tickets</b><small>Copy-paste bug tickets with proof</small></a>
           <a href="engineers.html"><b>Verify it</b><small>For engineers: code lines and raw requests</small></a>
+          <a href="verdict/"><b>Verdict</b><small>Finds the wrong variable in a credit decision</small></a>
           <p class="mh">Deeper reading</p>
           <a href="case-study.html">Case study</a>
           <a href="security.html">Security checks</a>
@@ -46,6 +47,7 @@
         <div class="ctas">
           <button class="btn primary" id="hero-go" type="button">Catch a bug live</button>
           <a class="btn ghost" href="#how">How does it work?</a>
+          <a class="btn ghost" href="verdict/">Try Verdict →</a>
         </div>
         <p class="hero-result" id="hero-result" aria-live="polite"></p>
       </div>
@@ -261,6 +263,18 @@
       </details>
     </section>
 
+    <!-- Verdict -->
+    <section id="verdict" class="sec verdict" aria-labelledby="verdict-title">
+      <h2 id="verdict-title">New: Verdict, a credit decision tester</h2>
+      <p>A bank's decision engine can approve the right person with the wrong math. Verdict sends 22 test people through a credit line increase engine, checks every step against the business rules, and points to the first variable that's wrong. It runs across Dev, QA and two Prod regions, and catches a bad deploy and a wrong setting.</p>
+      <ul class="vlist">
+        <li><b>22</b> test people, each one built to test a rule edge</li>
+        <li><b>29 of 29</b> rule edges covered</li>
+        <li><b>3 of 3</b> planted bugs caught, with no false alarms</li>
+      </ul>
+      <a class="btn primary" href="verdict/">Try Verdict: change a person's numbers →</a>
+    </section>
+
     <!-- Explore -->
     <section class="sec explore" aria-label="Explore more">
       <h2>Want to see more?</h2>
@@ -269,6 +283,7 @@
         <a href="observatory.html"><b>Live test matrix</b><span>All 20 bugs against all 20 tests at once: 420 live runs.</span></a>
         <a href="case-study.html"><b>Case study</b><span>The test strategy, risks and results on one page.</span></a>
         <a href="engineers.html"><b>Verify it</b><span>For engineers: every request, the exact code lines on GitHub, and the tests that prove them.</span></a>
+        <a href="verdict/"><b>Verdict</b><span>A credit decision tester: edit a test person and see which math step the engine gets wrong, across Dev, QA and Prod.</span></a>
       </div>
     </section>
   </main>
