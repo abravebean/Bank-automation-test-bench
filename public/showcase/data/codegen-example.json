@@ -1,0 +1,16 @@
+{
+  "name": "a negative transfer is refused",
+  "env": {
+    "BANK_URL": "https://bank.kevinvtran.dev/bank/",
+    "BANK_USERNAME": "demo_user",
+    "BANK_PASSWORD": "demo_pass"
+  },
+  "raw": "import { test, expect } from '@playwright/test';\n\ntest('test', async ({ page }) => {\n  await page.goto('https://bank.kevinvtran.dev/bank/');\n  await page.getByRole('textbox', { name: 'Username' }).click();\n  await page.getByRole('textbox', { name: 'Username' }).fill('demo_user');\n  await page.getByRole('textbox', { name: 'Password' }).click();\n  await page.getByRole('textbox', { name: 'Password' }).fill('demo_pass');\n  await page.getByRole('button', { name: 'Login' }).click();\n  await page.getByRole('link', { name: 'Transfer money' }).click();\n  await page.getByRole('textbox', { name: 'Amount' }).click();\n  await page.getByRole('textbox', { name: 'Amount' }).fill('-100');\n  await page.getByRole('button', { name: 'Transfer' }).click();\n  await expect(page.locator('#transfer-error')).toBeVisible();\n});\n",
+  "clean": "// Recorded with Playwright Codegen and cleaned up automatically (lib/recording.js).\n// Review before committing: add assertions, and move reusable steps into a Page Object.\nimport { test, expect } from '@playwright/test';\n\ntest('a negative transfer is refused', async ({ page }) => {\n  test.skip(!process.env.BANK_URL, 'BANK_URL is not set');\n  await page.goto(process.env.BANK_URL);\n  await page.getByRole('textbox', { name: 'Username' }).fill(process.env.BANK_USERNAME);\n  await page.getByRole('textbox', { name: 'Password' }).fill(process.env.BANK_PASSWORD);\n  await page.getByRole('button', { name: 'Login' }).click();\n  await page.getByRole('link', { name: 'Transfer money' }).click();\n  await page.getByRole('textbox', { name: 'Amount' }).fill('-100');\n  await page.getByRole('button', { name: 'Transfer' }).click();\n  await expect(page.locator('#transfer-error')).toBeVisible();\n});\n",
+  "report": [
+    "Moved BANK_URL to .env (1 place)",
+    "Moved BANK_USERNAME to .env (1 place)",
+    "Moved BANK_PASSWORD to .env (1 place)",
+    "Removed 3 extra clicks before typing"
+  ]
+}

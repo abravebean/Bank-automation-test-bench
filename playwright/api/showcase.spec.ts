@@ -57,10 +57,13 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     const home = await fetch(`${server.base}/`, { redirect: 'manual' });
     expect(home.status).toBe(302);
     expect(home.headers.get('location')).toBe('/showcase/');
-    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('We break a bank on purpose');
+    expect(await (await fetch(`${server.base}/showcase/`)).text()).toContain('A bank built');
     expect(await (await fetch(`${server.base}/showcase/engineers.html`)).text()).toContain("Don't trust the animation. Check it.");
     expect(await (await fetch(`${server.base}/showcase/lab.html`)).text()).toContain('Pick a bug below');
     expect(await (await fetch(`${server.base}/showcase/case-study.html`)).text()).toContain('Risk matrix');
+    expect((await fetch(`${server.base}/showcase/observatory.html`)).status).toBe(200);
+    const modes = await (await fetch(`${server.base}/showcase/modes.html`)).text();
+    for (const m of ['one', 'think', 'fix', 'arcade', 'site']) expect(modes).toContain(`data-mode="${m}"`);
     expect((await fetch(`${server.base}/bank/`)).status).toBe(200);
   });
 
@@ -172,6 +175,14 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     expect(ev.findIndex((e) => e.type === 'reveal')).toBeGreaterThan(ev.findIndex((e) => e.type === 'minimal'));
     expect((await fetch(`${server.base}/api/showcase/fuzz?seed=-1`)).status).toBe(400);
     expect((await fetch(`${server.base}/api/showcase/fuzz?bug=F10`)).status).toBe(400);
+  });
+
+  test("your own site needs no token; anyone else's site still does @R38", async () => {
+    const own = await (await fetch(`${server.base}/api/showcase/report/token?url=applypilot.kevinvtran.dev`)).json();
+    expect(own).toEqual({ host: 'applypilot.kevinvtran.dev', trusted: true });
+    const other = await (await fetch(`${server.base}/api/showcase/report/token?url=example.com`)).json();
+    expect(other.trusted).toBeUndefined();
+    expect(other.token).toMatch(/^ledgerline-verify=[0-9a-f]{32}$/);
   });
 
   test('stats count the runs, and an unknown bug is a 404', async () => {

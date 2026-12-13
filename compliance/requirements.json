@@ -267,6 +267,20 @@
       "category": "Test integrity",
       "control": "ISO/IEC 29119-2 test monitoring and control",
       "risk": "P2"
+    },
+    {
+      "id": "R39",
+      "title": "Bug reports filed by the exploratory agent become Playwright regression tests only after a verification gate shows each one fails on the build it explored and passes on the correct bank",
+      "category": "Test integrity",
+      "control": "ISO/IEC 29119-2 test design and implementation",
+      "risk": "P2"
+    },
+    {
+      "id": "R40",
+      "title": "No request reaches another customer's data or money, or gets a session, without valid credentials: every protected route refuses anonymous, forged, replayed and type-confused credentials, and the suite is proven against planted auth bugs",
+      "category": "Security",
+      "control": "OWASP API Security Top 10 API1, API2, API3, API5; CWE-287, CWE-639",
+      "risk": "P1"
     }
   ]
 }

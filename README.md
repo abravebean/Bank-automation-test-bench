@@ -27,9 +27,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 447 Playwright tests (453 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
+| **Automated checks** | 481 Playwright tests (487 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
-| **Traceability** | 38 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
+| **Traceability** | 40 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A separate Bug Hunt workflow scores the scripted agents on every PR |
 | **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, PostgreSQL, Docker, AWS CDK |
@@ -39,6 +39,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | If you want to see… | Open |
 | --- | --- |
+| **Verdict:** a credit decision tester that finds the wrong variable, across Dev, QA and Prod | [`verdict/`](verdict/) · [live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/) |
 | Requirements traced to tests, with evidence | [Live compliance report](https://abravebean.github.io/Bank-automation-test-bench/compliance/) · [`compliance/requirements.json`](compliance/requirements.json) |
 | Test strategy and risk-based priorities | [`TEST_PLAN.md`](TEST_PLAN.md) |
 | Banking business rules, IDOR, race conditions | [`playwright/bank/bank-api.spec.ts`](playwright/bank/bank-api.spec.ts) |
@@ -47,6 +48,9 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | API tested against the database with SQL | [`playwright/api/run-history.spec.ts`](playwright/api/run-history.spec.ts) |
 | Data-driven security tests | [`postman/data/malicious-names.csv`](postman/data/malicious-names.csv) |
 | The CI pipeline | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+| AI exploratory tester whose bug reports become verified Playwright tests | [AI explorer and security](#ai-exploratory-tester-and-security-suite) · [`playwright/explorer/generated/`](playwright/explorer/generated/) |
+| Auth bypass and IDOR suite, proven against planted bugs, plus OWASP ZAP | [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts) · [`.github/workflows/zap-baseline.yml`](.github/workflows/zap-baseline.yml) |
+| Persona-driven UX audit of the bank | [`/showcase/ux-audit.html`](public/showcase/ux-audit.html) · [`public/showcase/data/ux-audit.json`](public/showcase/data/ux-audit.json) |
 
 ## Bugs this project caught
 
@@ -62,6 +66,9 @@ Tests are only useful if they find problems. These were found while building the
 | Security review | No `.dockerignore`, so `docker build` would copy `.env` (bank credentials) into the image | `.dockerignore`, non-root container |
 | Security review | Typed passwords appeared in step titles of the public compliance report | Secrets redacted before writing, with unit tests |
 | Test review | Listing tests (`--list`) overwrote the compliance report with "not run" | Report is only written when tests actually ran |
+| Security suite (type confusion) | `{"password": ["<the password>"]}` signed in, because the bank compared `String(password)` | Strings only (`lib/demo-bank/bank.js`) |
+| Security suite (NUL byte) | `"<the password>\u0000"` signed in: scrypt's HMAC zero-pads short keys | NUL bytes rejected |
+| Verification gate | An agent-written test raced the sign-in click and checked the wrong thing | Compiler waits for the page to settle after every click |
 
 > ⚠️ This project targets a **demo bank only**. It is not intended for, and should never be pointed at, a real banking site or real account.
 
@@ -96,6 +103,8 @@ Tests are only useful if they find problems. These were found while building the
 - [Accessibility Tests](#accessibility-tests)
 - [Ledgerline Demo Bank](#ledgerline-demo-bank)
 - [Ledgerline Bug Hunt (AI agent benchmark)](#ledgerline-bug-hunt-ai-agent-benchmark)
+- [Site scan: find bugs on any website](#site-scan-find-bugs-on-any-website)
+- [AI exploratory tester and security suite](#ai-exploratory-tester-and-security-suite)
 - [Compliance Evidence Report](#compliance-evidence-report)
 - [BDD Scenarios (Gherkin)](#bdd-scenarios-gherkin)
 - [Postman Collections (Newman)](#postman-collections-newman)
@@ -491,6 +500,53 @@ How to read these rows:
 - **The chatbot's guardrails were tested with an obedient fake model**, which proves the code
   checks. A real model's own resistance is measured only by `npm run test:chatbot:live`, which
   hasn't run yet.
+
+## Site scan: find bugs on any website
+
+Point it at any website's link, or paste its HTML. No source code and no API key needed.
+
+```bash
+npm run scan -- https://example.com              # one page
+npm run scan -- https://example.com --pages 5    # plus 4 more pages from the same site
+npm run scan -- https://example.com --ui-only    # only what visitors see and click (faster)
+npm run scan -- https://example.com --pictures 20 # marked-up screenshots of the worst 20 bugs (default 10)
+npm run scan -- saved-page.html                  # HTML you saved or copied
+pbpaste | npm run scan -- -                      # HTML on the clipboard (macOS)
+```
+
+Or use the **Scan any website** panel on the [Bug Hunt tab](http://localhost:3000/bug-hunt.html) (it only answers requests from your own machine, because it fetches whatever URL it is given). It shows each step live while it scans, then the worst 3 bugs as cards: a screenshot with a red box and numbered arrow on the problem, steps to recreate, expected and actual. **Show all** reveals the rest. Reports are saved to `reports/site-scan/` as Markdown and JSON.
+
+It opens each page in headless Chromium at desktop (1366×900), tablet (820×1180) and phone (390×844) size, saves a screenshot of each, and reports, by severity:
+
+| Type | What it catches |
+|---|---|
+| ui | At each size: sideways scrolling (and which element is too wide), cut-off text, text drawn over other text, stretched or squashed images, popups or banners covering a third of the screen, running off the edge of the screen, or see-through so page text shows behind them, and buttons drawn on top of each other. On a phone: tap targets under 24×24 px that are crowded together (WCAG 2.5.8), text under 11 px, and a menu that is hidden with no button to open it, or a button that doesn't open it (open = `aria-expanded="true"` or more items appear). Sideways scrolling only counts when a visitor can actually scroll, and screen-reader-only text, 0 px icon labels and links inside sentences are left out. Clicks every menu button and toggle (never links, form submits or cookie buttons) and reports ones that do nothing or throw an error. Also broken images, placeholder text (`lorem ipsum`, `undefined`, `[object Object]`) and a missing viewport tag. The same problem at several sizes is one finding ("on desktop, a tablet and a phone") |
+| keyboard | Tabs through the first 15 stops and reports focus you can't see |
+| a11y | Every axe-core rule: missing alt text, unlabelled fields, low contrast, bad ARIA, duplicate ids |
+| links | Dead links (404, 410, 5xx, no answer) and links that go nowhere (`href="#"`) |
+| console | JavaScript errors and uncaught exceptions |
+| network | Failed requests, `http://` content on an `https://` page, files over 1 MB |
+| performance | Server response time, LCP, layout shift (CLS), load time, page weight, request count, against Google's Core Web Vitals lines |
+| seo | Missing title, description or `<h1>` |
+| spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
+
+Tests: `npm run test:site-scan` scans a page with 26 planted bugs and a clean page that must come back empty. Every finding comes with steps to recreate, expected and actual, in the Markdown report, the JSON and the dashboard. The worst 10 (or `--pictures N`) also get a screenshot taken at the size the bug was found, scrolled to the element or misspelt word, with a box and an arrow on it ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
+
+## AI exploratory tester and security suite
+
+**Exploratory agent → Playwright tests (R39).** The Bug Hunt agents attach a `regression_test` to each defect they file: the tool calls that reproduce it, plus checks that describe the *correct* behaviour ([`lib/explorer/schema.js`](lib/explorer/schema.js)). [`lib/explorer/compile.js`](lib/explorer/compile.js) turns it into a readable Playwright spec (all agent text is JSON-escaped), and the gate in [`lib/explorer/verify.js`](lib/explorer/verify.js) keeps a spec only if it **fails on a fresh copy of the build the agent explored and passes on a fresh correct bank**. Kept specs go to [`playwright/explorer/generated/`](playwright/explorer/generated/); bugs found through the API get a screenshot of the requests and responses.
+
+```bash
+npm run explore                      # scripted floor, offline, $0
+npm run explore -- --model haiku     # Claude (ANTHROPIC_API_KEY), capped at $0.50 per agent
+npm run test:explorer                # re-verify every committed generated spec
+```
+
+**Security suite (R40).** [`playwright/security/auth-and-idor.spec.ts`](playwright/security/auth-and-idor.spec.ts): every protected route in the OpenAPI spec refuses anonymous calls; forged, flipped and oversized cookies; logout replay; NoSQL-style and type-confused credentials; lockout; username enumeration; idle timeout; reading, debiting or confirming another customer's accounts and pending transfers (directly and through the AI assistant); no secrets in responses. `npm run security:matrix` proves it has teeth: it passes on the correct bank and catches each planted auth bug (F01, F02, F03, F04, A02). The [ZAP baseline workflow](.github/workflows/zap-baseline.yml) scans the Docker image on every push; missing security headers or cookie flags fail the build ([`security/zap/rules.tsv`](security/zap/rules.tsv)).
+
+**UX audit.** A persona-driven walkthrough of every flow (phones at 320/375 px, keyboard only, 200% zoom, slow and offline network, session expiry, two tabs) with a fresh test customer. 20 observed issues with file:line evidence, a flow scorecard and quick wins: [`/showcase/ux-audit.html`](public/showcase/ux-audit.html).
+
+Showcase pages: `/showcase/explorer.html`, `/showcase/security.html`, `/showcase/ux-audit.html`, and `/showcase/applypilot.html` (a read-only exploratory test of a live site that found 10 real bugs).
 
 ## Compliance Evidence Report
 
