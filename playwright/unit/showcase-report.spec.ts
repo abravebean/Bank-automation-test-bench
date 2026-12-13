@@ -32,3 +32,17 @@ test('grades a page from its headers and HTML', () => {
   expect(bare[0].grade).toBe('F');
   expect(bare[2].findings.some((f: { text: string }) => f.text.includes('1 of 1 images'))).toBe(true);
 });
+
+test.describe('owner sites skip the token step', () => {
+  const { isTrustedHost } = require('../../lib/showcase/report');
+  test('the domain and its subdomains are trusted; look-alikes are not', () => {
+    const d = ['kevinvtran.dev'];
+    expect(isTrustedHost('kevinvtran.dev', d)).toBe(true);
+    expect(isTrustedHost('applypilot.kevinvtran.dev', d)).toBe(true);
+    expect(isTrustedHost('ApplyPilot.KevinVTran.dev.', d)).toBe(true);
+    expect(isTrustedHost('evilkevinvtran.dev', d)).toBe(false);
+    expect(isTrustedHost('kevinvtran.dev.evil.com', d)).toBe(false);
+    expect(isTrustedHost('example.com', d)).toBe(false);
+    expect(isTrustedHost('kevinvtran.dev', [])).toBe(false);
+  });
+});

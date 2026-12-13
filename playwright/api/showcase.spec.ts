@@ -177,6 +177,14 @@ test.describe('Public showcase', { tag: '@R38' }, () => {
     expect((await fetch(`${server.base}/api/showcase/fuzz?bug=F10`)).status).toBe(400);
   });
 
+  test("your own site needs no token; anyone else's site still does @R38", async () => {
+    const own = await (await fetch(`${server.base}/api/showcase/report/token?url=applypilot.kevinvtran.dev`)).json();
+    expect(own).toEqual({ host: 'applypilot.kevinvtran.dev', trusted: true });
+    const other = await (await fetch(`${server.base}/api/showcase/report/token?url=example.com`)).json();
+    expect(other.trusted).toBeUndefined();
+    expect(other.token).toMatch(/^ledgerline-verify=[0-9a-f]{32}$/);
+  });
+
   test('stats count the runs, and an unknown bug is a 404', async () => {
     const s = await (await fetch(`${server.base}/api/showcase/stats`)).json();
     expect(s.labRuns).toBeGreaterThanOrEqual(2);

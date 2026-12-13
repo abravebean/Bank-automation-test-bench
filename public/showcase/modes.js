@@ -339,6 +339,11 @@
     const res = await fetch(`${API}/report/token?url=${encodeURIComponent(url)}`);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return siteSay(data.error || 'That address did not work.');
+    // The owner's own sites need no proof: check straight away.
+    if (data.trusted) {
+      $('site-verify').hidden = true;
+      return report(`url=${encodeURIComponent(url)}`);
+    }
     $('site-file').textContent = data.file;
     $('site-token').textContent = data.token;
     $('site-verify').hidden = false;
