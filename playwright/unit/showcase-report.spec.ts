@@ -102,3 +102,19 @@ test('a trusted site goes straight to the check (no token lookup, no crash)', as
     srv.close();
   }
 });
+
+// Regression: the /scan handler read report.findings, but scanSite keeps findings per page
+// (report.pages[].findings), so every scan came back with zero bugs.
+test('the bug scan lists findings from every scanned page, worst first, with steps', () => {
+  const { bugList } = require('../../lib/showcase/report');
+  const f = (severity: string, title: string) => ({ severity, category: 'ui', title, where: 'button#go', steps: ['Open the page', 'Click Go'], expected: 'It works', actual: 'Nothing happens' });
+  const report = {
+    summary: { findings: 3 },
+    pages: [{ target: 'https://a.test/', findings: [f('low', 'Small tap target'), f('high', 'Dead button')] }, { target: 'https://a.test/b', findings: [f('medium', 'Missing alt text')] }],
+  };
+  const { bugs, total } = bugList(report);
+  expect(total).toBe(3);
+  expect(bugs.map((b: { title: string }) => b.title)).toEqual(['Dead button', 'Missing alt text', 'Small tap target']);
+  expect(bugs[0]).toMatchObject({ severity: 'high', area: 'ui', where: 'button#go', steps: ['Open the page', 'Click Go'], expected: 'It works', actual: 'Nothing happens' });
+  expect(bugList({ pages: [] })).toEqual({ bugs: [], total: 0 });
+});

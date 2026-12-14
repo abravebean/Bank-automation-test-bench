@@ -44,11 +44,16 @@
         <p class="kicker"><span class="dot" aria-hidden="true"></span> AI bug detector · running live</p>
         <h1>See the bugs<br /><span class="cyan">before users do.</span></h1>
         <p class="hook">Paste a link and <b>Bugsight</b> tests the site like a real person, then <b>writes the defect tickets</b> for you. Practice on a pretend bank with <b>20 hidden bugs</b>: it <b class="green">catches every one</b>.</p>
-        <form class="scanbar" action="/bug-hunt.html" method="get" role="search" aria-label="Scan a website for bugs">
+        <form class="scanbar" id="scan-form" role="search" aria-label="Scan a website for bugs">
           <label for="hero-url" class="sr">Website link</label>
-          <input id="hero-url" name="url" type="url" placeholder="https://your-site.com" required />
-          <button class="btn scan" type="submit">Scan for bugs</button>
+          <input id="hero-url" name="url" type="text" inputmode="url" autocomplete="off" placeholder="bank.kevinvtran.dev" />
+          <button class="btn scan" id="scan-go" type="submit">Scan for bugs</button>
         </form>
+        <p class="scan-try">Try an example:
+          <button class="chip" type="button" data-scan="https://bank.kevinvtran.dev">bank.kevinvtran.dev</button>
+          <button class="chip" type="button" data-scan="https://applypilot.kevinvtran.dev">applypilot.kevinvtran.dev</button>
+        </p>
+        <div class="scan-out" id="scan-out" aria-live="polite" hidden></div>
         <div class="ctas">
           <button class="btn primary" id="hero-go" type="button">Catch a bank bug live</button>
           <a class="btn ghost" href="#how">How does it work?</a>
@@ -288,5 +293,6 @@
   <footer class="foot">Bank Automation Test Bench · Ledgerline is fictional: no real money, no real customers. <a href="https://github.com/abravebean/Bank-automation-test-bench">Code on GitHub</a></footer>
   <script src="home.js"></script>
   <script src="record.js"></script>
+  <script src="scan.js"></script>
 </body>
 </html>
