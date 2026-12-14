@@ -136,7 +136,50 @@ function walk(){
     ["Decision",e.decision]];
   $("walk").innerHTML=L.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
 }
-function draw(){list();result();trust()}
+// ---- Business rules document and "Try changing the math"
+const St=window.Strategy,RULES0=window.Rules.RULES;
+let draft=JSON.parse(JSON.stringify(RULES0));
+const isEdited=()=>St.PARAMS.some(q=>St.getParam(draft,q)!==St.getParam(RULES0,q));
+function buildDoc(){
+  const R=St.normalize(draft),p=people[cur]||people[0],ed=isEdited();
+  const meta=ed?{...META,version:META.version+" + your edits",signoff:"Draft: not signed off"}:META;
+  return St.strategyDoc(R,meta,{person:{...clean(p),name:p.name},result:expected(clean(p),R)});
+}
+function drawDoc(){
+  $("doc").innerHTML=St.toHtml(buildDoc());
+  const ed=isEdited();
+  $("docState").textContent=ed?"Draft with your edits (not signed off)":"Rules "+META.version+": "+META.signoff.toLowerCase();
+  $("docState").className="pill "+(ed?"p-red":"p-amber");
+  const rows=St.whatChanges(people.map(p=>({...clean(p),name:p.name})),RULES0,St.normalize(draft),expected);
+  const n={approved:0,declined:0,changed:0};rows.forEach(r=>{if(r.kind!=="same")n[r.kind]++});
+  const moved=n.approved+n.declined+n.changed;
+  $("chgSum").textContent=!ed?"No edits yet. Change a number on the left.":moved?moved+" of "+rows.length+" decisions change: "+n.approved+" newly approved, "+n.declined+" newly declined, "+n.changed+" different limit or reason.":"Your edits don't change any of the "+rows.length+" decisions. Add a test person near the new edge to prove it.";
+  const show=ed?rows.filter(r=>r.kind!=="same").concat(rows.filter(r=>r.kind==="same")):rows;
+  $("chgRows").innerHTML=show.map(r=>`<tr class="k-${r.kind}"><td>${esc(r.name)}</td><td>${esc(r.before)}</td><td>${r.kind==="same"?'<span class="soft">Same</span>':"<b>"+esc(r.after)+"</b>"}</td></tr>`).join("");
+}
+function mathForm(){
+  const groups=[];St.PARAMS.forEach((q,i)=>{let g=groups.find(x=>x.name===q.group);if(!g)groups.push(g={name:q.group,items:[]});g.items.push(i)});
+  const input=i=>{const q=St.PARAMS[i],v=St.getParam(draft,q),o=St.getParam(RULES0,q);
+    return `${q.unit==="$"?"$":""}<input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" value="${v}" aria-label="${esc(q.group+": "+(q.label||"increase"))}" class="${v!==o?"ch":""}">${q.unit==="%"?"%":""}`};
+  $("mathForm").innerHTML=groups.map(g=>{let h="",skip=-1;
+    g.items.forEach((i,j)=>{if(i===skip)return;const q=St.PARAMS[i];
+      if(q.pair){const nx=g.items[j+1],qn=St.PARAMS[nx];skip=nx;h+=`<div class="mline">${esc(q.label)} ${input(i)} ${esc(q.pair)}${q.pair.endsWith("+")?"":" "}${input(nx)} ${esc(qn.label)}</div>`}
+      else h+=`<div class="mline">${esc(q.label)} ${input(i)}</div>`});
+    return `<fieldset><legend>${esc(g.name)}</legend>${h}</fieldset>`}).join("");
+}
+$("mathForm").addEventListener("input",e=>{
+  const i=e.target.dataset.i;if(i===undefined)return;const q=St.PARAMS[+i];
+  try{draft=St.setParam(draft,q,e.target.value);e.target.classList.remove("bad");$("mathErr").textContent="";
+    e.target.classList.toggle("ch",St.getParam(draft,q)!==St.getParam(RULES0,q));drawDoc()}
+  catch(err){e.target.classList.add("bad");$("mathErr").textContent=q.group+": "+err.message+"."}
+});
+$("mathReset").onclick=()=>{draft=JSON.parse(JSON.stringify(RULES0));$("mathErr").textContent="";mathForm();drawDoc()};
+const download=(name,type,text)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const docName=()=>"credit-line-increase-strategy-"+META.version+(isEdited()?"-draft":"");
+$("dlMd").onclick=()=>download(docName()+".md","text/markdown",St.toMarkdown(buildDoc()));
+$("dlDoc").onclick=()=>{const d=buildDoc();download(docName()+".doc","application/msword",`<html><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px;text-align:left}code{font-family:Consolas,monospace}</style></head><body>${St.toHtml(d)}</body></html>`)};
+
+function draw(){list();result();trust();drawDoc()}
 
 function envSection(){
   const {ENVS,SMOKE,healthCheck,parity}=window.Envs;
@@ -182,5 +225,5 @@ copyBtn("copyEv",()=>lastEv?JSON.stringify(lastEv,null,2):"Run the tests first."
 copyBtn("copyGold",()=>[["Name","SSN","What it tests",...FIELDS.map(f=>f.label),"Hand-checked decision"].join("\t"),...PEOPLE.map(p=>[p.name,p.ssn,p.tests,...FIELDS.map(f=>p[f.k]),GOLDEN[p.name]].join("\t"))].join("\n"));
 if(location.protocol.startsWith("http")&&location.hostname==="localhost")$("apiUrl").value=location.origin+"/api/decide";
 const start=people.findIndex(p=>p.name==="Dev Shah");cur=start<0?0:start;
-person();walk();envSection();runAll();
+mathForm();person();walk();envSection();runAll();
 }

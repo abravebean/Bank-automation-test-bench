@@ -10,6 +10,7 @@
 - `page.html` + `build.js`: the tester page. `node build.js` writes `index.html` (one self-contained file) and the
   showcase copy in `public/showcase/verdict/`, where every script is its own file because the showcase only allows
   scripts from files. CI runs `node build.js --check` so the two never drift.
+- `strategy.js`: writes the business rules document from `rules.js` (every input variable, every formula, every rule ID, and a worked example), and powers the page's "Try changing the math" panel, which shows how each test person's decision would change under edited rules. `node build.js` saves the example file [`credit-line-increase-strategy.md`](credit-line-increase-strategy.md).
 - `test.js`: `node test.js` proves the 3 bugs are caught and the fixed engine passes all 15.
 - `server.js`: `node server.js`, then open http://localhost:4000 and pick "My engine's API".
   Set `BUGS=off` for the fixed engine. To test a real engine, replace `decide()` with a call to it.

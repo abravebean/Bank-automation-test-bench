@@ -50,6 +50,7 @@ pre{overflow-x:auto;background:var(--card);border-radius:12px;padding:14px;font-
     <div>
       <h1>Verdict</h1>
       <p class="soft" style="margin:8px 0 0;max-width:60ch">A credit line increase tester. Pick a test person, change their numbers, and see which math step the decision engine gets wrong.</p>
+      <p style="margin:10px 0 0;font-size:15px;font-weight:600"><a href="#rulesdoc" style="color:var(--blue)">Read the business rules document</a> · <a href="#editmath" style="color:var(--blue)">Try changing the math</a></p>
       <div class="chips" id="trustChips"></div>
     </div>
     <div class="ctrl">
@@ -218,7 +219,7 @@ td.gap{color:var(--red);font-weight:800}
         <dt>Owner</dt><dd id="mOwn"></dd>
         <dt>Status</dt><dd><span class="pill p-amber" id="mSign"></span></dd>
       </dl>
-      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo.</p>
+      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo: <a href="#rulesdoc">read it below</a>.</p>
     </div>
     <div class="panel">
       <h3>2. The tester itself is tested</h3>
@@ -286,6 +287,55 @@ td.gap{color:var(--red);font-weight:800}
   </div>
 </section>
 
+<style>
+.docbox{border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);max-height:640px;overflow:auto;background:var(--bg)}
+.doc-title{font-size:24px;margin-bottom:10px}.doc-note{font-size:13px;margin:8px 0 0}
+.doc-sec{margin-top:22px}.doc-sec h4{font-size:18px;margin:0 0 6px}.doc-sec h5{font-size:15px;margin:14px 0 4px}.doc-sec p{margin:0 0 8px;max-width:75ch}
+.doc-sec table{margin-bottom:6px}.doc-sec ol{margin:0;padding-left:22px}
+.formulas{display:grid;gap:8px}.formulas div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.formulas small{grid-column:2;color:var(--soft);font-size:13px}.rid{font-size:13px;font-weight:800;color:var(--blue)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--card);border-radius:5px;padding:1px 5px}
+.doc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.mathgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;margin-top:14px}
+.mathform{display:grid;gap:12px}
+.mathform fieldset{border:1.5px solid var(--line);border-radius:12px;padding:8px 14px 12px;margin:0}
+.mathform legend{font-weight:800;font-size:14px;padding:0 6px}
+.mline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;font-size:15px}
+.mline input{width:6.5em;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px;font-variant-numeric:tabular-nums}
+.mline input.ch{border-color:var(--amber);background:var(--ambg)}.mline input.bad{border-color:var(--red);background:var(--redbg)}
+.mline .was{font-size:12px;color:var(--soft)}
+#mathErr{color:var(--red);font-size:14px;min-height:1.2em;margin:0}
+#chgSum{font-weight:600;margin:0 0 8px}
+tr.k-approved td{background:var(--grbg)}tr.k-declined td{background:var(--redbg)}tr.k-changed td{background:var(--ambg)}
+</style>
+<section class="band" id="rulesdoc">
+  <h2>The business rules document</h2>
+  <p style="max-width:70ch;margin:0 0 16px">This is the document the tester's "Expected" side is built from: every variable the engine uses, and the math for the credit line increase, rule by rule. It is written out from the same rules the tester runs, so it can't drift. The worked example at the end follows the person you have selected above.</p>
+  <div class="doc-bar">
+    <span class="pill p-amber" id="docState">Signed-off rules v3.2</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="dlMd">Download (.md)</button>
+      <button id="dlDoc">Download for Word (.doc)</button>
+    </div>
+  </div>
+  <div class="docbox" id="doc" aria-label="Business rules document"></div>
+
+  <h2 style="margin-top:36px" id="editmath">Try changing the math</h2>
+  <p style="max-width:70ch;margin:0">Change any number in the rules. The document above and the decisions below update as you type, so you can see what a rule change would do before anyone signs it off. Your edits stay on this page only; the tests above keep using the signed-off rules.</p>
+  <div class="mathgrid">
+    <div>
+      <div class="mathform" id="mathForm"></div>
+      <p id="mathErr" role="alert"></p>
+      <button id="mathReset">Back to the signed-off rules</button>
+    </div>
+    <div>
+      <h3>What your change does to the test people</h3>
+      <p id="chgSum" aria-live="polite"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Person</th><th>Signed-off rules</th><th>With your math</th></tr></thead><tbody id="chgRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
 <section class="band" style="padding-top:0">
   <h2>Hooking up a real engine</h2>
   <p style="max-width:70ch;margin:0 0 12px">Pick “My engine's API” and type its address. The tester sends each person as JSON and expects every step back. In a real setup, a thin adapter turns your engine's response (from Zoot or any other engine) into this shape. Browsers block this hosted page from calling other servers, so run it from the code on your own computer: <code>node server.js</code>, then open <code>http://localhost:4000</code>.</p>
@@ -308,6 +358,7 @@ td.gap{color:var(--red);font-weight:800}
 <script src="people.js"></script>
 <script src="summary.js"></script>
 <script src="envs.js"></script>
+<script src="strategy.js"></script>
 <script src="app.js"></script>
 <script src="stack.js"></script>
 <style>@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--soft);font-size:13px}.stack td:first-child{padding-inline-start:8px}.stack td:first-child::before{display:none}}</style>
