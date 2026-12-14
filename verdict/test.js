@@ -53,5 +53,31 @@ assert.deepStrictEqual(envFails, {
 assert.deepStrictEqual(parity(matrix).filter((x) => !x.agree).map((x) => x.name), ["Dev Shah", "Lena Ortiz", "Eli Brown"]);
 console.log("Environments: QA stale version and Prod-West config drift both caught (health + behaviour + parity).");
 
+// The business rules document and "Try changing the math" (strategy.js).
+const S = require("./strategy");
+const { RULES, META } = require("./rules");
+const devShah = PEOPLE.find((p) => p.name === "Dev Shah");
+const md = S.toMarkdown(S.strategyDoc(RULES, META, { person: devShah, result: expected(devShah) }));
+for (const want of ["creditScore < 600", "dti > 60%", "`cap = 3 × monthlyIncome`", "`newLimit = floor(min(rawLimit, cap) ÷ 100) × 100`",
+  "| 700–749 | 30 |", "| 60–74 pts | +10% |", "Worked example: Dev Shah", "| Decision | BR-5 | " + GOLDEN["Dev Shah"] + " |"]) {
+  assert.ok(md.includes(want), "rules document should say: " + want);
+}
+for (const q of S.PARAMS) assert.strictEqual(S.setParam(RULES, q, S.getParam(RULES, q)).toString(), RULES.toString(), q.path + " round-trips");
+assert.ok(S.whatChanges(PEOPLE, RULES, RULES, expected).every((r) => r.kind === "same"), "no edit, no change");
+const minScore = S.PARAMS.find((q) => q.path === "minScore");
+const stricter = S.setParam(RULES, minScore, 650);
+assert.strictEqual(RULES.minScore, 600, "editing never changes the signed-off rules");
+const moved = S.whatChanges(PEOPLE, RULES, S.normalize(stricter), expected).filter((r) => r.kind !== "same");
+// Omar (score 600) loses his approval; Rosa (599) and Leo (640) were already declined, now for the new reason.
+assert.deepStrictEqual(moved.map((r) => [r.name, r.kind]), [["Rosa Diaz", "changed"], ["Omar Haddad", "declined"], ["Leo Martin", "changed"]], "raising the score cutoff to 650");
+assert.ok(S.toMarkdown(S.strategyDoc(stricter, META)).includes("creditScore < 650"), "the document follows an edit");
+// A band typed out of order still calculates highest-first.
+const reordered = S.setParam(RULES, S.PARAMS.find((q) => q.path === "scorePts.3.0"), 760);
+assert.strictEqual(S.normalize(reordered).scorePts[0][0], 760);
+assert.throws(() => S.setParam(RULES, S.PARAMS.find((q) => q.path === "roundTo"), 0));
+assert.throws(() => S.setParam(RULES, minScore, -1));
+assert.throws(() => S.setParam(RULES, minScore, ""));
+console.log("Rules document: written from the rules, follows edits, and edits never touch the signed-off rules.");
+
 console.log(`\nAll checks passed: ${PEOPLE.length} hand-checked answers match, 3 planted bugs caught by 5 people,`
   + ` fixed engine passes all, ${coverage(PEOPLE).length}/${coverage(PEOPLE).length} rule edges covered.`);

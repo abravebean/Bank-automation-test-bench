@@ -49,6 +49,7 @@ pre{overflow-x:auto;background:var(--card);border-radius:12px;padding:14px;font-
     <div>
       <h1>Verdict</h1>
       <p class="soft" style="margin:8px 0 0;max-width:60ch">A credit line increase tester. Pick a test person, change their numbers, and see which math step the decision engine gets wrong.</p>
+      <p style="margin:10px 0 0;font-size:15px;font-weight:600"><a href="#rulesdoc" style="color:var(--blue)">Read the business rules document</a> · <a href="#editmath" style="color:var(--blue)">Try changing the math</a></p>
       <div class="chips" id="trustChips"></div>
     </div>
     <div class="ctrl">
@@ -217,7 +218,7 @@ td.gap{color:var(--red);font-weight:800}
         <dt>Owner</dt><dd id="mOwn"></dd>
         <dt>Status</dt><dd><span class="pill p-amber" id="mSign"></span></dd>
       </dl>
-      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo.</p>
+      <p class="soft" style="margin:0;font-size:14px">Each math step shows its rule ID, like BR-1.2 for the DTI cutoff. Results count once the business owner signs off on this version. Sample document for this demo: <a href="#rulesdoc">read it below</a>.</p>
     </div>
     <div class="panel">
       <h3>2. The tester itself is tested</h3>
@@ -281,6 +282,55 @@ td.gap{color:var(--red);font-weight:800}
         <li><b>Copy the defect.</b> It already has the inputs, the expected and actual values, and the rule. Paste it into Jira.</li>
         <li><b>Rerun after the fix.</b> All 15 should turn green. Keep them as your regression pack.</li>
       </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+.docbox{border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);max-height:640px;overflow:auto;background:var(--bg)}
+.doc-title{font-size:24px;margin-bottom:10px}.doc-note{font-size:13px;margin:8px 0 0}
+.doc-sec{margin-top:22px}.doc-sec h4{font-size:18px;margin:0 0 6px}.doc-sec h5{font-size:15px;margin:14px 0 4px}.doc-sec p{margin:0 0 8px;max-width:75ch}
+.doc-sec table{margin-bottom:6px}.doc-sec ol{margin:0;padding-left:22px}
+.formulas{display:grid;gap:8px}.formulas div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.formulas small{grid-column:2;color:var(--soft);font-size:13px}.rid{font-size:13px;font-weight:800;color:var(--blue)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--card);border-radius:5px;padding:1px 5px}
+.doc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.mathgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;margin-top:14px}
+.mathform{display:grid;gap:12px}
+.mathform fieldset{border:1.5px solid var(--line);border-radius:12px;padding:8px 14px 12px;margin:0}
+.mathform legend{font-weight:800;font-size:14px;padding:0 6px}
+.mline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;font-size:15px}
+.mline input{width:6.5em;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px;font-variant-numeric:tabular-nums}
+.mline input.ch{border-color:var(--amber);background:var(--ambg)}.mline input.bad{border-color:var(--red);background:var(--redbg)}
+.mline .was{font-size:12px;color:var(--soft)}
+#mathErr{color:var(--red);font-size:14px;min-height:1.2em;margin:0}
+#chgSum{font-weight:600;margin:0 0 8px}
+tr.k-approved td{background:var(--grbg)}tr.k-declined td{background:var(--redbg)}tr.k-changed td{background:var(--ambg)}
+</style>
+<section class="band" id="rulesdoc">
+  <h2>The business rules document</h2>
+  <p style="max-width:70ch;margin:0 0 16px">This is the document the tester's "Expected" side is built from: every variable the engine uses, and the math for the credit line increase, rule by rule. It is written out from the same rules the tester runs, so it can't drift. The worked example at the end follows the person you have selected above.</p>
+  <div class="doc-bar">
+    <span class="pill p-amber" id="docState">Signed-off rules v3.2</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="dlMd">Download (.md)</button>
+      <button id="dlDoc">Download for Word (.doc)</button>
+    </div>
+  </div>
+  <div class="docbox" id="doc" aria-label="Business rules document"></div>
+
+  <h2 style="margin-top:36px" id="editmath">Try changing the math</h2>
+  <p style="max-width:70ch;margin:0">Change any number in the rules. The document above and the decisions below update as you type, so you can see what a rule change would do before anyone signs it off. Your edits stay on this page only; the tests above keep using the signed-off rules.</p>
+  <div class="mathgrid">
+    <div>
+      <div class="mathform" id="mathForm"></div>
+      <p id="mathErr" role="alert"></p>
+      <button id="mathReset">Back to the signed-off rules</button>
+    </div>
+    <div>
+      <h3>What your change does to the test people</h3>
+      <p id="chgSum" aria-live="polite"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Person</th><th>Signed-off rules</th><th>With your math</th></tr></thead><tbody id="chgRows"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -666,6 +716,198 @@ td.gap{color:var(--red);font-weight:800}
   if (typeof module !== "undefined") module.exports = api; else window.Envs = api;
 })();
 </script>
+<script>// The business rules document ("Credit Line Increase Strategy"), written out from RULES so the
+// document, the tester and the "Try changing the math" panel can never disagree.
+//   strategyDoc(R, META, example)  -> the document as sections (example = { person, result } or null)
+//   toMarkdown(doc) / toHtml(doc)  -> the same document as a file or as page HTML
+//   PARAMS / getParam / setParam   -> every number in the rules that the page lets you edit
+//   whatChanges(people, R0, R1, expected) -> each person's decision before and after an edit
+// Run `node build.js` to regenerate the example file credit-line-increase-strategy.md.
+(function () {
+  // The variables the engine is given, and where a bank would get each one.
+  const INPUTS = [
+    { k: "creditScore", name: "Credit score", unit: "points (300–850)", source: "Credit bureau pull" },
+    { k: "monthlyIncome", name: "Monthly income", unit: "$ per month", source: "Stated on the application, verified" },
+    { k: "monthlyDebt", name: "Monthly debt payments", unit: "$ per month", source: "Credit bureau tradelines" },
+    { k: "cardBalance", name: "Card balance", unit: "$", source: "Core card system" },
+    { k: "currentLimit", name: "Current credit limit", unit: "$", source: "Core card system" },
+    { k: "onTimeMonths", name: "On-time payment months", unit: "months", source: "Payment history" },
+    { k: "late6mo", name: "Late payments in last 6 months", unit: "count", source: "Payment history" },
+    { k: "accountMonths", name: "Account age", unit: "months", source: "Core card system" },
+  ];
+
+  const pct = (x) => +(x * 100).toFixed(2) + "%";
+  const usd = (n) => "$" + Number(n).toLocaleString("en-US");
+  // A band table like [[750, 40], [700, 30]] (highest first) as readable ranges.
+  function bandRows(table, unit, below, fmtV = String) {
+    const rows = table.map(([min, v], i) => {
+      const prev = i ? table[i - 1][0] : null;
+      const range = prev === null ? `${min}${unit} or more`
+        : prev - 1 === min ? `${min}${unit}` : `${min}–${prev - 1}${unit}`;
+      return [range, fmtV(v)];
+    });
+    if (below !== undefined && table.length) rows.push([`Under ${table[table.length - 1][0]}${unit}`, fmtV(below)]);
+    return rows;
+  }
+
+  function strategyDoc(R, META, example) {
+    const u = R.usage;
+    const S = [];
+    S.push({ id: "1", title: "Purpose", text: [
+      "This document sets the rules for deciding whether an existing cardholder gets a credit line increase, and how big it is. "
+      + "The decision engine and the QA tester both implement these rules. Every rule has an ID (BR-x.y) that test results and defects refer to.",
+    ] });
+    S.push({ id: "2", title: "Input variables", text: ["The engine receives these for each customer. Variable names are the API field names."],
+      table: { head: ["Variable", "Meaning", "Unit", "Source"], rows: INPUTS.map((v) => ["`" + v.k + "`", v.name, v.unit, v.source]) } });
+    S.push({ id: "3", title: "Calculated variables", formulas: [
+      ["BR-1.2", "dti", "monthlyDebt ÷ monthlyIncome", "Debt-to-income ratio. Not rounded."],
+      ["BR-2.2", "usage", "cardBalance ÷ currentLimit", "Card usage (utilisation). Not rounded."],
+      ["BR-2.5", "points", "scorePts + usagePts + onTimePts + incomePts", "Scorecard total, see BR-2."],
+      ["BR-4.1", "rawLimit", "currentLimit × (1 + increasePct ÷ 100)", "Limit before the cap."],
+      ["BR-4.2", "cap", `${R.capMultiple} × monthlyIncome`, "Highest limit allowed for this income."],
+      ["BR-4.3", "newLimit", `floor(min(rawLimit, cap) ÷ ${R.roundTo}) × ${R.roundTo}`, `Always rounded DOWN to the nearest ${usd(R.roundTo)}.`],
+    ] });
+    S.push({ id: "BR-1", title: "Cutoffs (instant decline)", text: ["Checked in this order. The first one hit is the decline reason on the customer's notice."],
+      table: { head: ["Rule", "Decline when", "Allowed at the edge"], rows: [
+        ["BR-1.1", `creditScore < ${R.minScore}`, `A score of exactly ${R.minScore} is allowed`],
+        ["BR-1.2", `dti > ${pct(R.maxDti)}`, `DTI of exactly ${pct(R.maxDti)} is allowed`],
+        ["BR-1.3", `late6mo > ${R.maxLate6mo}`, `${R.maxLate6mo} late payment${R.maxLate6mo === 1 ? "" : "s"} allowed`],
+        ["BR-1.4", `accountMonths < ${R.minAccountMonths}`, `An account of exactly ${R.minAccountMonths} months is allowed`],
+      ] } });
+    S.push({ id: "BR-2", title: "Points scorecard", text: [`Add up the four scores. The customer needs at least ${R.passPoints} points (BR-2.5).`],
+      subs: [
+        { title: "BR-2.1 Credit score → scorePts", table: { head: ["Credit score", "Points"], rows: bandRows(R.scorePts, "", 0) } },
+        { title: "BR-2.2 Card usage → usagePts", table: { head: ["usage", "Points"], rows: [
+          [`Under ${pct(u.low)}`, String(u.lowPts)], [`${pct(u.low)} to ${pct(u.high)} (both included)`, String(u.midPts)], [`Over ${pct(u.high)}`, String(u.highPts)]] } },
+        { title: "BR-2.3 On-time months → onTimePts", table: { head: ["On-time months", "Points"], rows: bandRows(R.onTimePts, "", 0) } },
+        { title: "BR-2.4 Monthly income → incomePts", table: { head: ["Monthly income", "Points"], rows: [
+          [`${usd(R.income.min)} or more`, String(R.income.pts)], [`Under ${usd(R.income.min)}`, String(R.income.elsePts)]] } },
+      ] });
+    S.push({ id: "BR-3", title: "Increase tier", text: ["The total points pick the size of the increase."],
+      table: { head: ["Total points", "increasePct"], rows: bandRows(R.increase, " pts", undefined, (v) => "+" + v + "%") } });
+    S.push({ id: "BR-4", title: "New limit", text: [
+      `rawLimit = currentLimit × (1 + increasePct ÷ 100). The new limit can't be more than cap = ${R.capMultiple} × monthlyIncome. `
+      + `Take the lower of the two and round it DOWN to the nearest ${usd(R.roundTo)}, even when the remainder is half or more.`,
+    ] });
+    S.push({ id: "BR-5", title: "Decision", text: ["Exactly one of these, checked in order:"],
+      list: ["Declined: <cutoff reason> (BR-1)", `Declined: <points> points (needs ${R.passPoints}) (BR-2.5)`,
+        "No increase: at income cap, when newLimit ≤ currentLimit (BR-4.2)", "Approved: <currentLimit> → <newLimit>"] });
+    if (example) {
+      const p = example.person, e = example.result;
+      const rows = [
+        ["dti", `${usd(p.monthlyDebt)} ÷ ${usd(p.monthlyIncome)}`, pct(e.dti)],
+        ["usage", `${usd(p.cardBalance)} ÷ ${usd(p.currentLimit)}`, pct(e.usage)],
+        ["Cutoff hit", "BR-1", e.knockout],
+        ["points", `${e.scorePts} + ${e.usagePts} + ${e.onTimePts} + ${e.incomePts}`, String(e.points)],
+      ];
+      if (e.increasePct !== null) rows.push(
+        ["increasePct", `${e.points} points (BR-3)`, "+" + e.increasePct + "%"],
+        ["rawLimit", `${usd(p.currentLimit)} × ${(1 + e.increasePct / 100).toFixed(2)}`, usd(e.rawLimit)],
+        ["cap", `${R.capMultiple} × ${usd(p.monthlyIncome)}`, usd(e.cap)],
+        ["newLimit", `floor(min(${usd(e.rawLimit)}, ${usd(e.cap)}) ÷ ${R.roundTo}) × ${R.roundTo}`, usd(e.newLimit)]);
+      rows.push(["Decision", "BR-5", e.decision]);
+      S.push({ id: "A", title: `Worked example: ${p.name}`, text: [
+        `Inputs: score ${p.creditScore}, income ${usd(p.monthlyIncome)}/mo, debts ${usd(p.monthlyDebt)}/mo, balance ${usd(p.cardBalance)}, `
+        + `limit ${usd(p.currentLimit)}, ${p.onTimeMonths} on-time months, ${p.late6mo} late, account ${p.accountMonths} months.`],
+      table: { head: ["Variable", "Math", "Result"], rows } });
+    }
+    return { title: META.doc, meta: [["Version", META.version], ["Owner", META.owner], ["Status", META.signoff]],
+      note: "Sample document for the Verdict demo. All rules and people are made up.", sections: S };
+  }
+
+  // ---- Output: Markdown file and page HTML
+  const mdCell = (s) => String(s).replace(/\|/g, "\\|");
+  function mdTable(t) {
+    return ["| " + t.head.map(mdCell).join(" | ") + " |", "|" + t.head.map(() => " --- ").join("|") + "|",
+      ...t.rows.map((r) => "| " + r.map(mdCell).join(" | ") + " |")].join("\n");
+  }
+  function toMarkdown(doc) {
+    const out = [`# ${doc.title}`, "", doc.meta.map(([k, v]) => `**${k}:** ${v}`).join("  \n"), "", `_${doc.note}_`];
+    for (const s of doc.sections) {
+      out.push("", `## ${s.id}. ${s.title}`, "");
+      for (const t of s.text || []) out.push(t, "");
+      if (s.formulas) out.push(mdTable({ head: ["Rule", "Formula", "Notes"], rows: s.formulas.map(([id, v, f, n]) => [id, "`" + v + " = " + f + "`", n]) }), "");
+      if (s.table) out.push(mdTable(s.table), "");
+      for (const sub of s.subs || []) out.push(`### ${sub.title}`, "", mdTable(sub.table), "");
+      if (s.list) out.push(s.list.map((x, i) => `${i + 1}. ${x}`).join("\n"), "");
+    }
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const code = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const htmlTable = (t) => `<div class="scroll"><table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>`
+    + `<tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${code(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  function toHtml(doc) {
+    let h = `<h3 class="doc-title">${esc(doc.title)}</h3><dl class="kv">${doc.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
+      + `<p class="soft doc-note">${esc(doc.note)}</p>`;
+    for (const s of doc.sections) {
+      h += `<section class="doc-sec"><h4>${esc(s.id)}. ${esc(s.title)}</h4>`;
+      for (const t of s.text || []) h += `<p>${code(t)}</p>`;
+      if (s.formulas) h += `<div class="formulas">${s.formulas.map(([id, v, f, n]) => `<div><span class="rid">${esc(id)}</span><code>${esc(v)} = ${esc(f)}</code><small>${esc(n)}</small></div>`).join("")}</div>`;
+      if (s.table) h += htmlTable(s.table);
+      for (const sub of s.subs || []) h += `<h5>${esc(sub.title)}</h5>` + htmlTable(sub.table);
+      if (s.list) h += `<ol>${s.list.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
+      h += "</section>";
+    }
+    return h;
+  }
+
+  // ---- Every editable number in RULES. "scale: 100" shows a ratio as a percent.
+  const P = (path, label, o = {}) => ({ path, label, ...o });
+  const PARAMS = [
+    P("minScore", "Decline if credit score is under", { group: "BR-1 Cutoffs" }),
+    P("maxDti", "Decline if DTI is over", { group: "BR-1 Cutoffs", scale: 100, unit: "%" }),
+    P("maxLate6mo", "Decline if late payments in 6 months are over", { group: "BR-1 Cutoffs" }),
+    P("minAccountMonths", "Decline if account months are under", { group: "BR-1 Cutoffs" }),
+    ...[0, 1, 2, 3].flatMap((i) => [P(`scorePts.${i}.0`, `Score of at least`, { group: "BR-2.1 Score points", pair: "gets" }), P(`scorePts.${i}.1`, "points", { group: "BR-2.1 Score points" })]),
+    P("usage.low", "Usage under", { group: "BR-2.2 Usage points", scale: 100, unit: "%", pair: "gets" }), P("usage.lowPts", "points", { group: "BR-2.2 Usage points" }),
+    P("usage.high", "Usage over", { group: "BR-2.2 Usage points", scale: 100, unit: "%", pair: "gets" }), P("usage.highPts", "points", { group: "BR-2.2 Usage points" }),
+    P("usage.midPts", "Usage in between gets", { group: "BR-2.2 Usage points" }),
+    ...[0, 1].flatMap((i) => [P(`onTimePts.${i}.0`, "On-time months of at least", { group: "BR-2.3 On-time points", pair: "gets" }), P(`onTimePts.${i}.1`, "points", { group: "BR-2.3 On-time points" })]),
+    P("income.min", "Income of at least", { group: "BR-2.4 Income points", unit: "$", pair: "gets" }), P("income.pts", "points", { group: "BR-2.4 Income points" }),
+    P("income.elsePts", "Lower income gets", { group: "BR-2.4 Income points" }),
+    P("passPoints", "Points needed to qualify", { group: "BR-2.5 Pass mark" }),
+    ...[0, 1, 2].flatMap((i) => [P(`increase.${i}.0`, "Points of at least", { group: "BR-3 Increase tier", pair: "get +" }), P(`increase.${i}.1`, "", { group: "BR-3 Increase tier", unit: "%" })]),
+    P("capMultiple", "Cap = monthly income ×", { group: "BR-4 New limit" }),
+    P("roundTo", "Round down to the nearest", { group: "BR-4 New limit", unit: "$" }),
+  ];
+  const clone = (R) => JSON.parse(JSON.stringify(R));
+  const walkTo = (o, path) => { const ks = path.split("."); const last = ks.pop(); for (const k of ks) o = o[k]; return [o, last]; };
+  function getParam(R, prm) { const [o, k] = walkTo(R, prm.path); return +(o[k] * (prm.scale || 1)).toFixed(4); }
+  // The math reads band tables highest first. Edits keep the order you typed (so inputs don't jump
+  // while you type); normalize() gives the sorted copy to calculate with.
+  function normalize(R) {
+    const n = clone(R);
+    for (const t of ["scorePts", "onTimePts", "increase"]) n[t].sort((a, b) => b[0] - a[0]);
+    return n;
+  }
+  // Returns new rules and never changes R.
+  function setParam(R, prm, shown) {
+    const v = Number(shown);
+    if (shown === "" || !Number.isFinite(v) || v < 0) throw new Error("Use a number of 0 or more");
+    if (prm.path === "roundTo" && v < 1) throw new Error("Round to at least $1");
+    if (prm.path === "capMultiple" && v <= 0) throw new Error("The cap multiple must be above 0");
+    const next = clone(R);
+    const [o, k] = walkTo(next, prm.path);
+    o[k] = v / (prm.scale || 1);
+    return next;
+  }
+
+  // Each person's decision under the signed-off rules and under the edited ones.
+  function whatChanges(people, R0, R1, expected) {
+    return people.map((p) => {
+      const before = expected(p, R0).decision, after = expected(p, R1).decision;
+      const ok = (d) => d.startsWith("Approved");
+      const kind = before === after ? "same" : ok(after) && !ok(before) ? "approved" : ok(before) && !ok(after) ? "declined" : "changed";
+      return { name: p.name, before, after, kind };
+    });
+  }
+
+  const api = { INPUTS, PARAMS, normalize, strategyDoc, toMarkdown, toHtml, getParam, setParam, whatChanges };
+  if (typeof module !== "undefined") module.exports = api; else window.Strategy = api;
+})();
+</script>
 <script>
 {
 const {STEPS,GROUPS,META,coverage,expected,compare,fmt}=window.Rules;
@@ -805,7 +1047,50 @@ function walk(){
     ["Decision",e.decision]];
   $("walk").innerHTML=L.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
 }
-function draw(){list();result();trust()}
+// ---- Business rules document and "Try changing the math"
+const St=window.Strategy,RULES0=window.Rules.RULES;
+let draft=JSON.parse(JSON.stringify(RULES0));
+const isEdited=()=>St.PARAMS.some(q=>St.getParam(draft,q)!==St.getParam(RULES0,q));
+function buildDoc(){
+  const R=St.normalize(draft),p=people[cur]||people[0],ed=isEdited();
+  const meta=ed?{...META,version:META.version+" + your edits",signoff:"Draft: not signed off"}:META;
+  return St.strategyDoc(R,meta,{person:{...clean(p),name:p.name},result:expected(clean(p),R)});
+}
+function drawDoc(){
+  $("doc").innerHTML=St.toHtml(buildDoc());
+  const ed=isEdited();
+  $("docState").textContent=ed?"Draft with your edits (not signed off)":"Rules "+META.version+": "+META.signoff.toLowerCase();
+  $("docState").className="pill "+(ed?"p-red":"p-amber");
+  const rows=St.whatChanges(people.map(p=>({...clean(p),name:p.name})),RULES0,St.normalize(draft),expected);
+  const n={approved:0,declined:0,changed:0};rows.forEach(r=>{if(r.kind!=="same")n[r.kind]++});
+  const moved=n.approved+n.declined+n.changed;
+  $("chgSum").textContent=!ed?"No edits yet. Change a number on the left.":moved?moved+" of "+rows.length+" decisions change: "+n.approved+" newly approved, "+n.declined+" newly declined, "+n.changed+" different limit or reason.":"Your edits don't change any of the "+rows.length+" decisions. Add a test person near the new edge to prove it.";
+  const show=ed?rows.filter(r=>r.kind!=="same").concat(rows.filter(r=>r.kind==="same")):rows;
+  $("chgRows").innerHTML=show.map(r=>`<tr class="k-${r.kind}"><td>${esc(r.name)}</td><td>${esc(r.before)}</td><td>${r.kind==="same"?'<span class="soft">Same</span>':"<b>"+esc(r.after)+"</b>"}</td></tr>`).join("");
+}
+function mathForm(){
+  const groups=[];St.PARAMS.forEach((q,i)=>{let g=groups.find(x=>x.name===q.group);if(!g)groups.push(g={name:q.group,items:[]});g.items.push(i)});
+  const input=i=>{const q=St.PARAMS[i],v=St.getParam(draft,q),o=St.getParam(RULES0,q);
+    return `${q.unit==="$"?"$":""}<input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" value="${v}" aria-label="${esc(q.group+": "+(q.label||"increase"))}" class="${v!==o?"ch":""}">${q.unit==="%"?"%":""}`};
+  $("mathForm").innerHTML=groups.map(g=>{let h="",skip=-1;
+    g.items.forEach((i,j)=>{if(i===skip)return;const q=St.PARAMS[i];
+      if(q.pair){const nx=g.items[j+1],qn=St.PARAMS[nx];skip=nx;h+=`<div class="mline">${esc(q.label)} ${input(i)} ${esc(q.pair)}${q.pair.endsWith("+")?"":" "}${input(nx)} ${esc(qn.label)}</div>`}
+      else h+=`<div class="mline">${esc(q.label)} ${input(i)}</div>`});
+    return `<fieldset><legend>${esc(g.name)}</legend>${h}</fieldset>`}).join("");
+}
+$("mathForm").addEventListener("input",e=>{
+  const i=e.target.dataset.i;if(i===undefined)return;const q=St.PARAMS[+i];
+  try{draft=St.setParam(draft,q,e.target.value);e.target.classList.remove("bad");$("mathErr").textContent="";
+    e.target.classList.toggle("ch",St.getParam(draft,q)!==St.getParam(RULES0,q));drawDoc()}
+  catch(err){e.target.classList.add("bad");$("mathErr").textContent=q.group+": "+err.message+"."}
+});
+$("mathReset").onclick=()=>{draft=JSON.parse(JSON.stringify(RULES0));$("mathErr").textContent="";mathForm();drawDoc()};
+const download=(name,type,text)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const docName=()=>"credit-line-increase-strategy-"+META.version+(isEdited()?"-draft":"");
+$("dlMd").onclick=()=>download(docName()+".md","text/markdown",St.toMarkdown(buildDoc()));
+$("dlDoc").onclick=()=>{const d=buildDoc();download(docName()+".doc","application/msword",`<html><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px;text-align:left}code{font-family:Consolas,monospace}</style></head><body>${St.toHtml(d)}</body></html>`)};
+
+function draw(){list();result();trust();drawDoc()}
 
 function envSection(){
   const {ENVS,SMOKE,healthCheck,parity}=window.Envs;
@@ -851,7 +1136,7 @@ copyBtn("copyEv",()=>lastEv?JSON.stringify(lastEv,null,2):"Run the tests first."
 copyBtn("copyGold",()=>[["Name","SSN","What it tests",...FIELDS.map(f=>f.label),"Hand-checked decision"].join("\t"),...PEOPLE.map(p=>[p.name,p.ssn,p.tests,...FIELDS.map(f=>p[f.k]),GOLDEN[p.name]].join("\t"))].join("\n"));
 if(location.protocol.startsWith("http")&&location.hostname==="localhost")$("apiUrl").value=location.origin+"/api/decide";
 const start=people.findIndex(p=>p.name==="Dev Shah");cur=start<0?0:start;
-person();walk();envSection();runAll();
+mathForm();person();walk();envSection();runAll();
 }
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
