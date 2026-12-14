@@ -98,4 +98,21 @@ test.describe('@site-scan site scanner', () => {
       'Possible misspelling: "Welcom"', 'Possible misspelling: "recieve"',
     ]);
   });
+
+  // False alarms seen on bank.kevinvtran.dev and applypilot.kevinvtran.dev (2026-12-13): company
+  // names on their own line in a job list, code samples, and a word cut off with an ellipsis.
+  test('spelling skips company names in lists, code samples and cut-off words', () => {
+    const text = [
+      'Sales Development Representative', 'Sales', 'Clera', 'Chicago, Illinois, United States',
+      'Machine Learning Engineer L2', 'Twilio', 'Remote - US', 'Cerebras', 'Muon Space', 'Charta Health',
+      'Palo Alto, CA, United States', 'ibotta', 'Hybrid - Denver, Colorado',
+      "test('test', async ({ page }) => {", 'Copy it to tests/negative.spec.ts and run:', 'npx playwright test',
+      'Lockout not enforced after repeated failed sig…',
+    ].join('\n');
+    expect(checkText(text)).toEqual([]);
+    // Real typos in sentences, and in a list line that reads as prose, are still caught.
+    expect(checkText('Clera\nWelcom to our job board.\nApply now to recieve updates.').map((f: any) => f.title)).toEqual([
+      'Possible misspelling: "Welcom"', 'Possible misspelling: "recieve"',
+    ]);
+  });
 });
