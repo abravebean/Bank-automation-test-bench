@@ -118,3 +118,60 @@ test('the bug scan lists findings from every scanned page, worst first, with ste
   expect(bugs[0]).toMatchObject({ severity: 'high', area: 'ui', where: 'button#go', steps: ['Open the page', 'Click Go'], expected: 'It works', actual: 'Nothing happens', impact: 'Visitors cannot buy.' });
   expect(bugList({ pages: [] })).toEqual({ bugs: [], total: 0 });
 });
+
+// Shared report links: finished scans are kept for a day, at most 40.
+test.describe('shared report store', () => {
+  const express = require('express');
+  const { createReportRouter } = require('../../lib/showcase/report');
+  const fakeScan = async () => ({ summary: { high: 0, medium: 1, low: 0, findings: 1 }, ms: 5, pages: [{ target: 'https://example.com/', metrics: { finalUrl: 'https://example.com/' }, findings: [{ severity: 'medium', category: 'ui', title: 'Dead button' }] }] });
+  async function setup(opts: { t: { v: number } }) {
+    const app = express();
+    app.use('/r', createReportRouter({ scan: fakeScan, lookup: (_h: string, _o: object, cb: (e: null) => void) => cb(null), perHour: 1000, now: () => opts.t.v }));
+    const srv = app.listen(0);
+    const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}/r`;
+    const run = async () => {
+      const text = await (await fetch(`${base}/scan?url=example.com`)).text();
+      return JSON.parse(text.split('\n').filter((l: string) => l.startsWith('data:')).pop()!.slice(5));
+    };
+    return { srv, base, run };
+  }
+
+  test('done carries a reportId that serves the same result until it expires', async () => {
+    const t = { v: 1_000_000 };
+    const { srv, base, run } = await setup({ t });
+    try {
+      const done = await run();
+      expect(done.reportId).toMatch(/^[A-Za-z0-9_-]{12}$/);
+      const got = await fetch(`${base}/scan/r/${done.reportId}`);
+      expect(got.status).toBe(200);
+      expect((await got.json()).bugs[0].title).toBe('Dead button');
+      t.v += 24 * 3_600_000 - 1;
+      expect((await fetch(`${base}/scan/r/${done.reportId}`)).status).toBe(200);
+      t.v += 1;
+      const gone = await fetch(`${base}/scan/r/${done.reportId}`);
+      expect(gone.status).toBe(404);
+      expect((await gone.json()).error).toBe('This report has expired. Scan the site again to get a fresh one.');
+    } finally { srv.close(); }
+  });
+
+  test('only the newest 40 reports are kept', async () => {
+    const t = { v: 1 };
+    const { srv, base, run } = await setup({ t });
+    try {
+      const ids: string[] = [];
+      for (let i = 0; i < 41; i++) ids.push((await run()).reportId);
+      expect((await fetch(`${base}/scan/r/${ids[0]}`)).status).toBe(404);
+      expect((await fetch(`${base}/scan/r/${ids[1]}`)).status).toBe(200);
+      expect((await fetch(`${base}/scan/r/${ids[40]}`)).status).toBe(200);
+    } finally { srv.close(); }
+  });
+
+  test('a malformed or unknown id is refused', async () => {
+    const { srv, base } = await setup({ t: { v: 1 } });
+    try {
+      expect((await fetch(`${base}/scan/r/short`)).status).toBe(400);
+      expect((await fetch(`${base}/scan/r/${'a'.repeat(13)}`)).status).toBe(400);
+      expect((await fetch(`${base}/scan/r/abcdefghijkl`)).status).toBe(404);
+    } finally { srv.close(); }
+  });
+});
