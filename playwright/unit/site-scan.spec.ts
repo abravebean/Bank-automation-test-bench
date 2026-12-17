@@ -36,10 +36,25 @@ test.describe('@site-scan site scanner', () => {
       expect(f.expected, f.title).toBeTruthy();
       if (!f.why) expect(f.actual, f.title).toContain(f.title);
     }
+    for (const f of r.pages[0].findings) expect(f.actual, f.title).not.toMatch(/\.\./);
     const alt = r.pages[0].findings.find((f: any) => /alternative text/.test(f.title));
     expect(alt.actual).toMatch(/does not have an alt attribute/);
     const typo = r.pages[0].findings.find((f: any) => f.title.includes('"recieve"'));
     expect(typo.expected).toBe('Correct spelling: receive, relieve.');
+  });
+
+  test('layout findings get specific bug-report steps', () => {
+    const { repro } = require('../../lib/site-scan/repro');
+    for (const [title, size] of [
+      ['Popup or banner runs off the screen on a phone', /390×844/], ['See-through popup or banner on desktop', /1366×900/], ['Buttons on top of each other on a phone', /390×844/],
+    ] as const) {
+      const r = repro({ category: 'ui', title, detail: 'Some detail.', where: '#cookie' }, 'https://x.test/');
+      expect(r.steps, title).toHaveLength(3);
+      expect(r.steps[1]).toMatch(size);
+      expect(r.steps[2]).toBe('Look at: #cookie.');
+      expect(r.expected, title).not.toBe('No problem.');
+      expect(r.actual, title).toBe(`${title}. Some detail.`);
+    }
   });
 
   test('reports nothing on a clean page', async () => {
@@ -107,7 +122,7 @@ test.describe('@site-scan site scanner', () => {
       'Machine Learning Engineer L2', 'Twilio', 'Remote - US', 'Cerebras', 'Muon Space', 'Charta Health',
       'Palo Alto, CA, United States', 'ibotta', 'Hybrid - Denver, Colorado',
       "test('test', async ({ page }) => {", 'Copy it to tests/negative.spec.ts and run:', 'npx playwright test',
-      'Lockout not enforced after repeated failed sig…',
+      'Lockout not enforced after repeated failed sig…', '2d ago A', 'Agile Delivery Lead', 'an', 'Senior Engineer',
     ].join('\n');
     expect(checkText(text)).toEqual([]);
     // Real typos in sentences, and in a list line that reads as prose, are still caught.
