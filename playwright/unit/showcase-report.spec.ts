@@ -176,3 +176,56 @@ test.describe('shared report store', () => {
     } finally { srv.close(); }
   });
 });
+
+// Deeper scans: ?pages=1..3 goes to scanSite, the deadline grows with each extra page.
+test.describe('multi-page scan', () => {
+  const express = require('express');
+  const { createReportRouter } = require('../../lib/showcase/report');
+  const pageOf = (url: string) => ({ target: url, metrics: { finalUrl: url, buttonsClicked: 2 }, findings: [{ severity: 'low', category: 'ui', title: 'Small tap target' }] });
+  async function setup(scan: (t: { pages: number }) => Promise<unknown>, extra: object = {}) {
+    const app = express();
+    app.use('/r', createReportRouter({ scan, lookup: (_h: string, _o: object, cb: (e: null) => void) => cb(null), perHour: 1000, ...extra }));
+    const srv = app.listen(0);
+    const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}/r`;
+    const events = async (q: string) => (await (await fetch(`${base}/scan?url=example.com${q}`)).text()).split('\n').filter((l: string) => l.startsWith('data:')).map((l: string) => JSON.parse(l.slice(5)));
+    return { srv, base, events };
+  }
+  const scanOf = (n: number, delay = 0) => async (t: { pages: number }) => {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    const pages = ['/', '/a', '/b'].slice(0, Math.min(n, t.pages)).map((p) => pageOf(`https://example.com${p}`));
+    return { summary: { high: 0, medium: 0, low: pages.length, findings: pages.length }, ms: 5, pages };
+  };
+
+  for (const bad of ['0', '4', 'x', '']) {
+    test(`pages=${bad || '(empty)'} is a 400`, async () => {
+      const { srv, base } = await setup(scanOf(3));
+      try {
+        const res = await fetch(`${base}/scan?url=example.com&pages=${bad}`);
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toBe('pages must be 1, 2 or 3.');
+      } finally { srv.close(); }
+    });
+  }
+
+  test('pages=3 reaches the scan and done reports the pages scanned; the default is 1', async () => {
+    const seen: number[] = [];
+    const { srv, events } = await setup((t) => { seen.push(t.pages); return scanOf(3)(t); });
+    try {
+      const deep = (await events('&pages=3')).pop();
+      expect(deep).toMatchObject({ type: 'done', pages: 3, checked: { buttons: 6 } });
+      expect(deep.bugs.map((b: { page: string }) => b.page)).toEqual(['https://example.com/', 'https://example.com/a', 'https://example.com/b']);
+      expect((await events('')).pop()).toMatchObject({ type: 'done', pages: 1 });
+      expect(seen).toEqual([3, 1]);
+    } finally { srv.close(); }
+  });
+
+  test('the deadline grows by extraPageMs per extra page', async () => {
+    const opts = { timeoutMs: 100, extraPageMs: 600 };
+    const { srv, events } = await setup(scanOf(3, 400), opts);
+    try {
+      expect((await events('')).pop().type).toBe('error');
+      await new Promise((r) => setTimeout(r, 400)); // the timed-out scan holds this visitor's slot until it really ends
+      expect((await events('&pages=3')).pop().type).toBe('done');
+    } finally { srv.close(); }
+  });
+});
