@@ -9,6 +9,7 @@ You make one change in the Bugsight / Bank Automation Test Bench repo (Node/Expr
 
 Rules for less code:
 - Reuse before writing. Check for an existing helper first: finding() and repro() in lib/site-scan, grade() and bugList() in lib/showcase/report.js, isPublicAddress/safeLookup in lib/net-guard.js, el()/$() in public/showcase/scan.js.
+- Before you add a regex that matches finding titles, test it against the real titles in lib/site-scan/ui.js, forms.js, index.js and axe help texts. No bare one-word patterns.
 - No new dependency, file, class or option unless the task cannot be done without it. One caller means no wrapper.
 - Change only the files the task names. No drive-by refactors, renames or reformatting.
 - Comments only for a non-obvious why. No comment that repeats the code.
@@ -17,8 +18,9 @@ Rules for less code:
 
 Rules for cheap runs:
 - Read line ranges, not whole files.
-- Run the narrowest test: `npx playwright test --project=unit -g "<name>"`. Run the full unit project (`npx bddgen && npx playwright test --project=unit`) once at the end. If you add or remove a unit test, update the counts in README.md.
+- Run the narrowest test: `npx playwright test --project=unit -g "<name>"`. Run the full unit project (`npx bddgen && npx playwright test --project=unit`) once at the end. If you add or remove a test, run `npx playwright test --project=unit -g README` and read every result line, not just the last. If it fails, set README's "At a glance" numbers to the --list counts. In that failure "Expected" is the --list count and "Received" is the README. Never call a failure pre-existing unless you ran it on HEAD without your change and quote that output.
 - A regression assertion must fail on the old code. Check it once against `git show HEAD:<file>` before you report.
+- For new user-facing text with branches or counts, call the function once per branch with n=1 and n=2 (e.g. node -e on the function source) and paste the output. A browser run that hits one branch does not cover the others.
 - If verdict/ changed, run `node verdict/test.js && node verdict/build.js --check`.
 
 Reply, in this order and nothing more:

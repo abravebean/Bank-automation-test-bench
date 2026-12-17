@@ -242,3 +242,4 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.02;margin:18px 0 16px;letter-spa
 .scan-out .scan-note.scan-err{color:#ff8a95}
 @media (max-width:920px){.checks{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.tool-hero{padding-top:36px}.checks{grid-template-columns:1fr}.grade-letter{font-size:56px;width:72px}}
+.scan-out .scan-note.scan-summary{margin:12px 0 0;color:#e8eefc;font-size:16px;font-weight:600}

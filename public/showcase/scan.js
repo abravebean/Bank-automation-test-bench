@@ -15,6 +15,18 @@
   const buttons = [$('scan-go'), ...document.querySelectorAll('[data-scan]')];
   const AREAS = { ui: 'UI', a11y: 'Accessibility', links: 'Links', console: 'Console', network: 'Network', performance: 'Speed', seo: 'SEO', spelling: 'Spelling', grammar: 'Grammar', forms: 'Forms' };
   const areaName = (a) => AREAS[a] || a;
+  const SEV = { high: 'Fix now', medium: 'Fix soon', low: 'Nice to fix' };
+  const sevName = (v) => SEV[v] || v;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function summary(r) {
+    const { high, medium, low } = r.counts;
+    const first = r.bugs[0]?.title;
+    if (high) return `Fix now: ${plural(high, 'problem', 'problems')} that ${high === 1 ? 'breaks' : 'break'} the site for visitors. Start with "${first}".`;
+    if (medium) return `Nothing is broken, but ${plural(medium, 'thing', 'things')} ${medium === 1 ? 'makes' : 'make'} the site harder to use. Start with "${first}".`;
+    if (low) return `Nothing serious. ${plural(low, 'small thing', 'small things')} to tidy up.`;
+    return 'No problems found. Nice work.';
+  }
 
   function note(text, cls = '') {
     out.replaceChildren(el('p', `scan-note ${cls}`.trim(), text));
@@ -59,15 +71,16 @@
   }
 
   function issueMarkdown(b) {
-    const lines = [`## ${b.title}`, '', `**Severity:** ${b.severity} · **Area:** ${areaName(b.area)} · **Page:** ${b.page}`, '', '### Steps to reproduce'];
+    const lines = [`## ${b.title}`, '', `**Severity:** ${sevName(b.severity)} · **Area:** ${areaName(b.area)} · **Page:** ${b.page}`, '', '### Steps to reproduce'];
     (b.steps || []).forEach((s, i) => lines.push(`${i + 1}. ${s}`));
+    if (b.impact) lines.push('', '### Why it matters', b.impact);
     lines.push('', '### Expected', b.expected || '', '', '### Actual', b.actual || '', '', '### Where', b.where || '', '', '---', 'Found by Bugsight.');
     if (b.shot) lines.push('Screenshot: attach the downloaded screenshot.');
     return lines.join('\n');
   }
 
   function reportMarkdown(r) {
-    const head = `# Bugsight report for ${r.site}\n\nGrade ${r.grade.letter} (${r.grade.score}/100) · ${r.counts.high} high, ${r.counts.medium} medium, ${r.counts.low} low · ${r.url}`;
+    const head = `# Bugsight report for ${r.site}\n\nGrade ${r.grade.letter} (${r.grade.score}/100) · ${r.counts.high} fix now, ${r.counts.medium} fix soon, ${r.counts.low} nice to fix · ${r.url}`;
     return [head, ...r.bugs.map((b) => issueMarkdown(b))].join('\n\n');
   }
 
@@ -80,8 +93,9 @@
   function bugCard(b) {
     const card = el('article', 'bug-card');
     const meta = el('div', 'bug-meta');
-    meta.append(el('span', `sev sev-${b.severity}`, b.severity), el('span', 'area', areaName(b.area)));
+    meta.append(el('span', `sev sev-${b.severity}`, sevName(b.severity)), el('span', 'area', areaName(b.area)));
     card.append(meta, el('h3', '', b.title));
+    if (b.impact) card.append(field('Why it matters', b.impact));
     if (b.shot) {
       const btn = el('button', 'shot');
       btn.type = 'button';
@@ -121,17 +135,15 @@
     const info = el('div', 'grade-info');
     info.append(
       el('p', 'score100', `${grade.score}/100 for ${r.site}`),
-      el('p', '', `${counts.high} high, ${counts.medium} medium, ${counts.low} low${r.total > r.bugs.length ? ` (worst ${r.bugs.length} of ${r.total} shown)` : ''}`),
+      el('p', '', `${counts.high} fix now, ${counts.medium} fix soon, ${counts.low} nice to fix${r.total > r.bugs.length ? ` (worst ${r.bugs.length} of ${r.total} shown)` : ''}`),
       el('p', '', `Checked ${checked.buttons} buttons, ${checked.forms} forms, ${checked.links} links on ${checked.sizes} screen sizes in ${Math.round(r.ms / 1000)}s`),
     );
     card.append(info);
-    const parts = [card];
+    const parts = [card, el('p', 'scan-note scan-summary', summary(r))];
     if (r.bugs.length) {
       const actions = el('div', 'res-actions');
       actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)));
       parts.push(actions, ...r.bugs.map(bugCard));
-    } else {
-      parts.push(el('p', 'scan-note', 'No bugs found. Nice work.'));
     }
     out.replaceChildren(...parts);
     out.hidden = false;

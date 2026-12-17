@@ -131,3 +131,16 @@ test.describe('@site-scan site scanner', () => {
     ]);
   });
 });
+
+test('@site-scan every finding gets a plain-words impact; a title override beats the category default', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { repro } = require('../../lib/site-scan/repro');
+  const impactOf = (category: string, title: string) => repro({ category, title, detail: '', where: '', severity: 'low' }, 'https://a.test/').impact;
+  const cats = ['ui', 'a11y', 'links', 'console', 'network', 'performance', 'seo', 'spelling', 'grammar', 'forms'];
+  for (const c of cats) expect(impactOf(c, 'Something generic'), c).toMatch(/\S/);
+  expect(impactOf('ui', 'Something generic')).not.toBe(impactOf('ui', 'Button does nothing when clicked on desktop (1)'));
+  expect(impactOf('ui', 'Button does nothing when clicked on desktop (1)')).toMatch(/nothing happens/);
+  expect(impactOf('a11y', 'Images must have alternative text')).toMatch(/screen reader/);
+  expect(impactOf('forms', 'Form JavaScript error')).toMatch(/Submitting the form/);
+  expect(impactOf('links', 'Broken link (404)')).toMatch(/error page/);
+});
