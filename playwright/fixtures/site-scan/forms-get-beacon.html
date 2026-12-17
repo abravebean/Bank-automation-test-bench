@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: GET search that shows a stack trace, page beacons on submit</title>
+</head>
+<body>
+  <main>
+    <h1>Forms: GET search that shows a stack trace, page beacons on submit</h1>
+    <p>Some ordinary text on the page so that it has more than one hundred characters of text before the submit happens, really.</p>
+    <form method="get" action="/found-stack" onsubmit="navigator.sendBeacon('/collect', 'x')"><label for="e">Email</label> <input id="e" name="e" type="text"> <button type="submit">Go</button></form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: script error</title>
+</head>
+<body>
+  <main>
+    <h1>Contact us</h1>
+    <p>Send us a note and we will answer within a day. Thank you for writing to the team here.</p>
+    <form id="contact" onsubmit="event.preventDefault(); sendMessage(this.elements.msg.value.length)">
+      <label for="msg">Message</label>
+      <input id="msg" name="msg" type="text">
+      <button type="submit">Send</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cut-off: card with a full-size gradient overlay</title>
+  <style>
+    .card { position: relative; width: 160px; height: 40px; overflow: hidden; }
+    .card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(0,0,0,.4)); }
+    .ibtn { width: 90px; height: 24px; overflow: hidden; white-space: nowrap; padding-left: 20px; background: #eee url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") no-repeat left center; }
+    .gbtn { width: 90px; height: 24px; overflow: hidden; white-space: nowrap; background: linear-gradient(#36c, #14a); color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Cut-off: card with a full-size gradient overlay</h1>
+    <p>Some ordinary text on the page so that it has more than one hundred characters of text before the submit happens, really.</p>
+    <div class="card">This card title is much too long for its little fixed-height box and gets cut</div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: search that goes to another site</title>
+</head>
+<body>
+  <main>
+    <h1>News</h1>
+    <p>Our search is run by a partner, so the results page lives on another website with its own scripts.</p>
+    <form id="find" method="get" action="__OTHER__/boom">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search">
+      <button type="submit">Search</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Click: third-party tracker fails</title>
+</head>
+<body>
+  <main>
+    <h1>Subscribe</h1>
+    <p>The button works. A tracker script loaded on click is refused by the browser, which is the tracker's problem.</p>
+    <button type="button" id="sub" onclick="document.getElementById('out').textContent = 'Subscribed'; var s = document.createElement('script'); s.src = '/tracker.js'; document.head.appendChild(s);">Subscribe</button>
+    <p id="out"></p>
+  </main>
+</body>
+</html>

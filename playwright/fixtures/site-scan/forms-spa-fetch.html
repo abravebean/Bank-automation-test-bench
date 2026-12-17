@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: SPA form posts to the api subdomain</title>
+</head>
+<body>
+  <main>
+    <h1>Forms: SPA form posts to the api subdomain</h1>
+    <p>Some ordinary text on the page so that it has more than one hundred characters of text before the submit happens, really.</p>
+    <form id="f"><label for="e">Email</label> <input id="e" name="e" type="text"> <button type="submit">Go</button></form>
+    <script>document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); fetch('__OTHER__/signup', { method: 'POST', body: 'x' }); });</script>
+  </main>
+</body>
+</html>

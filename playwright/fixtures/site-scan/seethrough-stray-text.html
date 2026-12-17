@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>See-through: solid banner with a hidden message hanging below it</title>
+  <style>
+    .banner { position: fixed; top: 10px; left: 10%; width: 80%; height: 50%; background: #fff; }
+    .banner .msg { position: absolute; top: 100%; left: 0; }
+    .bar { position: fixed; left: 0; right: 0; top: calc(50% + 10px); height: 30%; background: #fde; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Page title</h1>
+    <p>Some ordinary page text that sits under the banner, long enough to be there.</p>
+    <p>More page text further down the page so that text sits under the hanging message.</p>
+  </main>
+  <div class="banner"><p>Please consider donating to keep this site running.</p><p class="msg">Please enter an amount first.</p></div>
+  <div class="bar">A second solid bar</div>
+</body>
+</html>

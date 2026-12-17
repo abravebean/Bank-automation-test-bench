@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: undefined result</title>
+</head>
+<body>
+  <main>
+    <h1>Fee calculator</h1>
+    <p>Work out what a transfer costs before you send it. The result shows below the button.</p>
+    <form id="fee" onsubmit="event.preventDefault(); document.getElementById('out').textContent = 'Your fee is ' + String(({}).standard) + ' dollars.'">
+      <label for="amt">Amount</label>
+      <input id="amt" name="amt" type="number">
+      <button type="submit">Calculate</button>
+    </form>
+    <p id="out"></p>
+  </main>
+</body>
+</html>

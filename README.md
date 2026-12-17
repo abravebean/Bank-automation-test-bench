@@ -27,7 +27,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 541 Playwright tests (547 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, and a JMeter load test |
+| **Automated checks** | 605 Playwright tests (611 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, and a JMeter load test |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 45 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins. A separate Bug Hunt workflow scores the scripted agents on every PR |
@@ -681,9 +681,28 @@ It opens each page in headless Chromium at desktop (1366×900), tablet (820×118
 | network | Failed requests, `http://` content on an `https://` page, files over 1 MB |
 | performance | Server response time, LCP, layout shift (CLS), load time, page weight, request count, against Google's Core Web Vitals lines |
 | seo | Missing title, description or `<h1>` |
+| forms | Fills up to 3 forms twice (empty, then odd but plausible values) and reports a JavaScript error, a server error (5xx), error details or a stack trace shown to visitors, `undefined`/`NaN` on the page, or a page that goes blank. On sites the owner doesn't run, it blocks every form submission that would send data (POST and the like), so nothing reaches the site |
 | spelling / grammar | US and UK English dictionaries (Hunspell), plus "the the", "a error", "word,word" and "end.Next". Names, brands, jargon used 3+ times and URLs are skipped to keep false alarms low |
 
 Tests: `npm run test:site-scan` scans a page with 26 planted bugs and a clean page that must come back empty. Every finding comes with steps to recreate, expected and actual, in the Markdown report, the JSON and the dashboard. The worst 10 (or `--pictures N`) also get a screenshot taken at the size the bug was found, scrolled to the element or misspelt word, with a box and an arrow on it ([`playwright/fixtures/site-scan/`](playwright/fixtures/site-scan/)).
+
+### Bugsight: the public scanner
+
+The same scanner runs on the public site at [`/showcase/`](https://bank.kevinvtran.dev/showcase/) as **Bugsight**: paste a link, follow a six-step checklist while it runs, and get a graded report in about 30 seconds.
+
+- **Verdict first.** The report opens with a plain headline ("Something on this site is broken", "Looks good") beside the letter grade, one line on where to start, and a "How is this graded?" note that shows the arithmetic.
+- **What was checked.** Eight tiles (layout and buttons, forms, accessibility, links, hidden errors, spelling, speed, search engines) each say Passed or how many problems they found; a tile with problems filters the list.
+- **Grouped by urgency.** Problems sit under Fix now, Fix soon and Nice to fix, each with a line on what that means. A card leads with why it matters and how to fix it, next to a screenshot; accessibility rule names become plain words ("Some text is hard to read"), and the steps, expected and actual results and selectors fold into **Technical details for developers**.
+- **Hand-off.** Each bug has **Copy as GitHub issue**. The whole report has **Copy all as GitHub issues** and **Copy link to this report**, a link that shows the same report for 24 hours.
+- **Coming back.** Scanning a site again shows what was fixed and what is new since the last scan in that browser.
+- **Deeper.** **Scan 2 more pages** checks two more pages the start page links to.
+- **Any public site, safely.** The scanner's browser sends every request through a small proxy (`lib/site-scan/guard-proxy.js`) that connects only to public addresses on ports 80 and 443, so a link can't make it reach the server's own network. Each visitor gets one scan at a time, at most two run at once, and the hourly limit applies.
+
+The endpoint is `GET /api/showcase/report/scan?url=<site>&pages=1..3`. It streams progress as server-sent events and ends with a `done` event that carries the report. A finished report can be fetched again from `/api/showcase/report/scan/r/<id>`.
+
+**False alarms are measured, not guessed.** `npm run bench` scans eight well-built public sites the way the public scanner does and lists every finding. Anything it reports on those sites is a false alarm until shown otherwise. The first run found 113 findings, and fixes brought that down to 47, nearly all of them real (missing alt text, low contrast, an uncaught script error). Each false-alarm fix comes with tests that the nearest real bug is still caught.
+
+**Agents.** `.claude/agents/` holds the agents that build and check this code: `scout` finds code, `builder` makes one scoped change with the smallest diff, `checker` runs the tests, and `agent-coach` reviews another agent's work against the real code and proposes edits to that agent's own rules. Most rules in `builder.md` came from a coach review of a real mistake.
 
 ## AI exploratory tester and security suite
 
