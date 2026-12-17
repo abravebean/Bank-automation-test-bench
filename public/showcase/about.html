@@ -66,6 +66,7 @@
 
     <!-- Why care -->
     <section class="why" aria-label="Why it matters">
+      <h2 class="sr-only">Why it matters</h2>
       <div class="card"><span class="ico" aria-hidden="true">💸</span><h3>Bugs cost real money</h3><p>A bank that lets you send <b>−$100</b> just moved money backwards. Customers find bugs like that the hard way.</p></div>
       <div class="card"><span class="ico" aria-hidden="true">🤖</span><h3>Robots find them first</h3><p>Automated tests use the bank like a person would, thousands of times, every time the code changes.</p></div>
       <div class="card"><span class="ico" aria-hidden="true">🔍</span><h3>Proof, not promises</h3><p>Every bug here is planted on purpose, so we <b>know</b> the tests catch it. Nothing is faked.</p><details class="tell"><summary>Tell me more</summary><p>Testers call this <b>mutation testing</b>. A "mutant" is a copy of the program with one small mistake put in on purpose. If the tests still pass on it, they missed it. The share caught is the <b>mutation score</b>: here it is 20 out of 20, and the normal bank sets off no false alarms.</p></details></div>
@@ -193,7 +194,7 @@
       <p class="sec-lede">Playwright has a recorder called <b>Codegen</b>. You use the website normally and it turns every click and keystroke into test code. Watch it record a real test for this bank:</p>
       <div class="rec">
         <div class="rec-browser" aria-hidden="true">
-          <div class="rb-bar"><i></i><i></i><i></i><span>bank.kevinvtran.dev/bank/</span><b class="rb-rec">● REC</b></div>
+          <div class="rb-bar"><i></i><i></i><i></i><span>bank.kevinvtran.dev/bank/</span><b class="rb-rec">REC</b></div>
           <div class="rb-screen" id="rb-screen">
             <div class="rb-view" data-view="login">
               <p class="rb-title">Sign in to online banking</p>
