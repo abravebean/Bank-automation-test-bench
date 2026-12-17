@@ -104,6 +104,7 @@
     const lines = [`## ${b.title}`, '', `**Severity:** ${sevName(b.severity)} · **Area:** ${areaName(b.area)} · **Page:** ${b.page}`, '', '### Steps to reproduce'];
     (b.steps || []).forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     if (b.impact) lines.push('', '### Why it matters', b.impact);
+    if (b.fix) lines.push('', '### How to fix', b.fix);
     lines.push('', '### Expected', b.expected || '', '', '### Actual', b.actual || '', '', '### Where', b.where || '', '', '---', 'Found by Bugsight.');
     if (b.shot) lines.push('Screenshot: attach the downloaded screenshot.');
     return lines.join('\n');
@@ -116,8 +117,13 @@
 
   function field(label, text) {
     const p = el('p');
-    p.append(el('span', 'lbl', `${label}: `), text);
+    p.append(el('span', 'lbl', `${label}: `), ...[].concat(text));
     return p;
+  }
+
+  // `backticks` in a fix mark code: odd pieces go in <code> (textContent), the rest stay text.
+  function fixParts(text) {
+    return String(text).split('`').map((part, i) => (i % 2 ? el('code', '', part) : part));
   }
 
   function bugCard(b, isNew) {
@@ -127,6 +133,7 @@
     if (isNew) meta.append(el('span', 'new-badge', 'New'));
     card.append(meta, el('h3', '', b.title));
     if (b.impact) card.append(field('Why it matters', b.impact));
+    if (b.fix) card.append(field('How to fix', fixParts(b.fix)));
     if (b.shot) {
       const btn = el('button', 'shot');
       btn.type = 'button';

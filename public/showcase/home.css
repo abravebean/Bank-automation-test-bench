@@ -235,6 +235,7 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.02;margin:18px 0 16px;letter-spa
 @media (max-width:560px){.explore .cards{grid-template-columns:1fr}.grade-info{min-width:0}}
 .bug-card ol{list-style:decimal;margin:6px 0 0;padding-left:22px;font-size:14px;color:#c9d1e6}
 .bug-card .lbl{color:var(--gold);font-weight:700}
+.bug-card p code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b1226;border:1px solid #1f2b52;border-radius:6px;padding:1px 5px;color:#e6ecff;overflow-wrap:anywhere}
 .shot{display:block;margin:8px 0;padding:0;border:1px solid #2a3966;border-radius:10px;background:none;cursor:zoom-in;max-width:260px;overflow:hidden}
 .shot img{display:block;width:100%;height:auto}
 .shot.full{max-width:100%;cursor:zoom-out}
