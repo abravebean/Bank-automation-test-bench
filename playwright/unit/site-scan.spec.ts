@@ -132,6 +132,22 @@ test.describe('@site-scan site scanner', () => {
     expect(titles(r).join('\n')).not.toMatch(/spelling|grammar/);
   });
 
+  test('link text is not spell-checked, but a typo in the paragraph beside it is', async () => {
+    const t = titles(await scanSite({ html: fixture('link-page.html') })).join('\n');
+    expect(t).not.toMatch(/"wich"/);
+    expect(t).toMatch(/spelling: .*"recieve"/);
+  });
+
+  test('a non-English page (html lang="de") gets no spelling and no inline-script placeholder findings', async () => {
+    const t = titles(await scanSite({ html: fixture('lang-de-page.html') })).join('\n');
+    expect(t).not.toMatch(/spelling|grammar|placeholder|undefined|NaN/i);
+  });
+
+  test('spelling catches swapped neighbouring letters (Damerau distance 1)', () => {
+    const t = checkText('We beleive it.\nMy freind is here.\nWe acheive it.').map((f: any) => f.title);
+    expect(t).toEqual(['Possible misspelling: "beleive"', 'Possible misspelling: "freind"', 'Possible misspelling: "acheive"']);
+  });
+
   // False alarms seen on bank.kevinvtran.dev and applypilot.kevinvtran.dev (2026-12-13): company
   // names on their own line in a job list, code samples, and a word cut off with an ellipsis.
   test('spelling skips company names in lists, code samples and cut-off words', () => {
