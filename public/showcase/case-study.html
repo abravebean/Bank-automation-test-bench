@@ -97,7 +97,7 @@
     </div>
 
     <h2><span>04</span>Proving the tests work</h2>
-    <p>A passing suite proves nothing on its own: maybe it would pass on a broken bank, too. So I built <b>mutation testing</b> into the product: 20 named bug switches in the real code (<code>BUG_PROFILE</code>), each covered by a probe that must fire when its bug is on and stay quiet when it is off. The <a href="/showcase/#matrix">kill matrix</a> runs all 420 combinations live. On top of that, a <a href="/showcase/#fuzz">blind fuzzer</a> that knows nothing about the planted bug finds it by comparing a clean bank with the mutant, shrinks the evidence to a minimal repro, and writes the regression test.</p>
+    <p>A passing suite proves nothing on its own: maybe it would pass on a broken bank, too. So I built <b>mutation testing</b> into the product: 20 named bug switches in the real code (<code>BUG_PROFILE</code>), each covered by a probe that must fire when its bug is on and stay quiet when it is off. The <a href="observatory.html#matrix">kill matrix</a> runs all 420 combinations live. On top of that, a <a href="observatory.html#fuzz">blind fuzzer</a> that knows nothing about the planted bug finds it by comparing a clean bank with the mutant, shrinks the evidence to a minimal repro, and writes the regression test.</p>
     <p>The same planted bugs are the answer key for an <b>AI agent benchmark</b>: Claude-driven QA and red-team agents hunt the bugs and are scored on recall, precision and cost.</p>
 
     <h2><span>05</span>Bugs the suite caught in my own code</h2>
@@ -121,7 +121,7 @@
       <li>Built a <b>Java 17 REST Assured / JUnit 5 / Cucumber</b> companion suite (153 runs) and Postman/Newman collections with data-driven security tests.</li>
       <li>Benchmarked <b>AI QA agents</b> (Claude) on seeded bugs for recall, precision and cost; red-teamed an LLM chatbot for prompt injection and data leaks.</li>
     </ul>
-    <p style="margin-top: 32px"><a class="btn primary" href="/showcase/#matrix" style="text-decoration: none; display: inline-block">See it run live →</a>  <a class="btn ghost" href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener" style="text-decoration: none; display: inline-block">Read the code</a></p>
+    <p style="margin-top: 32px"><a class="btn primary" href="observatory.html#matrix" style="text-decoration: none; display: inline-block">See it run live →</a>  <a class="btn ghost" href="https://github.com/abravebean/Bank-automation-test-bench" target="_blank" rel="noopener" style="text-decoration: none; display: inline-block">Read the code</a></p>
   </main>
 
   <footer class="foot"><p>Ledgerline is fictional: no real money, no real customers.</p><p>Bank Automation Test Bench</p></footer>
