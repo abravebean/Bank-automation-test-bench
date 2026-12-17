@@ -181,3 +181,46 @@ test('@site-scan every finding gets a plain-words impact; a title override beats
   expect(impactOf('forms', 'Form JavaScript error')).toMatch(/Submitting the form/);
   expect(impactOf('links', 'Broken link (404)')).toMatch(/error page/);
 });
+
+// Every title the scanner can produce (finding() calls in index.js, ui.js, forms.js, spelling.js) names its own fix.
+test('@site-scan every finding title gets its own how-to-fix, and common axe rules do not fall back to the generic one', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { repro } = require('../../lib/site-scan/repro');
+  const fixOf = (category: string, title: string) => repro({ category, title, detail: '', where: '', severity: 'low' }, 'https://a.test/').fix as string;
+  const titles: Array<[string, string]> = [
+    ['network', 'Page returned HTTP 404'], ['network', 'Page could not be opened'], ['ui', 'Broken image'], ['ui', 'Placeholder or broken text on the page'],
+    ['links', '2 link(s) go nowhere (href="#" or empty)'], ['a11y', '2 duplicate id(s)'], ['seo', 'Page has no <title>'], ['seo', 'No meta description'],
+    ['ui', 'No viewport meta tag'], ['seo', 'No <h1> heading'], ['seo', '2 <h1> headings (expected 1)'], ['a11y', 'Accessibility check could not run'],
+    ['console', 'JavaScript error in the console'], ['network', 'Resource failed to load (404)'], ['network', '2 insecure http:// request(s) on an https page'],
+    ['performance', 'Large file: 3.1 MB'], ['performance', 'Slow server response: 2000 ms to first byte'], ['performance', 'Main content is slow to appear: LCP 5000 ms'],
+    ['performance', 'Main content appears a bit slowly: LCP 3000 ms'], ['performance', 'Page takes 9.0 s to fully load'], ['performance', 'Layout jumps around while loading (CLS 0.3)'],
+    ['performance', 'Some layout shift while loading (CLS 0.2)'], ['performance', 'Heavy page: 6.0 MB downloaded'], ['performance', '200 network requests on one page'],
+    ['links', 'Broken link (404)'],
+    ['ui', 'Page scrolls sideways on a phone (40px too wide)'], ['ui', 'Text is cut off on a phone (2 places)'], ['ui', 'Text overlaps other text on a phone'],
+    ['ui', 'Stretched or squashed image on a phone'], ['ui', 'Popup or banner runs off the screen on a phone'], ['ui', 'Buttons on top of each other on a phone'],
+    ['ui', 'See-through popup or banner on a phone'], ['ui', 'A fixed box covers much of the screen on a phone'], ['ui', 'Buttons or links too small to tap on a phone (3)'],
+    ['ui', 'Text too small to read on a phone'], ['ui', 'Clicking a button causes a JavaScript error on a phone'], ['ui', 'Button does nothing when clicked on a phone (2)'],
+    ['ui', 'No way to open the menu on a phone'], ['ui', 'Phone menu button does not open the menu'], ['a11y', "Keyboard focus can't be seen (3 of the first 15 Tab stops)"],
+    ['forms', 'Submitting the form causes a JavaScript error'], ['forms', 'Form submit makes the server fail (HTTP 5xx)'],
+    ['forms', 'Submitting the form shows an error message or stack trace to visitors'], ['forms', 'Submitting the form shows broken text (undefined, NaN or [object Object])'],
+    ['forms', 'The page goes blank after submitting the form'],
+    ['spelling', 'Possible misspelling: "recieve"'], ['grammar', 'Repeated word: "the the"'], ['grammar', '"a" before a vowel sound: "a apple" (should be "an"?)'],
+    ['grammar', '"an" before a consonant sound: "an book" (should be "a"?)'], ['grammar', 'Missing space after comma: "yes,no"'], ['grammar', 'Missing space after full stop: "end.Next"'],
+  ];
+  const fallback = fixOf('a11y', 'Some rule nobody wrote advice for (1 element)');
+  expect(fallback).toMatch(/axe DevTools/);
+  const axeOwn = /could not run|Keyboard focus|duplicate id/;
+  expect(titles.filter(([c, t]) => !fixOf(c, t) || (c === 'a11y' && fixOf(c, t) === fallback && !axeOwn.test(t)))).toEqual([]);
+  // Common axe rules, by their help text.
+  const axeHelp = ['Images must have alternative text', 'Elements must meet minimum color contrast ratio thresholds', 'Form elements must have labels', 'Links must have discernible text',
+    'Buttons must have discernible text', 'Heading levels should only increase by one', 'All page content should be contained by landmarks', 'Document should have one main landmark',
+    '<html> element must have a lang attribute', '<html> element must have a valid value for the lang attribute', 'Page should contain a level-one heading',
+    'Documents must have <title> element to aid in navigation', 'Zooming and scaling must not be disabled', 'Select element must have an accessible name', 'Frames must have an accessible name',
+    'Image buttons must have alternative text', 'Links must be distinguishable without relying on color', 'Headings should not be empty', 'Page must have means to bypass repeated blocks'];
+  expect(axeHelp.filter((h) => fixOf('a11y', `${h} (2 elements)`) === fallback)).toEqual([]);
+  expect(fixOf('a11y', 'Images must have alternative text (1 element)')).toContain('<img src="team.jpg" alt="Our team at the 2025 meetup">');
+  // Enhanced contrast is a 7:1 rule, so it must not borrow the 4.5:1 advice.
+  expect(fixOf('a11y', 'Elements must meet enhanced color contrast ratio thresholds (1 element)')).toBe(fallback);
+  expect(fixOf('ui', 'Something generic')).toBe('');
+  expect([...titles.map(([c, t]) => fixOf(c, t)), ...axeHelp.map((h) => fixOf('a11y', h))].filter((x) => x.length > 300)).toEqual([]);
+});
