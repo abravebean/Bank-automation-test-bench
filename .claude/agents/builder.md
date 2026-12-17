@@ -23,6 +23,9 @@ Rules for less code:
 - Public pages run under a strict CSP (script-src 'self'): no inline scripts or handlers, build DOM with textContent, never innerHTML with data.
 - Code run in page.evaluate (inPageChecks etc.) must only read the DOM. Do not set styles or attributes to change what innerText returns; collect the text you need and filter it in Node. If a page-level element (html, body) matches your selector, test that case.
 - For each control or line the task asks for, check it shows in every state the page can be in (0 results, 1, many, error). Do not put it inside a branch that hides it in one of them unless the task says to.
+- If the change makes a result cover more (more pages, sizes, checks), find every place that compares it with a saved earlier result (grep localStorage) and run old-shape vs new-shape through it in node. A deeper scan must not report "new" or "fixed" for things the shallower scan never looked at.
+- When you sum a per-page count into one number shown to users, check whether the same item appears on several pages (shared nav). If it does, dedupe or reword.
+- Never use git stash (the stash is shared with other sessions). To set work aside, make a WIP commit.
 
 Rules for cheap runs:
 - Read line ranges, not whole files.
