@@ -55,8 +55,10 @@
 
   // "Since your last scan": a bug's key is its area plus its title with numbers blanked, so
   // "3 links are broken" and "5 links are broken" count as the same bug.
-  const bugKey = (b) => `${b.area}|${String(b.title).replace(/\d+/g, '#')}`;
-  const lastKey = (site) => `bugsight:last:${site}`;
+  // A multi-page scan also keys by page, and is saved apart from 1-page scans, so going deeper
+  // never reports bugs on pages the last scan didn't look at as "new".
+  const bugKey = (b, multi) => `${b.area}|${String(b.title).replace(/\d+/g, '#')}${multi ? `|${pagePath(b.page)}` : ''}`;
+  const lastKey = (site, pages) => `bugsight:last:${site}${pages > 1 ? `:${pages}` : ''}`;
   function ago(ms) {
     const m = Math.round(ms / 60000);
     if (m < 1) return 'just now';
@@ -66,10 +68,11 @@
   }
   // Returns { line, isNew(bug) } or null on a first scan; saves this scan for next time.
   function sinceLast(r) {
-    const keys = r.bugs.map(bugKey);
+    const multi = r.pages > 1;
+    const keys = [...new Set(r.bugs.map((b) => bugKey(b, multi)))];
     let prev = null;
-    try { prev = JSON.parse(localStorage.getItem(lastKey(r.site))); } catch { /* private mode or bad data */ }
-    try { localStorage.setItem(lastKey(r.site), JSON.stringify({ at: Date.now(), keys })); } catch { /* private mode */ }
+    try { prev = JSON.parse(localStorage.getItem(lastKey(r.site, r.pages))); } catch { /* private mode or bad data */ }
+    try { localStorage.setItem(lastKey(r.site, r.pages), JSON.stringify({ at: Date.now(), keys })); } catch { /* private mode */ }
     if (!prev || !Array.isArray(prev.keys)) return null;
     const before = new Set(prev.keys);
     const now = new Set(keys);
@@ -79,7 +82,7 @@
     const parts = [[fixed, 'fixed'], [fresh, 'new'], [same, 'still there']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
     return {
       line: `Since your last scan (${ago(Date.now() - Number(prev.at || 0))}): ${parts.join(', ') || 'nothing to compare'}.`,
-      isNew: (b) => !before.has(bugKey(b)),
+      isNew: (b) => !before.has(bugKey(b, multi)),
     };
   }
 
@@ -178,7 +181,9 @@
     info.append(
       el('p', 'score100', `${grade.score}/100 for ${r.site}${multi ? ` on ${r.pages} pages` : ''}`),
       el('p', '', `${counts.high} fix now, ${counts.medium} fix soon, ${counts.low} nice to fix${r.total > r.bugs.length ? ` (worst ${r.bugs.length} of ${r.total} shown)` : ''}`),
-      el('p', '', `Checked ${checked.buttons} buttons, ${checked.forms} forms, ${checked.links} links on ${checked.sizes} screen sizes in ${Math.round(r.ms / 1000)}s`),
+      el('p', '', multi
+        ? `Clicked ${checked.buttons} buttons, tried ${checked.forms} forms and ran ${checked.links} link checks across ${r.pages} pages on ${checked.sizes} screen sizes in ${Math.round(r.ms / 1000)}s`
+        : `Checked ${checked.buttons} buttons, ${checked.forms} forms, ${checked.links} links on ${checked.sizes} screen sizes in ${Math.round(r.ms / 1000)}s`),
     );
     card.append(info);
     const parts = [card, el('p', 'scan-note scan-summary', summary(r))];
