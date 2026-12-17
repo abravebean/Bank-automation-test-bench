@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Click: a banner covers a button for 1.4 s</title>
+  <style>body{font:16px sans-serif;margin:0;padding:20px} button{display:block;margin:12px;padding:10px 20px}</style>
+</head>
+<body>
+  <main>
+    <button type="button" id="b1">First</button>
+    <button type="button" id="b2">Second</button>
+    <button type="button" id="b3">Third</button>
+    <p id="out">x</p>
+    <div id="ban" style="position:fixed;left:0;right:0;top:92px;height:24px;background:#333;color:#fff;transition:transform 1.4s">Promo banner text</div>
+  </main>
+  <script>
+    var gone = false;
+    document.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        if (b.id === 'b2') throw new Error('b2 was clicked');
+        document.getElementById('out').textContent = b.id + Math.random();
+        if (!gone) { gone = true; document.getElementById('ban').style.transform = 'translateX(-110%)'; }
+      };
+    });
+  </script>
+</body>
+</html>

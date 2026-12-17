@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Click: spinner at once, uncaught error at 300 ms</title>
+  <style>body{font:16px sans-serif;margin:0;padding:20px} button{display:block;margin:12px;padding:10px 20px}</style>
+</head>
+<body>
+  <main>
+    <h1>Spinner then crash</h1>
+    <button type="button" id="spin" onclick="document.getElementById('out').textContent = 'loading'; setTimeout(function () { throw new Error('async boom after spinner'); }, 300)">Spin then throw</button>
+    <button type="button" id="other" onclick="document.getElementById('out').textContent = 'o' + Math.random()">Other</button>
+    <p id="out">x</p>
+  </main>
+</body>
+</html>

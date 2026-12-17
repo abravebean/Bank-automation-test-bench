@@ -29,7 +29,8 @@ async function localServer(other = ''): Promise<Local> {
       '/p500': [200, 'forms-post-500.html'], '/fail500': [500, ''], '/p422': [200, 'forms-post-422.html'], '/invalid': [422, 'forms-stack.html'],
       '/gmissing': [200, 'forms-get-missing.html'], '/missing': [404, ''], '/gbeacon': [200, 'forms-get-beacon.html'], '/found-stack': [200, 'forms-stack.html'],
       '/xpost': [200, 'forms-other-post.html'], '/xspa': [200, 'forms-spa-fetch.html'], '/login': [500, 'forms-stack.html'], '/signup': [500, ''],
-      '/cart': [200, 'click-app-error.html'],
+      '/cart': [200, 'click-app-error.html'], '/late-undefined': [200, 'forms-late-undefined.html'], '/late-error': [200, 'forms-late-error.html'],
+      '/spinner': [200, 'click-spinner-error.html'], '/banner': [200, 'click-slow-banner.html'],
     };
     const route: [number, string] | undefined = req.url?.startsWith('/deny') ? [403, ''] : ROUTES[(req.url || '').split('?')[0]];
     const [code, name]: [number, string] = route || [req.method === 'POST' || req.url === '/tracker.js' ? 200 : 404, 'default'];
@@ -255,6 +256,28 @@ test.describe('@site-scan Bugsight backend', () => {
       try {
         const r = await scanSite({ url: `${local.url}/cart` }, { ...open, uiOnly: true });
         expect(titles(r, /Clicking/).join('|')).toMatch(/JavaScript error/);
+      } finally { await local.close(); }
+    });
+    test('f1 form shows "undefined" 700 ms after submit, with no request', async () => {
+      expect(await scanForms('/late-undefined', false)).toContain('Submitting the form shows broken text (undefined, NaN or [object Object])');
+    });
+    test('f2 form throws an uncaught error 700 ms after submit', async () => {
+      expect(await scanForms('/late-error', false)).toContain('Submitting the form causes a JavaScript error');
+    });
+    test('f3 spinner at once, uncaught error 300 ms later is blamed on that button', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/spinner` }, { ...open, uiOnly: true });
+        const f = r.pages[0].findings.find((x: any) => /Clicking a button causes a JavaScript error/.test(x.title));
+        expect(f?.where).toMatch(/^button#spin "Spin then throw": Uncaught/);
+      } finally { await local.close(); }
+    });
+    test('f4 a banner that slides away over 1.4 s does not make the button under it skipped', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/banner` }, { ...open, uiOnly: true });
+        const f = r.pages[0].findings.find((x: any) => /Clicking a button causes a JavaScript error/.test(x.title));
+        expect(f?.where).toContain('Second');
       } finally { await local.close(); }
     });
     test('c1 card with a full-size gradient overlay and really cut text', async () => {

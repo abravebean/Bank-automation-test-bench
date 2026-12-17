@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms: uncaught error 700 ms after submit</title>
+  <style>body{font:16px sans-serif;margin:0;padding:20px} button{display:block;margin:12px;padding:10px 20px}</style>
+</head>
+<body>
+  <main>
+    <h1>Late crash</h1>
+    <p>Some ordinary text on the page so that it has more than one hundred characters of text before the submit happens, really.</p>
+    <form id="f" onsubmit="event.preventDefault(); setTimeout(function () { throw new Error('late validation crash'); }, 700)">
+      <label for="q">Query</label>
+      <input id="q" name="q">
+      <button type="submit">Go</button>
+    </form>
+  </main>
+</body>
+</html>
