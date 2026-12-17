@@ -53,6 +53,36 @@
     if (!ok) throw new Error('copy failed');
   }
 
+  // "Since your last scan": a bug's key is its area plus its title with numbers blanked, so
+  // "3 links are broken" and "5 links are broken" count as the same bug.
+  const bugKey = (b) => `${b.area}|${String(b.title).replace(/\d+/g, '#')}`;
+  const lastKey = (site) => `bugsight:last:${site}`;
+  function ago(ms) {
+    const m = Math.round(ms / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${plural(m, 'minute', 'minutes')} ago`;
+    const h = Math.round(m / 60);
+    return h < 48 ? `${plural(h, 'hour', 'hours')} ago` : `${plural(Math.round(h / 24), 'day', 'days')} ago`;
+  }
+  // Returns { line, isNew(bug) } or null on a first scan; saves this scan for next time.
+  function sinceLast(r) {
+    const keys = r.bugs.map(bugKey);
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(lastKey(r.site))); } catch { /* private mode or bad data */ }
+    try { localStorage.setItem(lastKey(r.site), JSON.stringify({ at: Date.now(), keys })); } catch { /* private mode */ }
+    if (!prev || !Array.isArray(prev.keys)) return null;
+    const before = new Set(prev.keys);
+    const now = new Set(keys);
+    const fixed = prev.keys.filter((k) => !now.has(k)).length;
+    const fresh = keys.filter((k) => !before.has(k)).length;
+    const same = keys.length - fresh;
+    const parts = [[fixed, 'fixed'], [fresh, 'new'], [same, 'still there']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+    return {
+      line: `Since your last scan (${ago(Date.now() - Number(prev.at || 0))}): ${parts.join(', ') || 'nothing to compare'}.`,
+      isNew: (b) => !before.has(bugKey(b)),
+    };
+  }
+
   function copyButton(label, getText) {
     const b = el('button', 'btn small', label);
     b.type = 'button';
@@ -90,10 +120,11 @@
     return p;
   }
 
-  function bugCard(b) {
+  function bugCard(b, isNew) {
     const card = el('article', 'bug-card');
     const meta = el('div', 'bug-meta');
     meta.append(el('span', `sev sev-${b.severity}`, sevName(b.severity)), el('span', 'area', areaName(b.area)));
+    if (isNew) meta.append(el('span', 'new-badge', 'New'));
     card.append(meta, el('h3', '', b.title));
     if (b.impact) card.append(field('Why it matters', b.impact));
     if (b.shot) {
@@ -128,7 +159,7 @@
     return card;
   }
 
-  function render(r) {
+  function render(r, { fresh = false } = {}) {
     const { grade, counts, checked } = r;
     const card = el('div', 'grade-card');
     card.append(el('div', `grade-letter grade-${grade.letter}`, grade.letter));
@@ -140,11 +171,12 @@
     );
     card.append(info);
     const parts = [card, el('p', 'scan-note scan-summary', summary(r))];
-    if (r.bugs.length) {
-      const actions = el('div', 'res-actions');
-      actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)));
-      parts.push(actions, ...r.bugs.map(bugCard));
-    }
+    const since = fresh ? sinceLast(r) : null;
+    if (since) parts.push(el('p', 'scan-note since-last', since.line));
+    const actions = el('div', 'res-actions');
+    if (r.bugs.length) actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)));
+    actions.append(copyButton('Share report', () => location.href));
+    parts.push(actions, ...r.bugs.map((b) => bugCard(b, since?.isNew(b))));
     out.replaceChildren(...parts);
     out.hidden = false;
   }
@@ -195,7 +227,11 @@
       const handle = (ev) => {
         if (!ev) return;
         if (ev.type === 'progress') feed.add(ev.msg);
-        else if (ev.type === 'done') { finished = true; render(ev); }
+        else if (ev.type === 'done') {
+          finished = true;
+          render(ev, { fresh: true });
+          if (ev.reportId) history.replaceState(null, '', `?report=${ev.reportId}&site=${encodeURIComponent(ev.site)}`);
+        }
         else if (ev.type === 'error') { finished = true; note(ev.error || 'The scan failed.', 'scan-err'); }
       };
       for (;;) {
@@ -226,9 +262,37 @@
       scan(b.dataset.scan);
     });
   }
+  // Shared link: /showcase/?report=<id> shows a saved report without scanning again.
+  async function loadReport(id, site) {
+    for (const b of buttons) b.disabled = true;
+    note('Loading the report...');
+    try {
+      const res = await fetch(`/api/showcase/report/scan/r/${encodeURIComponent(id)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        note(data.error || 'This report has expired. Scan the site again to get a fresh one.', 'scan-err');
+        if (site) {
+          const again = el('button', 'btn small', 'Scan it again');
+          again.type = 'button';
+          again.addEventListener('click', () => { history.replaceState(null, '', location.pathname); input.value = site; scan(site); });
+          out.append(again);
+        }
+        return;
+      }
+      render(data);
+    } catch {
+      note('The report could not be loaded. Try again in a moment.', 'scan-err');
+    } finally {
+      for (const b of buttons) b.disabled = false;
+    }
+  }
+
   // Deep link: /showcase/?scan=<url> starts a scan on load.
-  const q = new URLSearchParams(location.search).get('scan');
-  if (q) {
+  const params = new URLSearchParams(location.search);
+  const q = params.get('scan');
+  if (params.get('report')) {
+    loadReport(params.get('report'), params.get('site') || '');
+  } else if (q) {
     input.value = q;
     scan(q);
   }
