@@ -136,6 +136,9 @@ test.describe('@site-scan site scanner', () => {
     const t = titles(await scanSite({ html: fixture('link-page.html') })).join('\n');
     expect(t).not.toMatch(/"wich"/);
     expect(t).toMatch(/spelling: .*"recieve"/);
+    // Link text "rec" and "sepa" must not cut words apart ("ieve", "rate" would be fake typos).
+    expect(t).toMatch(/spelling: .*"seperate"/);
+    expect(t).not.toMatch(/"ieve"|"rate note"|"note"/);
   });
 
   test('a non-English page (html lang="de") gets no spelling and no inline-script placeholder findings', async () => {
