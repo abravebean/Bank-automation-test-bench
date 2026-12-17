@@ -7,7 +7,7 @@
   <title>Bugsight · Find the bugs on any website</title>
   <meta name="description" content="Paste any link. Bugsight opens it in a real browser, tries to break it, and gives you a graded bug report with screenshots and one-click GitHub issues." />
   <meta name="theme-color" content="#0a0e1a" />
-  <link rel="stylesheet" href="home.css?v=2026-12-16" />
+  <link rel="stylesheet" href="home.css?v=2026-12-17" />
 </head>
 <body>
   <a class="skip" href="#scan-form">Skip to the scanner</a>
@@ -33,20 +33,21 @@
         <button class="chip" type="button" data-scan="https://bank.kevinvtran.dev">bank.kevinvtran.dev</button>
         <button class="chip" type="button" data-scan="https://applypilot.kevinvtran.dev">applypilot.kevinvtran.dev</button>
       </p>
-      <div class="scan-out" id="scan-out" aria-live="polite" hidden></div>
+      <p class="sr" id="scan-status" role="status" aria-live="polite"></p>
+      <div class="scan-out" id="scan-out" hidden></div>
     </section>
 
-    <section class="sec" aria-labelledby="checks-title">
+    <section class="sec hide-on-result" aria-labelledby="checks-title">
       <h2 id="checks-title">What it checks</h2>
       <ul class="checks">
-        <li><b>Layout</b>Desktop, tablet and phone sizes.</li>
-        <li><b>Buttons</b>Ones that do nothing, or crash the page.</li>
-        <li><b>Forms</b>What happens with bad input.</li>
+        <li><b>Layout and buttons</b>Desktop, tablet and phone sizes, and buttons that do nothing or crash the page.</li>
+        <li><b>Forms</b>What happens with empty or unusual input.</li>
         <li><b>Accessibility</b>Labels, contrast and keyboard use.</li>
         <li><b>Links and images</b>Broken ones.</li>
-        <li><b>Console errors</b>Hidden errors in the browser.</li>
+        <li><b>Hidden errors</b>Errors in the browser that visitors never see.</li>
         <li><b>Spelling</b>Typos in the text.</li>
-        <li><b>Speed</b>Slow pages and slow requests.</li>
+        <li><b>Speed</b>Slow pages and heavy files.</li>
+        <li><b>Search engines</b>Titles and descriptions Google shows.</li>
       </ul>
     </section>
 
@@ -64,6 +65,6 @@
   </main>
 
   <footer class="foot">Bugsight scans public websites in a real browser. It never logs in or buys anything. <a href="https://github.com/abravebean/Bank-automation-test-bench">Code on GitHub</a></footer>
-  <script src="scan.js?v=2026-12-16b"></script>
+  <script src="scan.js?v=2026-12-17"></script>
 </body>
 </html>
