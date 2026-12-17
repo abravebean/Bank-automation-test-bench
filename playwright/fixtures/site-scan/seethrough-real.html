@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>See-through: fixed banner with a transparent panel over page text</title>
+  <style>
+    .banner { position: fixed; top: 10px; left: 10%; width: 80%; height: 50%; background: rgba(255, 255, 255, 0.1); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Page title</h1>
+    <p>Some ordinary page text that sits under the banner, long enough to be there.</p>
+    <p>More page text further down the page so that text sits under the banner too.</p>
+    <p>Even more page text so that every line of the banner has something under it.</p>
+  </main>
+  <div class="banner"><p>Please consider donating to keep this site running.</p></div>
+</body>
+</html>
