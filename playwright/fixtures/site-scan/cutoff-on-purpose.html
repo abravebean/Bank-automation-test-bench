@@ -19,11 +19,12 @@
 <body>
   <main>
     <h1>Cut-off text on purpose</h1>
-    <p><span class="logo">Example Wordmark</span> <button class="search" type="button">Search the site</button></p>
-    <p><span class="zero">Hidden label text</span> <span class="clear">Invisible label text</span></p>
-    <p class="clamp">This summary is longer than two lines on purpose and the browser clamps it to two lines with an ellipsis, as the design wants.</p>
-    <p class="fade">This summary fades out under its last line instead of showing every word, which is a common card design on content sites and not a bug.</p>
-    <p class="dots">A long single line title that ends in an ellipsis when it does not fit</p>
+    <p data-case="logo"><span class="logo">Example Wordmark</span></p>
+    <p data-case="search"><button class="search" type="button">Search the site</button></p>
+    <p data-case="hidden"><span class="zero">Hidden label text</span> <span class="clear">Invisible label text</span></p>
+    <p data-case="clamp" class="clamp">This summary is longer than two lines on purpose and the browser clamps it to two lines with an ellipsis, as the design wants.</p>
+    <p data-case="fade" class="fade">This summary fades out under its last line instead of showing every word, which is a common card design on content sites and not a bug.</p>
+    <p data-case="dots" class="dots">A long single line title that ends in an ellipsis when it does not fit</p>
   </main>
 </body>
 </html>

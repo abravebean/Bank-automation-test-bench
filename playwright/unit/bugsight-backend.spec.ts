@@ -22,13 +22,21 @@ async function localServer(other = ''): Promise<Local> {
     hits.push(`${req.method} ${req.url}`);
     if (req.method === 'POST') posts.push(req.url || '');
     req.resume();
-    const name = { '/js-error': 'forms-js-error.html', '/undefined': 'forms-undefined.html', '/post': 'forms-post.html', '/cross': 'forms-cross.html', '/boom': 'forms-boom.html', '/click': 'click-tracker.html', '/denied': 'forms-denied.html' }[req.url || ''];
-    // The tracker script is served as HTML, so the browser refuses to run it.
-    if (req.url?.startsWith('/deny')) { res.writeHead(403, { 'Content-Type': 'text/html' }); res.end(''); return; }
-    res.writeHead(name || req.method === 'POST' || req.url === '/tracker.js' ? 200 : 404, { 'Content-Type': 'text/html', 'X-Content-Type-Options': 'nosniff' });
-    res.end(name ? fixture(name).replace('__OTHER__', other) : '<!doctype html><title>x</title><p>ok</p>');
+    // path -> [status, fixture]; the tracker script is served as HTML, so the browser refuses to run it.
+    const ROUTES: Record<string, [number, string]> = {
+      '/js-error': [200, 'forms-js-error.html'], '/undefined': [200, 'forms-undefined.html'], '/post': [200, 'forms-post.html'],
+      '/cross': [200, 'forms-cross.html'], '/boom': [200, 'forms-boom.html'], '/click': [200, 'click-tracker.html'], '/denied': [200, 'forms-denied.html'],
+      '/p500': [200, 'forms-post-500.html'], '/fail500': [500, ''], '/p422': [200, 'forms-post-422.html'], '/invalid': [422, 'forms-stack.html'],
+      '/gmissing': [200, 'forms-get-missing.html'], '/missing': [404, ''], '/gbeacon': [200, 'forms-get-beacon.html'], '/found-stack': [200, 'forms-stack.html'],
+      '/xpost': [200, 'forms-other-post.html'], '/xspa': [200, 'forms-spa-fetch.html'], '/login': [500, 'forms-stack.html'], '/signup': [500, ''],
+      '/cart': [200, 'click-app-error.html'],
+    };
+    const route = req.url?.startsWith('/deny') ? [403, ''] : ROUTES[(req.url || '').split('?')[0]];
+    const [code, name] = route || [req.method === 'POST' || req.url === '/tracker.js' ? 200 : 404, 'default'];
+    res.writeHead(code, { 'Content-Type': 'text/html', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' });
+    res.end(name === 'default' ? '<!doctype html><title>x</title><p>ok</p>' : name ? fixture(name).replace('__OTHER__', other) : '');
   });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => server.listen(0, r));
   const { port } = server.address() as AddressInfo;
   return { url: `http://127.0.0.1:${port}`, hits, posts, close: () => new Promise((r) => { server.close(() => r()); server.closeAllConnections(); }) };
 }
@@ -164,45 +172,100 @@ test.describe('@site-scan Bugsight backend', () => {
       await local.close();
     }
   });
-  test('forms: no verdict on the server\'s answer when we aborted the POST; no blame for another site\'s errors', async () => {
-    const other = await localServer();
-    const local = await localServer(other.url);
-    const open = { guard: true, guardOptions: { lookup: dns.lookup, ports: null }, annotate: 0, allowSubmit: false };
-    try {
-      // Aborted POST: Chromium shows a blank error page, which is ours, not the site's.
-      const post = await scanSite({ url: `${local.url}/post` }, open);
-      expect(forms(post).map((f: any) => f.title)).toEqual([]);
-      expect(post.pages[0].metrics.formsTested).toBe(1);
-      // A bot wall that answers 403 with an empty page is the server's answer, not a page that went blank.
-      const denied = await scanSite({ url: `${local.url}/denied` }, open);
-      expect(local.hits).toContain('GET /deny?email=');
-      expect(forms(denied).map((f: any) => f.title)).toEqual([]);
-      // A GET form that lands on a different origin, where a script throws.
-      const cross = await scanSite({ url: `${local.url}/cross` }, open);
-      expect(other.hits.some((h) => h.startsWith('GET /boom'))).toBe(true);
-      expect(forms(cross).map((f: any) => f.title)).toEqual([]);
-    } finally {
-      await local.close();
-      await other.close();
+  const open = { guard: true, guardOptions: { lookup: dns.lookup, ports: null }, annotate: 0 };
+  // The "other" server is the same site (127.0.0.1 with another port), the way app. or api. is for www.
+  const titles = (r: any, re: RegExp) => r.pages.flatMap((p: any) => p.findings).map((f: any) => f.title).filter((t: string) => re.test(t));
+  const formTitles = (r: any) => forms(r).map((f: any) => f.title);
+  const cutTitles = async (html: string) => titles(await scanSite({ html }, { uiOnly: true, annotate: 0 }), /cut off/);
+  const onlyCase = (name: string) => fixture('cutoff-on-purpose.html').split('\n').filter((l) => !/data-case="/.test(l) || l.includes(`data-case="${name}"`)).join('\n');
+
+  test.describe('false alarms stay quiet', () => {
+    test('forms: a server that answers 403 with an empty page (bot wall) is not a blank page', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/denied` }, { ...open, allowSubmit: false });
+        expect(local.hits).toContain('GET /deny?email=');
+        expect(formTitles(r)).toEqual([]);
+      } finally { await local.close(); }
+    });
+    test('forms: a search that lands on another site, where a script throws, is not our error', async () => {
+      const other = await localServer();
+      const local = await localServer(other.url.replace('127.0.0.1', 'localhost'));
+      try {
+        const r = await scanSite({ url: `${local.url}/cross` }, { ...open, allowSubmit: false });
+        expect(other.hits.some((h) => h.startsWith('GET /boom'))).toBe(true);
+        expect(formTitles(r)).toEqual([]);
+      } finally { await local.close(); await other.close(); }
+    });
+    test('forms: an aborted POST on a site we do not own is not a blank page', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/post` }, { ...open, allowSubmit: false });
+        expect(formTitles(r)).toEqual([]);
+        expect(r.pages[0].metrics.formsTested).toBe(1);
+      } finally { await local.close(); }
+    });
+    test('clicks: a tracker script the browser refuses is not the button\'s error', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/click` }, { ...open, uiOnly: true });
+        expect(local.hits).toContain('GET /tracker.js');
+        expect(titles(r, /Clicking/)).toEqual([]);
+      } finally { await local.close(); }
+    });
+    for (const name of ['logo', 'search', 'hidden', 'clamp', 'fade', 'dots']) {
+      test(`ui: text cut or hidden on purpose (${name}) is not "cut off"`, async () => {
+        expect(await cutTitles(onlyCase(name))).toEqual([]);
+      });
     }
+    test('ui: focus inside a shadow root is seen', async () => {
+      const r = await scanSite({ html: fixture('focus-shadow.html') }, { uiOnly: true, annotate: 0 });
+      expect(titles(r, /focus/i)).toEqual([]);
+    });
   });
 
-  test('clicks: a tracker script the browser refuses is not the button\'s error', async () => {
-    const local = await localServer();
-    try {
-      const r = await scanSite({ url: `${local.url}/click` }, { guard: true, guardOptions: { lookup: dns.lookup, ports: null }, annotate: 0, uiOnly: true });
-      expect(local.hits).toContain('GET /tracker.js');
-      expect(r.pages[0].findings.map((f: any) => f.title).filter((t: string) => /JavaScript error/.test(t) && /Clicking/.test(t))).toEqual([]);
-    } finally {
-      await local.close();
-    }
-  });
-
-  test('ui: text hidden or faded on purpose is not "cut off", and focus inside a shadow root is seen', async () => {
-    const cut = await scanSite({ html: fixture('cutoff-on-purpose.html') }, { uiOnly: true, annotate: 0 });
-    expect(cut.pages[0].findings.map((f: any) => f.title).filter((t: string) => /cut off/.test(t))).toEqual([]);
-    const shadow = await scanSite({ html: fixture('focus-shadow.html') }, { uiOnly: true, annotate: 0 });
-    expect(shadow.pages[0].findings.map((f: any) => f.title).filter((t: string) => /focus/i.test(t))).toEqual([]);
+  test.describe('real bugs next to those false alarms are still reported', () => {
+    const FORM = /Form submit makes the server fail|stack trace|JavaScript error|goes blank|broken text/;
+    const scanForms = async (path: string, allowSubmit: boolean, other?: Local) => {
+      const local = await localServer(other?.url || '');
+      try { return titles(await scanSite({ url: `${local.url}${path}` }, { ...open, allowSubmit }), FORM); } finally { await local.close(); }
+    };
+    test('a1 owner POST answers 500', async () => {
+      expect(await scanForms('/p500', true)).toContain('Form submit makes the server fail (HTTP 5xx)');
+    });
+    test('a2 owner POST answers 422 with a stack trace', async () => {
+      expect(await scanForms('/p422', true)).toContain('Submitting the form shows an error message or stack trace to visitors');
+    });
+    test('a3 GET form to a missing action lands on a blank 404', async () => {
+      expect(await scanForms('/gmissing', false)).toContain('The page goes blank after submitting the form');
+    });
+    test('a4 GET search shows a stack trace although the page beacons on submit', async () => {
+      expect(await scanForms('/gbeacon', false)).toContain('Submitting the form shows an error message or stack trace to visitors');
+    });
+    test('b1 owner form POSTs to another subdomain that answers 500 with a stack trace', async () => {
+      const app = await localServer();
+      try { expect(await scanForms('/xpost', true, app)).toContain('Form submit makes the server fail (HTTP 5xx)'); } finally { await app.close(); }
+    });
+    test('b2 owner SPA form fetch-POSTs to an api subdomain that answers 500', async () => {
+      const api = await localServer();
+      try { expect(await scanForms('/xspa', true, api)).toContain('Form submit makes the server fail (HTTP 5xx)'); } finally { await api.close(); }
+    });
+    test('d1 clicking a button runs app code that logs "Failed to load cart: 500"', async () => {
+      const local = await localServer();
+      try {
+        const r = await scanSite({ url: `${local.url}/cart` }, { ...open, uiOnly: true });
+        expect(titles(r, /Clicking/).join('|')).toMatch(/JavaScript error/);
+      } finally { await local.close(); }
+    });
+    test('c1 card with a full-size gradient overlay and really cut text', async () => {
+      expect(await cutTitles(fixture('cutoff-overlay.html'))).toHaveLength(1);
+    });
+    test('c2 button with an icon background and really cut text', async () => {
+      expect(await cutTitles(fixture('cutoff-icon.html'))).toHaveLength(1);
+    });
+    test('c3 button with a gradient background and really cut text', async () => {
+      expect(await cutTitles(fixture('cutoff-gradient-bg.html'))).toHaveLength(1);
+    });
   });
 
   test('/scan streams progress then done; refuses private hosts, a second scan from the same visitor', async () => {
