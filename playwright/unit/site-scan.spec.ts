@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as http from 'node:http';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { scanSite } = require('../../lib/site-scan');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -54,6 +55,21 @@ test.describe('@site-scan site scanner', () => {
       expect(r.steps[2]).toBe('Look at: #cookie.');
       expect(r.expected, title).not.toBe('No problem.');
       expect(r.actual, title).toBe(`${title}. Some detail.`);
+    }
+  });
+
+  test('more pages never means the start page again under another name (/index.html, /?, a trailing slash)', async () => {
+    const body: Record<string, string> = { '/': '<a href="/index.html">Home</a> <a href="/?">Top</a> <a href="/about">About</a> <a href="/about/">About</a> <a href="/shop">Shop</a>' };
+    const server = http.createServer((req, res) => {
+      res.setHeader('content-type', 'text/html');
+      res.end(`<!doctype html><html lang="en"><head><title>t</title><meta name="viewport" content="width=device-width"></head><body><main><h1>t</h1>${body[(req.url || '/').split('?')[0]] || '<p>ok</p>'}</main></body></html>`);
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const r = await scanSite({ url: `http://127.0.0.1:${(server.address() as any).port}/`, pages: 3 }, { annotate: 0, checkLinks: false, uiOnly: true });
+      expect(r.pages.map((p: any) => new URL(p.target).pathname)).toEqual(['/', '/about', '/shop']);
+    } finally {
+      server.close();
     }
   });
 
