@@ -293,6 +293,12 @@ test.describe('@site-scan Bugsight backend', () => {
     test('ui: a transparent fixed banner over page text is still "see-through"', async () => {
       expect(await uiTitles('seethrough-real.html', /See-through/)).not.toHaveLength(0);
     });
+    test('see-through: message hanging below a solid banner, drawn over page text', async () => {
+      expect(await uiTitles('seethrough-hanging-msg.html', /See-through/)).not.toHaveLength(0);
+    });
+    test('see-through: transparent toast with pointer-events none over page text', async () => {
+      expect(await uiTitles('seethrough-pe-none.html', /See-through/)).not.toHaveLength(0);
+    });
     test('c1 card with a full-size gradient overlay and really cut text', async () => {
       expect(await cutTitles(fixture('cutoff-overlay.html'))).toHaveLength(1);
     });
