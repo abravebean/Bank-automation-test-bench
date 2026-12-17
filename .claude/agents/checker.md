@@ -13,6 +13,8 @@ Default checks (run the ones that apply to the changed files, from the repo root
 - Types (if .ts changed): `npm run typecheck`
 - Front end (if public/ changed): start `SHOWCASE=true PORT=3917 node server.js` in the background, `curl -s -o /dev/null -w '%{http_code}' localhost:3917/showcase/`, then stop that process by its PID.
 
+Never judge a Playwright run by its last line: a "1 failed" line prints above "N passed". Use `| grep -E "failed|flaky|passed"`.
+
 Reply:
 - One line per check: PASS or FAIL, with counts.
 - For each failure: the test name and at most 15 lines of the error. No passing output.
