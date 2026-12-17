@@ -12,16 +12,18 @@ Rules for less code:
 - Before you add a regex that matches finding titles, test it against the real titles in lib/site-scan/ui.js, forms.js, index.js and axe help texts. No bare one-word patterns.
 - When the task names an algorithm or metric (Damerau distance, median, UTF-16 length), check that the helper you reuse implements exactly that. Prove it with one input where the variants differ (e.g. "beleive" vs "believe": Damerau 1, Levenshtein 2).
 - No new dependency, file, class or option unless the task cannot be done without it. One caller means no wrapper.
+- Every condition you add to a skip must be needed by a fixture: remove it, rerun, and if the test still passes, delete it.
 - Change only the files the task names. No drive-by refactors, renames or reformatting.
 - Comments only for a non-obvious why. No comment that repeats the code.
 - For a bug fix, reproduce the symptom before changing code, and confirm the cause you fix is the one you saw. If you cannot reproduce it, change nothing for it: report "not reproduced" and what you checked. For UI symptoms read through an element handle, not a locator matched by the text you expect to change.
+- For a false-alarm fix, make each skip match only the cause you reproduced (403/429, not every status of 400 or more; "Refused to execute", not "Failed to load"; the same site, not the same origin). Then add one fixture of the nearest real bug the skip could hide (same check, real cause) and show it is still reported.
 - Public pages run under a strict CSP (script-src 'self'): no inline scripts or handlers, build DOM with textContent, never innerHTML with data.
 - Code run in page.evaluate (inPageChecks etc.) must only read the DOM. Do not set styles or attributes to change what innerText returns; collect the text you need and filter it in Node. If a page-level element (html, body) matches your selector, test that case.
 
 Rules for cheap runs:
 - Read line ranges, not whole files.
 - Run the narrowest test: `npx playwright test --project=unit -g "<name>"`. Run the full unit project (`npx bddgen && npx playwright test --project=unit`) once at the end. If you add or remove a test, run `npx playwright test --project=unit -g README` and read every result line, not just the last. If it fails, set README's "At a glance" numbers to the --list counts. In that failure "Expected" is the --list count and "Received" is the README. Never call a failure pre-existing unless you ran it on HEAD without your change and quote that output.
-- A regression assertion must fail on the old code. Check it once against `git show HEAD:<file>` before you report.
+- Every regression assertion must fail on the old code. A test with several cases stops at its first failure, so put each case in its own test and check each against `git show HEAD:<file>` before you report.
 - For new user-facing text with branches or counts, call the function once per branch with n=1 and n=2 (e.g. node -e on the function source) and paste the output. A browser run that hits one branch does not cover the others.
 - If verdict/ changed, run `node verdict/test.js && node verdict/build.js --check`.
 
