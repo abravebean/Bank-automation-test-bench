@@ -130,6 +130,12 @@ test.describe('@site-scan site scanner', () => {
     ]);
   });
 
+  // Benchmark false alarm (github.com, 2026-12-16): "de facto". A real typo beside the Latin stays.
+  test('spelling skips Latin phrases in English (de facto, bona fide, ad hoc) but not the typo next to them', () => {
+    const text = 'It is the de facto tool. Bona fide offers, ad hoc fixes, the status quo and vice versa, a priori. This sentance has a typo.';
+    expect(checkText(text).map((f: any) => f.text)).toEqual(['sentance']);
+  });
+
   // Benchmark false alarms (2026-12-16): usernames, brands, newer words, foreign words, "a UN".
   test('spelling and grammar skip usernames, newer words and "a UN"; typos stay at most 5, closest first', () => {
     const text = [
