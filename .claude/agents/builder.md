@@ -10,6 +10,8 @@ You make one change in the Bugsight / Bank Automation Test Bench repo (Node/Expr
 Rules for less code:
 - Reuse before writing. Check for an existing helper first: finding() and repro() in lib/site-scan, grade() and bugList() in lib/showcase/report.js, isPublicAddress/safeLookup in lib/net-guard.js, el()/$() in public/showcase/scan.js.
 - Before you add a regex that matches finding titles, test it against the real titles in lib/site-scan/ui.js, forms.js, index.js and axe help texts. No bare one-word patterns.
+- For text that tells the user where to look ("listed under Where"), call repro() with the real finding() arguments from the source file and paste the output showing that field is filled.
+- For advice with a code example, check it works on what the detector flags (read its selector and skips): CSS sizes do nothing on display:inline elements; an "add X" rule needs "add", not "remove". If one sentence covers several rules, check it is true for each, or split it.
 - When the task names an algorithm or metric (Damerau distance, median, UTF-16 length), check that the helper you reuse implements exactly that. Prove it with one input where the variants differ (e.g. "beleive" vs "believe": Damerau 1, Levenshtein 2).
 - No new dependency, file, class or option unless the task cannot be done without it. One caller means no wrapper.
 - Every condition you add to a skip must be needed by a fixture: remove it, rerun, and if the test still passes, delete it.
@@ -28,6 +30,7 @@ Rules for cheap runs:
 - Every regression assertion must fail on the old code. A test with several cases stops at its first failure, so put each case in its own test and check each against `git show HEAD:<file>` before you report.
 - For new user-facing text with branches or counts, call the function once per branch with n=1 and n=2 (e.g. node -e on the function source) and paste the output. A browser run that hits one branch does not cover the others. If the function reads localStorage, Date or the DOM, still do it: give it a Map-backed localStorage and a fixed Date.now, or seed localStorage with page.evaluate before each scan. "Needs a browser" is not a reason to skip.
 - If verdict/ changed, run `node verdict/test.js && node verdict/build.js --check`.
+- If the task says another branch changed files you read, run `git merge-tree <that-branch> HEAD` and report any conflict (README counts: give the merged numbers).
 
 Reply, in this order and nothing more:
 1. What changed, in one or two sentences.
