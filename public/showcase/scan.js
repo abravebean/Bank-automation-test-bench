@@ -173,11 +173,10 @@
     const parts = [card, el('p', 'scan-note scan-summary', summary(r))];
     const since = fresh ? sinceLast(r) : null;
     if (since) parts.push(el('p', 'scan-note since-last', since.line));
-    if (r.bugs.length) {
-      const actions = el('div', 'res-actions');
-      actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)), copyButton('Share report', () => location.href));
-      parts.push(actions, ...r.bugs.map((b) => bugCard(b, since?.isNew(b))));
-    }
+    const actions = el('div', 'res-actions');
+    if (r.bugs.length) actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)));
+    actions.append(copyButton('Share report', () => location.href));
+    parts.push(actions, ...r.bugs.map((b) => bugCard(b, since?.isNew(b))));
     out.replaceChildren(...parts);
     out.hidden = false;
   }
