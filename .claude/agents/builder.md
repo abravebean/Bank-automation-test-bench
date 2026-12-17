@@ -10,11 +10,13 @@ You make one change in the Bugsight / Bank Automation Test Bench repo (Node/Expr
 Rules for less code:
 - Reuse before writing. Check for an existing helper first: finding() and repro() in lib/site-scan, grade() and bugList() in lib/showcase/report.js, isPublicAddress/safeLookup in lib/net-guard.js, el()/$() in public/showcase/scan.js.
 - Before you add a regex that matches finding titles, test it against the real titles in lib/site-scan/ui.js, forms.js, index.js and axe help texts. No bare one-word patterns.
+- When the task names an algorithm or metric (Damerau distance, median, UTF-16 length), check that the helper you reuse implements exactly that. Prove it with one input where the variants differ (e.g. "beleive" vs "believe": Damerau 1, Levenshtein 2).
 - No new dependency, file, class or option unless the task cannot be done without it. One caller means no wrapper.
 - Change only the files the task names. No drive-by refactors, renames or reformatting.
 - Comments only for a non-obvious why. No comment that repeats the code.
 - For a bug fix, reproduce the symptom before changing code, and confirm the cause you fix is the one you saw. If you cannot reproduce it, change nothing for it: report "not reproduced" and what you checked. For UI symptoms read through an element handle, not a locator matched by the text you expect to change.
 - Public pages run under a strict CSP (script-src 'self'): no inline scripts or handlers, build DOM with textContent, never innerHTML with data.
+- Code run in page.evaluate (inPageChecks etc.) must only read the DOM. Do not set styles or attributes to change what innerText returns; collect the text you need and filter it in Node. If a page-level element (html, body) matches your selector, test that case.
 
 Rules for cheap runs:
 - Read line ranges, not whole files.
