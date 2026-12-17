@@ -57,7 +57,7 @@
   // "3 links are broken" and "5 links are broken" count as the same bug.
   // A multi-page scan also keys by page, and is saved apart from 1-page scans, so going deeper
   // never reports bugs on pages the last scan didn't look at as "new".
-  const bugKey = (b, multi) => `${b.area}|${String(b.title).replace(/\d+/g, '#')}${multi ? `|${pagePath(b.page)}` : ''}`;
+  const bugKey = (b, multi) => `${b.area}|${String(b.title).replace(/\d+/g, '#')}${multi ? `|${(b.pages || [b.page]).map(pagePath).join(',')}` : ''}`;
   const lastKey = (site, pages) => `bugsight:last:${site}${pages > 1 ? `:${pages}` : ''}`;
   function ago(ms) {
     const m = Math.round(ms / 60000);
@@ -104,7 +104,7 @@
   }
 
   function issueMarkdown(b) {
-    const lines = [`## ${b.title}`, '', `**Severity:** ${sevName(b.severity)} · **Area:** ${areaName(b.area)} · **Page:** ${b.page}`, '', '### Steps to reproduce'];
+    const lines = [`## ${b.title}`, '', `**Severity:** ${sevName(b.severity)} · **Area:** ${areaName(b.area)} · **Page${b.pages ? 's' : ''}:** ${(b.pages || [b.page]).join(', ')}`, '', '### Steps to reproduce'];
     (b.steps || []).forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     if (b.impact) lines.push('', '### Why it matters', b.impact);
     if (b.fix) lines.push('', '### How to fix', b.fix);
@@ -130,13 +130,18 @@
   }
 
   const pagePath = (u) => { try { const x = new URL(u); return x.pathname + x.search; } catch { return String(u || '/'); } };
+  // "/", "/a/" and "/b/" for a bug found on several pages.
+  const onPages = (b) => {
+    const p = (b.pages || [b.page]).map(pagePath);
+    return p.length > 1 ? `${p.slice(0, -1).join(', ')} and ${p[p.length - 1]}` : p[0];
+  };
 
   function bugCard(b, isNew, multi) {
     const card = el('article', 'bug-card');
     const meta = el('div', 'bug-meta');
     meta.append(el('span', `sev sev-${b.severity}`, sevName(b.severity)), el('span', 'area', areaName(b.area)));
     if (isNew) meta.append(el('span', 'new-badge', 'New'));
-    if (multi) meta.append(el('span', 'on-page', `On ${pagePath(b.page)}`));
+    if (multi) meta.append(el('span', 'on-page', `On ${onPages(b)}`));
     card.append(meta, el('h3', '', b.title));
     if (b.impact) card.append(field('Why it matters', b.impact));
     if (b.fix) card.append(field('How to fix', fixParts(b.fix)));

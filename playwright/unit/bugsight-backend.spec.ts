@@ -53,6 +53,19 @@ test.describe('@site-scan Bugsight backend', () => {
     expect(bugGrade({ high: 9, medium: 9, low: 9 })).toEqual({ letter: 'F', score: 0 });
   });
 
+  // Seen on a 3-page scan of applypilot: one header bug became 3 "Fix now" cards and the grade fell to C.
+  test('bugList makes the same bug on several pages one bug, listing every page, counted once', () => {
+    const f = (where: string, extra = {}) => ({ severity: 'high', category: 'ui', title: 'A fixed bar runs off the screen on a phone', where, ...extra });
+    const page = (path: string, ...findings: any[]) => ({ target: `https://a.test${path}`, findings });
+    const { bugs, total, counts } = bugList({ pages: [page('/', f('header a')), page('/b', f('header a', { shot: 'data:image/jpeg;base64,AAAA' })), page('/c', f('header a'), f('footer z'))] });
+    expect(bugs.map((b: any) => [b.where, b.page, b.pages])).toEqual([
+      ['header a', 'https://a.test/', ['https://a.test/', 'https://a.test/b', 'https://a.test/c']],
+      ['footer z', 'https://a.test/c', undefined],
+    ]);
+    expect(bugs[0].shot).toBe('data:image/jpeg;base64,AAAA');
+    expect([total, counts]).toEqual([2, { high: 2, medium: 0, low: 0 }]);
+  });
+
   test('bugList numbers the bugs and carries page and screenshot', () => {
     const shot = 'data:image/jpeg;base64,AAAA';
     const f = (severity: string, title: string, extra = {}) => ({ severity, category: 'ui', title, where: 'w', steps: ['s'], expected: 'e', actual: 'a', ...extra });

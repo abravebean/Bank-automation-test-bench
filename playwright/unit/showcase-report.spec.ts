@@ -117,7 +117,7 @@ test('the bug scan lists findings from every scanned page, worst first, with ste
   expect(bugs.map((b: { title: string }) => b.title)).toEqual(['Dead button', 'Missing alt text', 'Small tap target']);
   expect(bugs[0]).toMatchObject({ severity: 'high', area: 'ui', where: 'button#go', steps: ['Open the page', 'Click Go'], expected: 'It works', actual: 'Nothing happens', impact: 'Visitors cannot buy.', fix: 'Wire the button to a handler. '.repeat(20).slice(0, 300) });
   expect(bugs[1].fix).toHaveLength(300);
-  expect(bugList({ pages: [] })).toEqual({ bugs: [], total: 0 });
+  expect(bugList({ pages: [] })).toEqual({ bugs: [], total: 0, counts: { high: 0, medium: 0, low: 0 } });
 });
 
 // Shared report links: finished scans are kept for a day, at most 40.
@@ -213,7 +213,9 @@ test.describe('multi-page scan', () => {
     try {
       const deep = (await events('&pages=3')).pop();
       expect(deep).toMatchObject({ type: 'done', pages: 3, checked: { buttons: 6 } });
-      expect(deep.bugs.map((b: { page: string }) => b.page)).toEqual(['https://example.com/', 'https://example.com/a', 'https://example.com/b']);
+      // The same finding on every page is one bug that lists the pages.
+      expect(deep.bugs.map((b: { pages?: string[] }) => b.pages)).toEqual([['https://example.com/', 'https://example.com/a', 'https://example.com/b']]);
+      expect(deep).toMatchObject({ total: 1, counts: { high: 0, medium: 0, low: 1 } });
       expect((await events('')).pop()).toMatchObject({ type: 'done', pages: 1 });
       expect(seen).toEqual([3, 1]);
     } finally { srv.close(); }
