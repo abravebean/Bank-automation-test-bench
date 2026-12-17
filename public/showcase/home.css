@@ -246,3 +246,5 @@ h1{font-size:clamp(42px,6vw,72px);line-height:1.02;margin:18px 0 16px;letter-spa
 .scan-out .scan-note.scan-summary{margin:12px 0 0;color:#e8eefc;font-size:16px;font-weight:600}
 .new-badge{background:var(--gold);color:#241a00;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;text-transform:uppercase;letter-spacing:.04em}
 .since-last{color:var(--gold)}
+.bug-meta .on-page{font-family:ui-monospace,Menlo,monospace;color:#c9d1e6;overflow-wrap:anywhere}
+.res-actions .deeper{margin-left:8px}

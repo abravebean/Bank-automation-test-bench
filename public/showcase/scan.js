@@ -126,11 +126,14 @@
     return String(text).split('`').map((part, i) => (i % 2 ? el('code', '', part) : part));
   }
 
-  function bugCard(b, isNew) {
+  const pagePath = (u) => { try { const x = new URL(u); return x.pathname + x.search; } catch { return String(u || '/'); } };
+
+  function bugCard(b, isNew, multi) {
     const card = el('article', 'bug-card');
     const meta = el('div', 'bug-meta');
     meta.append(el('span', `sev sev-${b.severity}`, sevName(b.severity)), el('span', 'area', areaName(b.area)));
     if (isNew) meta.append(el('span', 'new-badge', 'New'));
+    if (multi) meta.append(el('span', 'on-page', `On ${pagePath(b.page)}`));
     card.append(meta, el('h3', '', b.title));
     if (b.impact) card.append(field('Why it matters', b.impact));
     if (b.fix) card.append(field('How to fix', fixParts(b.fix)));
@@ -168,11 +171,12 @@
 
   function render(r, { fresh = false } = {}) {
     const { grade, counts, checked } = r;
+    const multi = r.pages > 1;
     const card = el('div', 'grade-card');
     card.append(el('div', `grade-letter grade-${grade.letter}`, grade.letter));
     const info = el('div', 'grade-info');
     info.append(
-      el('p', 'score100', `${grade.score}/100 for ${r.site}`),
+      el('p', 'score100', `${grade.score}/100 for ${r.site}${multi ? ` on ${r.pages} pages` : ''}`),
       el('p', '', `${counts.high} fix now, ${counts.medium} fix soon, ${counts.low} nice to fix${r.total > r.bugs.length ? ` (worst ${r.bugs.length} of ${r.total} shown)` : ''}`),
       el('p', '', `Checked ${checked.buttons} buttons, ${checked.forms} forms, ${checked.links} links on ${checked.sizes} screen sizes in ${Math.round(r.ms / 1000)}s`),
     );
@@ -183,7 +187,13 @@
     const actions = el('div', 'res-actions');
     if (r.bugs.length) actions.append(copyButton('Copy all as Markdown', () => reportMarkdown(r)));
     actions.append(copyButton('Share report', () => location.href));
-    parts.push(actions, ...r.bugs.map((b) => bugCard(b, since?.isNew(b))));
+    if (fresh && !multi) {
+      const deeper = el('button', 'btn small deeper', `Scan 2 more pages of ${r.site}`);
+      deeper.type = 'button';
+      deeper.addEventListener('click', () => { input.value = r.url; scan(r.url, 3); });
+      actions.append(deeper);
+    }
+    parts.push(actions, ...r.bugs.map((b) => bugCard(b, since?.isNew(b), multi)));
     out.replaceChildren(...parts);
     out.hidden = false;
   }
@@ -216,14 +226,14 @@
     try { return JSON.parse(data); } catch { return null; }
   }
 
-  async function scan(raw) {
+  async function scan(raw, pages = 1) {
     const url = raw.trim();
     if (!url) return note('Type a site to scan, or pick an example.');
     for (const b of buttons) b.disabled = true;
-    const feed = startFeed(url);
+    const feed = startFeed(pages > 1 ? `${url} (${pages} pages)` : url);
     let finished = false;
     try {
-      const res = await fetch(`/api/showcase/report/scan?url=${encodeURIComponent(url)}`);
+      const res = await fetch(`/api/showcase/report/scan?url=${encodeURIComponent(url)}${pages > 1 ? `&pages=${pages}` : ''}`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         return note(data.error || `The scan failed (the server answered ${res.status}).`, 'scan-err');
@@ -297,10 +307,11 @@
   // Deep link: /showcase/?scan=<url> starts a scan on load.
   const params = new URLSearchParams(location.search);
   const q = params.get('scan');
+  const deepPages = Number(params.get('pages')) || 1;
   if (params.get('report')) {
     loadReport(params.get('report'), params.get('site') || '');
   } else if (q) {
     input.value = q;
-    scan(q);
+    scan(q, deepPages);
   }
 })();
