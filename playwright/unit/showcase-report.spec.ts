@@ -95,9 +95,9 @@ test('a trusted site goes straight to the check (no token lookup, no crash)', as
     const other = await fetch(`http://127.0.0.1:${port}/r?url=stranger.invalid`);
     expect(other.status).toBe(403);
     expect((await other.json()).needsToken).toBe(true);
-    // The real-browser bug scan only runs on the owner's sites.
+    // The real-browser bug scan is open to any public site, so a name that does not resolve is a plain 400.
     const scan = await fetch(`http://127.0.0.1:${port}/r/scan?url=stranger.invalid`);
-    expect(scan.status).toBe(403);
+    expect(scan.status).toBe(400);
   } finally {
     srv.close();
   }
