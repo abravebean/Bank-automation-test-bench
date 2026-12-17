@@ -114,6 +114,24 @@ test.describe('@site-scan site scanner', () => {
     ]);
   });
 
+  // Benchmark false alarms (2026-12-16): usernames, brands, newer words, foreign words, "a UN".
+  test('spelling and grammar skip usernames, newer words and "a UN"; typos stay at most 5, closest first', () => {
+    const text = [
+      'Posted by slopinthebag and jarboot and todsacerdoti about the new chatbot and the changelog.',
+      'We fundraise for stablecoins and shoppable docuseries, and the uptime of the repo is great.',
+      'Nvidia and Banksy and yeetosaurusrex joined a UN panel with a Uruguayan guest, a UK team and a USB hub.',
+    ].join('\n');
+    expect(checkText(text)).toEqual([]);
+    expect(checkText('We send a error and a apple.').map((f: any) => f.title)).toHaveLength(2);
+    const many = 'recieve, wich, seperate, definately, occured, untill, adress, begining'.split(', ').map((w) => `We ${w} it.`).join('\n');
+    expect(checkText(many).filter((f: any) => f.category === 'spelling')).toHaveLength(5);
+  });
+
+  test('text inside non-English lang elements is not spell-checked', async () => {
+    const r = await scanSite({ html: fixture('lang-page.html') });
+    expect(titles(r).join('\n')).not.toMatch(/spelling|grammar/);
+  });
+
   // False alarms seen on bank.kevinvtran.dev and applypilot.kevinvtran.dev (2026-12-13): company
   // names on their own line in a job list, code samples, and a word cut off with an ellipsis.
   test('spelling skips company names in lists, code samples and cut-off words', () => {
