@@ -46,7 +46,7 @@ test.describe('@site-scan site scanner', () => {
   test('layout findings get specific bug-report steps', () => {
     const { repro } = require('../../lib/site-scan/repro');
     for (const [title, size] of [
-      ['Popup or banner runs off the screen on a phone', /390×844/], ['See-through popup or banner on desktop', /1366×900/], ['Buttons on top of each other on a phone', /390×844/],
+      ['A fixed bar or popup runs off the screen on a phone', /390×844/], ['See-through popup or banner on desktop', /1366×900/], ['Buttons on top of each other on a phone', /390×844/],
     ] as const) {
       const r = repro({ category: 'ui', title, detail: 'Some detail.', where: '#cookie' }, 'https://x.test/');
       expect(r.steps, title).toHaveLength(3);
@@ -68,7 +68,7 @@ test.describe('@site-scan site scanner', () => {
     const r = await scanSite({ html: fixture('tricky-page.html') }, { uiOnly: true, annotate: 0 });
     expect(titles(r).sort()).toEqual([
       'ui: Buttons on top of each other on desktop, a tablet and a phone',
-      'ui: Popup or banner runs off the screen on desktop, a tablet and a phone',
+      'ui: A fixed bar or popup runs off the screen on desktop, a tablet and a phone',
       'ui: See-through popup or banner on a phone',
     ]);
   });
@@ -197,7 +197,7 @@ test('@site-scan every finding title gets its own how-to-fix, and common axe rul
     ['performance', 'Some layout shift while loading (CLS 0.2)'], ['performance', 'Heavy page: 6.0 MB downloaded'], ['performance', '200 network requests on one page'],
     ['links', 'Broken link (404)'],
     ['ui', 'Page scrolls sideways on a phone (40px too wide)'], ['ui', 'Text is cut off on a phone (2 places)'], ['ui', 'Text overlaps other text on a phone'],
-    ['ui', 'Stretched or squashed image on a phone'], ['ui', 'Popup or banner runs off the screen on a phone'], ['ui', 'Buttons on top of each other on a phone'],
+    ['ui', 'Stretched or squashed image on a phone'], ['ui', 'A fixed bar or popup runs off the screen on a phone'], ['ui', 'Buttons on top of each other on a phone'],
     ['ui', 'See-through popup or banner on a phone'], ['ui', 'A fixed box covers much of the screen on a phone'], ['ui', 'Buttons or links too small to tap on a phone (3)'],
     ['ui', 'Text too small to read on a phone'], ['ui', 'Clicking a button causes a JavaScript error on a phone'], ['ui', 'Button does nothing when clicked on a phone (2)'],
     ['ui', 'No way to open the menu on a phone'], ['ui', 'Phone menu button does not open the menu'], ['a11y', "Keyboard focus can't be seen (3 of the first 15 Tab stops)"],
