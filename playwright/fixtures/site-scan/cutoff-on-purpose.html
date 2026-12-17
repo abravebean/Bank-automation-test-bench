@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text that is cut or hidden on purpose</title>
+  <style>
+    body { font: 16px/1.4 sans-serif; margin: 16px; }
+    .logo { display: inline-block; width: 120px; height: 32px; overflow: hidden; text-indent: -9999px; background: #36c url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'); }
+    .search { display: inline-block; width: 40px; height: 30px; overflow: hidden; text-indent: -5000px; background: #0b0c0c; color: #fff; border: 0; }
+    .zero { display: inline-block; width: 30px; height: 20px; overflow: hidden; font-size: 0; }
+    .clear { display: inline-block; width: 30px; height: 20px; overflow: hidden; white-space: nowrap; color: transparent; }
+    .clamp { width: 220px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .fade { position: relative; width: 220px; height: 3.2em; overflow: hidden; }
+    .fade::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.4em; background: #fff; -webkit-mask-image: linear-gradient(90deg, transparent, #000 75%); mask-image: linear-gradient(90deg, transparent, #000 75%); }
+    .dots { width: 120px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Cut-off text on purpose</h1>
+    <p><span class="logo">Example Wordmark</span> <button class="search" type="button">Search the site</button></p>
+    <p><span class="zero">Hidden label text</span> <span class="clear">Invisible label text</span></p>
+    <p class="clamp">This summary is longer than two lines on purpose and the browser clamps it to two lines with an ellipsis, as the design wants.</p>
+    <p class="fade">This summary fades out under its last line instead of showing every word, which is a common card design on content sites and not a bug.</p>
+    <p class="dots">A long single line title that ends in an ellipsis when it does not fit</p>
+  </main>
+</body>
+</html>

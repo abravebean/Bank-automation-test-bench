@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus inside shadow roots</title>
+</head>
+<body>
+  <main>
+    <h1>Custom buttons</h1>
+    <p>Each button lives in a shadow root and shows a clear outline when it has keyboard focus.</p>
+    <x-btn>One</x-btn> <x-btn>Two</x-btn> <x-btn>Three</x-btn> <x-btn>Four</x-btn>
+  </main>
+  <script>
+    customElements.define('x-btn', class extends HTMLElement {
+      connectedCallback() {
+        this.attachShadow({ mode: 'open' }).innerHTML = '<style>button { padding: 6px 12px; } button:focus { outline: 3px solid #05c; }</style><button type="button"><slot></slot></button>';
+      }
+    });
+  </script>
+</body>
+</html>
