@@ -31,8 +31,8 @@ async function localServer(other = ''): Promise<Local> {
       '/xpost': [200, 'forms-other-post.html'], '/xspa': [200, 'forms-spa-fetch.html'], '/login': [500, 'forms-stack.html'], '/signup': [500, ''],
       '/cart': [200, 'click-app-error.html'],
     };
-    const route = req.url?.startsWith('/deny') ? [403, ''] : ROUTES[(req.url || '').split('?')[0]];
-    const [code, name] = route || [req.method === 'POST' || req.url === '/tracker.js' ? 200 : 404, 'default'];
+    const route: [number, string] | undefined = req.url?.startsWith('/deny') ? [403, ''] : ROUTES[(req.url || '').split('?')[0]];
+    const [code, name]: [number, string] = route || [req.method === 'POST' || req.url === '/tracker.js' ? 200 : 404, 'default'];
     res.writeHead(code, { 'Content-Type': 'text/html', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*' });
     res.end(name === 'default' ? '<!doctype html><title>x</title><p>ok</p>' : name ? fixture(name).replace('__OTHER__', other) : '');
   });

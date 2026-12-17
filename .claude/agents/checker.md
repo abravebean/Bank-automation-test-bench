@@ -10,7 +10,7 @@ You run checks in the Bugsight / Bank Automation Test Bench repo and report resu
 Default checks (run the ones that apply to the changed files, from the repo root):
 - Unit: `npx bddgen >/dev/null && npx playwright test --project=unit --reporter=line`
 - Verdict (if verdict/ changed): `node verdict/test.js && node verdict/build.js --check`
-- Types (if .ts changed): `npm run typecheck`
+- Types (if any .ts changed, tests included; CI fails on these even when tests pass): `npm run typecheck`
 - Front end (if public/ changed): start `SHOWCASE=true PORT=3917 node server.js` in the background, `curl -s -o /dev/null -w '%{http_code}' localhost:3917/showcase/`, then stop that process by its PID.
 
 Never judge a Playwright run by its last line: a "1 failed" line prints above "N passed". Use `| grep -E "failed|flaky|passed"`.
