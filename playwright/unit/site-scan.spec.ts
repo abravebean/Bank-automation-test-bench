@@ -67,8 +67,8 @@ test.describe('@site-scan site scanner', () => {
   test('no false alarms for hidden skip links, button menus, clipped overflow, icon links or footnotes; catches a broken banner', async () => {
     const r = await scanSite({ html: fixture('tricky-page.html') }, { uiOnly: true, annotate: 0 });
     expect(titles(r).sort()).toEqual([
-      'ui: Buttons on top of each other on desktop, a tablet and a phone',
       'ui: A fixed bar or popup runs off the screen on desktop, a tablet and a phone',
+      'ui: Buttons on top of each other on desktop, a tablet and a phone',
       'ui: See-through popup or banner on a phone',
     ]);
   });
