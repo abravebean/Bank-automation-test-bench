@@ -698,7 +698,7 @@ The same scanner runs on the public site at [`/showcase/`](https://bank.kevinvtr
 
 The endpoint is `GET /api/showcase/report/scan?url=<site>&pages=1..3`. It streams progress as server-sent events and ends with a `done` event that carries the report. A finished report can be fetched again from `/api/showcase/report/scan/r/<id>`.
 
-**False alarms are measured, not guessed.** `npm run bench` scans eight well-built public sites the way the public scanner does and lists every finding. Anything it reports on those sites is a false alarm until shown otherwise. The first run found 113 findings, and fixes brought that down to 49, nearly all of them real (missing alt text, low contrast, an uncaught script error). Each false-alarm fix comes with tests that the nearest real bug is still caught.
+**False alarms are measured, not guessed.** `npm run bench` scans eight well-built public sites the way the public scanner does and lists every finding. Anything it reports on those sites is a false alarm until shown otherwise. The first run found 113 findings, and fixes brought that down to 47, nearly all of them real (missing alt text, low contrast, an uncaught script error). Each false-alarm fix comes with tests that the nearest real bug is still caught.
 
 **Agents.** `.claude/agents/` holds the agents that build and check this code: `scout` finds code, `builder` makes one scoped change with the smallest diff, `checker` runs the tests, and `agent-coach` reviews another agent's work against the real code and proposes edits to that agent's own rules. Most rules in `builder.md` came from a coach review of a real mistake.
 
