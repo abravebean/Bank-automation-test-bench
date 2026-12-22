@@ -11,6 +11,7 @@ const { parseBugProfile } = require('./lib/demo-bank/bugs');
 const { parseGeneratedBugs } = require('./lib/demo-bank/generated-bugs');
 const { createBugHuntRouter } = require('./lib/bug-hunt/dashboard-router');
 const { createShowcaseRouter } = require('./lib/showcase/lab');
+const { servePracticeBank } = require('./lib/showcase/practice-bank');
 const { trustProxySetting } = require('./lib/trust-proxy');
 const { runWithTimeout } = require('./lib/run-with-timeout');
 const { RunQueue, withRunSlot: withSlot } = require('./lib/run-queue');
@@ -103,6 +104,7 @@ if (process.env.SHOWCASE === 'true' && !bugProfile.size && !generatedBugs.size) 
     console.error(`Showcase is OFF: ${err.message}`);
   }
 }
+if (showcaseRouter || process.env.LEDGERLINE_ONLY !== 'true') app.get('/showcase/learn/bank', servePracticeBank);
 if (showcaseRouter) {
   app.use('/api/showcase', showcaseRouter);
   app.use('/showcase', express.static(path.join(__dirname, 'public', 'showcase')));
