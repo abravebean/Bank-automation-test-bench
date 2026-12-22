@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn Playwright · Bugsight</title>
+  <meta name="description" content="Learn Playwright in 10 short lessons. Write tests in your browser, run them on a practice bank, and click any line to see what it means." />
+  <meta name="theme-color" content="#0a0e1a" />
+  <link rel="stylesheet" href="home.css?v=2026-12-17" />
+  <link rel="stylesheet" href="learn/learn.css?v=2026-12-22" />
+</head>
+<body class="learn">
+  <a class="skip" href="#lesson">Skip to the lesson</a>
+  <header class="top">
+    <a class="brand" href="/showcase/"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Bugsight</a>
+    <nav aria-label="Main">
+      <a href="./">Scan a site</a>
+      <a href="learn.html" aria-current="page">Learn Playwright</a>
+      <a href="about.html">How it works</a>
+      <a href="https://github.com/abravebean/Bank-automation-test-bench">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="learn-intro">
+      <h1>Learn Playwright by testing a bank</h1>
+      <p class="hook">10 short lessons. Write a test, run it here, and click any line to see what it means. No setup and no account.</p>
+    </section>
+
+    <div class="course">
+      <nav class="rail" aria-label="Lessons">
+        <p class="rail-count" id="progress-text"></p>
+        <div class="bar" aria-hidden="true"><span class="bar-fill" id="progress-bar"></span></div>
+        <ol id="lesson-list"></ol>
+        <button class="link-btn" id="reset-all" type="button">Start over</button>
+      </nav>
+
+      <article id="lesson" tabindex="-1" aria-labelledby="lesson-title">
+        <p class="lesson-meta" id="lesson-meta"></p>
+        <h2 id="lesson-title"></h2>
+        <p class="lesson-goal" id="lesson-goal"></p>
+        <div id="teach"></div>
+        <dl class="words" id="words" aria-label="New words"></dl>
+        <fieldset class="quiz" id="quiz"></fieldset>
+      </article>
+    </div>
+
+    <section class="bench" aria-labelledby="task-title">
+      <h2 id="task-title">Your turn</h2>
+      <p class="task" id="task"></p>
+      <div class="bench-grid">
+        <div class="code-side">
+          <div class="pane-bar">
+            <span>my-test.spec.js</span>
+            <button class="link-btn" id="reset-code" type="button">Reset code</button>
+          </div>
+          <div class="editor">
+            <div class="gutter" id="gutter" aria-hidden="true"></div>
+            <div class="editor-body">
+              <pre class="paint" id="paint" aria-hidden="true"></pre>
+              <textarea id="code" aria-label="Your test code" aria-describedby="editor-help" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+            </div>
+          </div>
+          <p class="sr" id="editor-help">Move the cursor to any line to get its meaning below the editor.</p>
+          <div class="explain" id="explain" role="status"></div>
+          <div class="run-row">
+            <button class="btn scan" id="run" type="button">Run my test</button>
+            <button class="btn small" id="hint" type="button">Give me a hint</button>
+            <label class="slow"><input type="checkbox" id="slow" checked> Slow, so I can watch</label>
+          </div>
+          <ol class="hints" id="hints" aria-live="polite"></ol>
+        </div>
+        <div class="bank-side">
+          <div class="pane-bar"><span id="bank-url">https://bank.kevinvtran.dev/bank/</span></div>
+          <div class="bank-stage">
+            <iframe id="bank" title="Practice bank"></iframe>
+            <svg class="pointer" id="pointer" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 2l15 11-7 1-3 7z" fill="#17262b" stroke="#fff" stroke-width="1.5"/></svg>
+          </div>
+          <div class="output" id="output" role="log" aria-label="Test results" tabindex="0"><p class="quiet">Press Run and watch the bank.</p></div>
+        </div>
+      </div>
+      <div class="result" id="result" tabindex="-1" hidden></div>
+    </section>
+
+    <section class="sec local" id="local" aria-labelledby="local-title">
+      <h2 id="local-title">Run it on your computer</h2>
+      <p>The code you write here is normal Playwright code. After lesson 10, run your file for real:</p>
+      <ol>
+        <li>Install <a href="https://nodejs.org/">Node.js</a> (pick the LTS version).</li>
+        <li>Open a terminal, make an empty folder, and run <code class="cmd">npm init playwright@latest</code> Choose <b>JavaScript</b>, and say yes when it offers to install browsers.</li>
+        <li>Save your lesson 10 file into the new <code>tests</code> folder. <button class="btn small" id="download" type="button">Download the example tests</button></li>
+        <li>Run <code class="cmd">npx playwright test my-test.spec.js --headed</code> A real browser opens and your tests use the live practice bank.</li>
+      </ol>
+    </section>
+
+    <section class="sec built" aria-labelledby="built-title">
+      <h2 id="built-title">How this page works</h2>
+      <p>Real Playwright can't run inside a web page, so this page has a small copy of the parts the lessons use.</p>
+      <ul>
+        <li><b>Your code never leaves your browser.</b> A small interpreter reads it line by line, with no <code>eval</code>, so the site keeps its strict security policy.</li>
+        <li><b>The bank is the real one.</b> Same page, same script and same rules as the <a href="/bank/">live bank</a>, with a private copy for each learner.</li>
+        <li><b>Your test gets tested.</b> After it passes, it runs again on a bank with a planted bug. If it still passes, it isn't checking enough.</li>
+        <li><b>The copy is checked against real Playwright.</b> Every push runs all 10 solutions through both. <a href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/bank/learn-playwright.spec.ts">See the test</a>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">Ledgerline is a pretend bank. No real money or accounts. <a href="https://github.com/abravebean/Bank-automation-test-bench">Code on GitHub</a></footer>
+  <script src="learn/vendor/acorn.js"></script>
+  <script src="learn/vendor/engine.js"></script>
+  <script src="learn/interpreter.js"></script>
+  <script src="learn/explain.js"></script>
+  <script src="learn/simulator.js"></script>
+  <script src="learn/lessons.js"></script>
+  <script src="learn/app.js"></script>
+</body>
+</html>
