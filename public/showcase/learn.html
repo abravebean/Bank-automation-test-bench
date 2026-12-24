@@ -5,10 +5,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Learn Playwright · Bugsight</title>
-  <meta name="description" content="Learn Playwright in 10 short lessons. Write tests in your browser, run them on a practice bank, and click any line to see what it means." />
+  <meta name="description" content="Learn Playwright from zero to interview-ready. 18 short lessons, drills, mock coding interviews and the questions they ask, all in your browser." />
   <meta name="theme-color" content="#0a0e1a" />
   <link rel="stylesheet" href="home.css?v=2026-12-17" />
-  <link rel="stylesheet" href="learn/learn.css?v=2026-12-22" />
+  <link rel="stylesheet" href="learn/learn.css?v=2026-12-24" />
 </head>
 <body class="learn">
   <a class="skip" href="#lesson">Skip to the lesson</a>
@@ -25,11 +25,20 @@
   <main>
     <section class="learn-intro">
       <h1>Learn Playwright by testing a bank</h1>
-      <p class="hook">10 short lessons. Write a test, run it here, and click any line to see what it means. No setup and no account.</p>
+      <p class="hook">Start from zero and get ready for an interview. Write tests, run them here, and click any line to see what it means. No setup and no account.</p>
     </section>
 
+    <nav class="modes" id="modes" aria-label="Ways to learn">
+      <a id="mode-lessons" href="#lessons"><b>Lessons</b><span>Learn it step by step</span><span class="mode-count"></span></a>
+      <a id="mode-drills" href="#drills"><b>Drills</b><span>Write it from memory</span><span class="mode-count"></span></a>
+      <a id="mode-interview" href="#interview"><b>Mock interviews</b><span>Blank editor, with a clock</span><span class="mode-count"></span></a>
+      <a id="mode-questions" href="#questions"><b>Questions</b><span>Say your answer out loud</span><span class="mode-count"></span></a>
+    </nav>
+
+    <div id="coding">
+
     <div class="course">
-      <nav class="rail" aria-label="Lessons">
+      <nav class="rail" id="rail" aria-label="Lessons">
         <p class="rail-count" id="progress-text"></p>
         <div class="bar" aria-hidden="true"><span class="bar-fill" id="progress-bar"></span></div>
         <ol id="lesson-list"></ol>
@@ -47,7 +56,10 @@
     </div>
 
     <section class="bench" aria-labelledby="task-title">
-      <h2 id="task-title">Your turn</h2>
+      <div class="bench-head">
+        <h2 id="task-title">Your turn</h2>
+        <p class="clock" id="clock" role="timer" hidden></p>
+      </div>
       <p class="task" id="task"></p>
       <div class="bench-grid">
         <div class="code-side">
@@ -81,6 +93,31 @@
         </div>
       </div>
       <div class="result" id="result" tabindex="-1" hidden></div>
+      <div class="review" id="review" hidden></div>
+    </section>
+    </div>
+
+    <section class="practice" id="drills-view" aria-labelledby="drills-title" hidden>
+      <h2 id="drills-title">Write it from memory</h2>
+      <p>In an interview nobody finishes the line for you. Type each one yourself. Quotes, spacing and semicolons don't matter.</p>
+      <form class="drill" id="drill-form">
+        <p class="lesson-meta" id="drill-meta"></p>
+        <label class="drill-say" id="drill-say" for="drill-code"></label>
+        <textarea id="drill-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        <div class="run-row">
+          <button class="btn scan" id="drill-check" type="submit">Check</button>
+          <button class="btn small" id="drill-show" type="button">Show the answer</button>
+          <button class="btn small" id="drill-next" type="button">Skip</button>
+        </div>
+        <div class="drill-reply" id="drill-reply" role="status"></div>
+      </form>
+    </section>
+
+    <section class="practice" id="questions-view" aria-labelledby="questions-title" hidden>
+      <h2 id="questions-title">Interview questions</h2>
+      <p>Answer out loud first, then open the card and compare. Use your own words. Nobody expects these exact ones.</p>
+      <label class="slow"><input type="checkbox" id="only-left"> Only show the ones I don't know yet</label>
+      <div id="question-list"></div>
     </section>
 
     <section class="sec local" id="local" aria-labelledby="local-title">
@@ -101,7 +138,7 @@
         <li><b>Your code never leaves your browser.</b> A small interpreter reads it line by line, with no <code>eval</code>, so the site keeps its strict security policy.</li>
         <li><b>The bank is the real one.</b> Same page, same script and same rules as the <a href="/bank/">live bank</a>, with a private copy for each learner.</li>
         <li><b>Your test gets tested.</b> After it passes, it runs again on a bank with a planted bug. If it still passes, it isn't checking enough.</li>
-        <li><b>The copy is checked against real Playwright.</b> Every push runs all 10 solutions through both. <a href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/bank/learn-playwright.spec.ts">See the test</a>.</li>
+        <li><b>The copy is checked against real Playwright.</b> Every push runs every solution through both. <a href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/playwright/bank/learn-playwright.spec.ts">See the test</a>.</li>
       </ul>
     </section>
   </main>
@@ -113,6 +150,10 @@
   <script src="learn/explain.js"></script>
   <script src="learn/simulator.js"></script>
   <script src="learn/lessons.js"></script>
+  <script src="learn/lessons-interview.js"></script>
+  <script src="learn/challenges.js"></script>
+  <script src="learn/drills.js"></script>
+  <script src="learn/questions.js"></script>
   <script src="learn/app.js"></script>
 </body>
 </html>
