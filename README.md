@@ -27,7 +27,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 
 | | |
 | --- | --- |
-| **Automated checks** | 639 Playwright tests (645 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, and a JMeter load test |
+| **Automated checks** | 677 Playwright tests (683 runs across Chromium, Firefox and WebKit), 60 Postman assertions, 13 infrastructure tests, and a JMeter load test |
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 45 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins. A separate Bug Hunt workflow scores the scripted agents on every PR |
@@ -41,7 +41,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | --- | --- |
 | **Verdict:** a credit decision tester that finds the wrong variable, across Dev, QA and Prod | [`verdict/`](verdict/) · [live demo](https://abravebean.github.io/Bank-automation-test-bench/verdict/) |
 | Requirements traced to tests, with evidence | [Live compliance report](https://abravebean.github.io/Bank-automation-test-bench/compliance/) · [`compliance/requirements.json`](compliance/requirements.json) |
-| **Learn Playwright:** 10 lessons with an in-browser editor, a line-by-line explainer and tests that get tested against planted bugs | [Live page](https://bank.kevinvtran.dev/showcase/learn.html) · [`public/showcase/learn/`](public/showcase/learn/) · [`learn-playwright.spec.ts`](playwright/bank/learn-playwright.spec.ts) |
+| **Learn Playwright:** 18 lessons, 8 timed mock interviews, drills and interview questions, with an in-browser editor, a line-by-line explainer and tests that get tested against planted bugs | [Live page](https://bank.kevinvtran.dev/showcase/learn.html) · [`public/showcase/learn/`](public/showcase/learn/) · [`learn-playwright.spec.ts`](playwright/bank/learn-playwright.spec.ts) |
 | Test strategy and risk-based priorities | [`TEST_PLAN.md`](TEST_PLAN.md) |
 | Banking business rules, IDOR, race conditions | [`playwright/bank/bank-api.spec.ts`](playwright/bank/bank-api.spec.ts) |
 | Boundary values as a BDD Scenario Outline | [`features/transfer.feature`](features/transfer.feature) |

@@ -1,6 +1,9 @@
 // The Learn Playwright page: shows lessons, runs the learner's code and saves progress in this browser.
 (() => {
   const LESSONS = window.LEARN_LESSONS;
+  const CHALLENGES = window.LEARN_CHALLENGES;
+  const QUESTIONS = window.LEARN_QUESTIONS;
+  const { DRILLS, checkDrill } = window.LearnDrills;
   const { run, BANK_URL } = window.LearnSimulator;
   const { explainLine } = window.LearnExplain;
   const $ = (id) => document.getElementById(id);
@@ -24,10 +27,12 @@
   }
 
   // ---------------------------------------------------------------- progress (this browser only)
-  let saved = { done: [], code: {} };
+  // drills and questions hold the ids the learner has got right; times holds the best time per mock interview.
+  const blank = () => ({ done: [], code: {}, drills: [], questions: [], times: {} });
+  let saved = blank();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(raw?.done) && raw.code && typeof raw.code === 'object') saved = raw;
+    if (Array.isArray(raw?.done) && raw.code && typeof raw.code === 'object') saved = { ...blank(), ...raw };
   } catch { /* storage is blocked or unreadable: start fresh */ }
   function save() {
     try {
@@ -35,12 +40,14 @@
     } catch { /* storage is blocked: lessons still work, progress just isn't kept */ }
   }
 
-  let lesson;
+  let lesson; // the open lesson or mock interview: both use the same editor and bank
+  let mode;
+  const isChallenge = () => CHALLENGES.includes(lesson);
   let hintsShown = 0;
   let running = null; // AbortController of the current run
 
   // ---------------------------------------------------------------- code colours
-  const TOKEN = /(\/\/.*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|const|let|async|await|return|if|else|for|of|function|new)\b|\b(test|expect|page)\b|(\.\w+)(?=\()/g;
+  const TOKEN = /(\/\/.*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|const|let|async|await|return|if|else|for|of|function|new|class|extends|constructor|this|export|default)\b|\b(test|expect|page|request)\b|(\.\w+)(?=\()/g;
   const COLOURS = ['c-note', 'c-text', 'c-word', 'c-tool', 'c-call'];
   function paint(code) {
     const out = [];
@@ -107,6 +114,7 @@
   editor.addEventListener('input', () => {
     errorLine = null;
     saved.code[lesson.id] = editor.value;
+    startClock();
     save();
     drawEditor();
     explainCaret();
@@ -137,18 +145,75 @@
   }
 
   // ---------------------------------------------------------------- lesson
+  const count = (items, ids) => items.filter((x) => ids.includes(x.id)).length;
+
+  function drawModes() {
+    const totals = { lessons: [LESSONS, saved.done], drills: [DRILLS, saved.drills], interview: [CHALLENGES, saved.done], questions: [QUESTIONS, saved.questions] };
+    for (const [name, [items, ids]] of Object.entries(totals)) {
+      const link = $(`mode-${name}`);
+      link.querySelector('.mode-count').textContent = `${count(items, ids)} of ${items.length}`;
+      if (name === mode) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
   function drawRail() {
-    const n = saved.done.filter((id) => LESSONS.some((l) => l.id === id)).length;
-    $('progress-text').textContent = `${n} of ${LESSONS.length} done`;
-    $('progress-bar').style.width = `${(n / LESSONS.length) * 100}%`;
-    $('download').textContent = saved.done.includes(LESSONS[LESSONS.length - 1].id) ? 'Download my tests' : 'Download the example tests';
-    $('lesson-list').replaceChildren(...LESSONS.map((l, i) => {
+    const items = isChallenge() ? CHALLENGES : LESSONS;
+    const n = count(items, saved.done);
+    $('rail').setAttribute('aria-label', isChallenge() ? 'Mock interviews' : 'Lessons');
+    $('progress-text').textContent = `${n} of ${items.length} done`;
+    $('progress-bar').style.width = `${(n / items.length) * 100}%`;
+    $('download').textContent = saved.done.includes('solo') ? 'Download my tests' : 'Download the example tests';
+    $('lesson-list').replaceChildren(...items.map((l, i) => {
       const done = saved.done.includes(l.id);
       const link = el('a', { href: `#${l.id}`, className: done ? 'done' : '' }, el('span', { className: 'num', ariaHidden: 'true', textContent: done ? '✓' : i + 1 }), l.title);
       if (done) link.append(el('span', { className: 'sr', textContent: ' (done)' }));
       if (l === lesson) link.setAttribute('aria-current', 'step');
-      return el('li', {}, link);
+      return el('li', { className: l.id === 'pick-one' ? 'part-two' : '' }, link);
     }));
+    drawModes();
+  }
+
+  // ---------------------------------------------------------------- the clock in a mock interview
+  let clock = null; // { from, timer } while it runs
+  const minutes = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  function stopClock() {
+    clearInterval(clock?.timer);
+    const spent = clock ? Date.now() - clock.from : null;
+    clock = null;
+    return spent;
+  }
+  /** Starts on the first change to the code, so reading the task is free. */
+  function startClock() {
+    if (!isChallenge() || clock || reviewed) return;
+    const from = Date.now();
+    const draw = () => {
+      $('clock').textContent = `${minutes(Date.now() - from)} of ${lesson.minutes}:00`;
+      $('clock').classList.toggle('late', Date.now() - from > lesson.minutes * 60000);
+    };
+    clock = { from, timer: setInterval(draw, 1000) };
+    draw();
+  }
+  function drawClock() {
+    $('clock').hidden = !isChallenge();
+    $('clock').classList.remove('late');
+    const best = saved.times[lesson.id];
+    $('clock').textContent = `${best ? `Best time ${minutes(best)}. ` : ''}The ${lesson.minutes}-minute clock starts when you type.`;
+  }
+
+  /** After a mock interview: what a strong answer does, and what the interviewer asks next. */
+  let reviewed = false;
+  function drawReview() {
+    reviewed = true;
+    $('review').hidden = false;
+    $('review').replaceChildren(
+      el('h3', { textContent: 'What a strong answer does' }),
+      el('ul', {}, ...lesson.strong.map((t) => el('li', {}, ...rich(t)))),
+      el('h3', { textContent: 'They may ask next' }),
+      ...lesson.followUps.map(([q, a]) => el('details', { className: 'card' }, el('summary', {}, ...rich(q)), el('p', {}, ...rich(a)))),
+      el('h3', { textContent: 'One good solution' }),
+      example(lesson.solution.trimEnd())
+    );
   }
 
   function drawQuiz({ q, options, answer, why }) {
@@ -167,14 +232,20 @@
 
   function openLesson(id, focus) {
     running?.abort();
-    lesson = LESSONS.find((l) => l.id === id) ?? LESSONS.find((l) => !saved.done.includes(l.id)) ?? LESSONS[0];
+    stopClock();
+    lesson = byId(id);
+    const items = isChallenge() ? CHALLENGES : LESSONS;
     hintsShown = 0;
-    $('lesson-meta').textContent = `Lesson ${LESSONS.indexOf(lesson) + 1} of ${LESSONS.length} · about ${lesson.minutes} minutes`;
+    reviewed = false;
+    $('review').hidden = true;
+    $('lesson-meta').textContent = `${isChallenge() ? 'Mock interview' : 'Lesson'} ${items.indexOf(lesson) + 1} of ${items.length} · about ${lesson.minutes} minutes`;
     $('lesson-title').textContent = lesson.title;
     $('lesson-goal').textContent = lesson.goal;
-    $('teach').replaceChildren(...lesson.teach.map((t) => (t.code ? example(t.code) : el('p', {}, ...rich(t)))));
-    $('words').replaceChildren(...lesson.words.map(([w, m]) => el('div', {}, el('dt', { textContent: w }), el('dd', { textContent: m }))));
-    drawQuiz(lesson.quiz);
+    $('teach').replaceChildren(...(lesson.teach ?? lesson.brief).map((t) => (t.code ? example(t.code) : el('p', {}, ...rich(t)))));
+    $('words').replaceChildren(...(lesson.words ?? []).map(([w, m]) => el('div', {}, el('dt', { textContent: w }), el('dd', {}, ...rich(m)))));
+    $('quiz').hidden = $('words').hidden = isChallenge();
+    if (lesson.quiz) drawQuiz(lesson.quiz);
+    drawClock();
     $('task').replaceChildren(...rich(lesson.task));
     $('hints').replaceChildren();
     $('hint').disabled = false;
@@ -191,6 +262,7 @@
 
   $('hint').addEventListener('click', () => {
     if (hintsShown < lesson.hints.length) {
+      startClock();
       $('hints').append(el('li', {}, ...rich(lesson.hints[hintsShown])));
       hintsShown += 1;
       if (hintsShown === lesson.hints.length) $('hint').textContent = 'Show the answer';
@@ -198,6 +270,10 @@
     }
     $('hints').append(el('li', {}, 'One way to write it. Click a line to see what it means, then type it yourself.', example(lesson.solution.trimEnd())));
     $('hint').disabled = true;
+    if (isChallenge()) {
+      stopClock();
+      drawReview();
+    }
   });
   $('reset-code').addEventListener('click', () => {
     delete saved.code[lesson.id];
@@ -217,9 +293,10 @@
     }
     delete e.target.dataset.sure;
     e.target.textContent = 'Start over';
-    saved = { done: [], code: {} };
+    saved = blank();
     save();
-    openLesson(LESSONS[0].id, true);
+    location.hash = '';
+    location.hash = LESSONS[0].id;
   });
 
   // ---------------------------------------------------------------- running
@@ -252,7 +329,13 @@
     }
   }
 
-  const missingNeeds = (calls) => lesson.needs.filter((n) => calls.filter((c) => n.call.includes(c.replace('expect.not.', 'expect.'))).length < (n.min ?? 1));
+  /** Needs look at the steps that ran, or at the code without its notes. */
+  const missingNeeds = (calls, code) => lesson.needs.filter((n) => {
+    const bare = code.replace(/^\s*\/\/.*$/gm, '').replace(/([;{}(),])\s*\/\/.*$/gm, '$1');
+    if (n.code) return !n.code.test(bare);
+    if (n.without) return n.without.test(bare);
+    return calls.filter((c) => n.call.includes(c.replace('expect.not.', 'expect.'))).length < (n.min ?? 1);
+  });
 
   /** Runs the passing test on each broken bank. Returns the first bug it missed, if any. */
   async function catchBugs(code, signal) {
@@ -279,13 +362,26 @@
 
   function finished() {
     if (!saved.done.includes(lesson.id)) saved.done.push(lesson.id);
+    const items = isChallenge() ? CHALLENGES : LESSONS;
+    const next = items[items.indexOf(lesson) + 1];
+    const said = [el('p', { textContent: lesson.done })];
+    if (isChallenge()) {
+      const spent = stopClock();
+      if (spent !== null) {
+        saved.times[lesson.id] = Math.min(spent, saved.times[lesson.id] ?? Infinity);
+        said.unshift(el('p', { textContent: `Your time: ${minutes(spent)}. The target is ${lesson.minutes} minutes.` }));
+      }
+      drawReview();
+    }
     save();
     drawRail();
-    const next = LESSONS[LESSONS.indexOf(lesson) + 1];
     const go = next
       ? el('a', { className: 'btn scan', href: `#${next.id}`, textContent: `Next: ${next.title}` })
-      : el('a', { className: 'btn scan', href: '#local', textContent: 'Run it on your computer' });
-    showResult('good', 'Lesson done', el('p', { textContent: lesson.done }), go);
+      : isChallenge()
+        ? el('a', { className: 'btn scan', href: '#questions', textContent: 'Practice the questions' })
+        : el('a', { className: 'btn scan', href: '#interview', textContent: 'Try a mock interview' });
+    if (lesson.id === 'solo') said.push(el('p', {}, 'You know the basics. You can ', el('a', { href: '#local', textContent: 'run this file on your computer' }), ' now, or go on to what interviews ask.'));
+    showResult('good', isChallenge() ? 'Interview passed' : 'Lesson done', ...said, go);
   }
 
   $('run').addEventListener('click', async () => {
@@ -310,7 +406,7 @@
         showResult('bad', 'Not yet', el('p', {}, ...(failed.line ? [`Look at line ${failed.line}. `] : []), ...rich(failed.message)));
         return;
       }
-      const missing = missingNeeds(r.calls);
+      const missing = missingNeeds(r.calls, code);
       if (missing.length) {
         showResult('bad', 'It passes, but something is missing', el('ul', {}, ...missing.map((n) => el('li', { textContent: n.say }))));
         return;
@@ -329,15 +425,137 @@
   });
 
   $('download').addEventListener('click', () => {
-    const solo = LESSONS[LESSONS.length - 1];
+    const solo = LESSONS.find((l) => l.id === 'solo');
     const code = saved.done.includes(solo.id) ? saved.code[solo.id] : solo.solution;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     el('a', { href: url, download: 'my-test.spec.js' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  const fromHash = () => LESSONS.find((l) => `#${l.id}` === location.hash);
-  addEventListener('hashchange', () => fromHash() && openLesson(fromHash().id, true));
+  // ---------------------------------------------------------------- drills
+  let drill;
+  const nextDrill = () => {
+    const from = DRILLS.indexOf(drill) + 1;
+    const round = [...DRILLS.slice(from), ...DRILLS.slice(0, from)];
+    return round.find((d) => !saved.drills.includes(d.id)) ?? round[0];
+  };
+  function openDrill(next, focus) {
+    drill = next;
+    const n = count(DRILLS, saved.drills);
+    $('drill-meta').textContent = `${drill.topic} · ${n} of ${DRILLS.length} written from memory`;
+    $('drill-say').replaceChildren(...rich(drill.say));
+    const input = $('drill-code');
+    input.value = '';
+    input.rows = drill.accept[0].split('\n').length + 1;
+    $('drill-reply').replaceChildren();
+    $('drill-check').hidden = false;
+    $('drill-show').hidden = false;
+    $('drill-next').textContent = 'Skip';
+    if (focus) input.focus();
+    drawModes();
+  }
+  function settleDrill() {
+    $('drill-check').hidden = true;
+    $('drill-show').hidden = true;
+    $('drill-next').textContent = 'Next';
+    $('drill-next').focus();
+  }
+  $('drill-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if ($('drill-check').hidden) return;
+    const typed = $('drill-code').value;
+    if (!typed.trim()) return;
+    const { ok, message } = checkDrill(drill, typed);
+    if (ok) {
+      if (!saved.drills.includes(drill.id)) saved.drills.push(drill.id);
+      save();
+      drawModes();
+      const left = DRILLS.length - count(DRILLS, saved.drills);
+      $('drill-reply').replaceChildren(el('p', { className: 'pass' }, left ? `Right. ${left} to go.` : 'Right. You wrote all of them from memory.'));
+      settleDrill();
+      return;
+    }
+    const says = message ? null : explainLine(typed.trim(), 1)?.summary;
+    $('drill-reply').replaceChildren(
+      el('p', { className: 'fail' }, ...rich(message ?? 'Not the same yet.')),
+      ...(says && !/Work out|Part of the code/.test(says) ? [el('p', {}, 'Your code says: ', ...rich(says))] : [])
+    );
+  });
+  $('drill-code').addEventListener('keydown', (e) => {
+    const oneLine = !drill.accept[0].includes('\n');
+    if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && (oneLine || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      $('drill-form').requestSubmit();
+    }
+  });
+  $('drill-show').addEventListener('click', () => {
+    $('drill-reply').replaceChildren(el('p', { textContent: 'This one will come back, so you can write it from memory.' }), example(drill.accept[0]));
+    settleDrill();
+  });
+  $('drill-next').addEventListener('click', () => openDrill(nextDrill(), true));
+
+  // ---------------------------------------------------------------- questions
+  function drawQuestions() {
+    const left = $('only-left').checked;
+    const shown = QUESTIONS.filter((q) => !left || !saved.questions.includes(q.id));
+    const topics = [...new Set(shown.map((q) => q.topic))];
+    $('question-list').replaceChildren(
+      ...topics.flatMap((topic) => [el('h3', { textContent: topic }), ...shown.filter((q) => q.topic === topic).map(questionCard)]),
+      ...(shown.length ? [] : [el('p', { textContent: 'You know all of them. Untick the box to go through them again.' })])
+    );
+    drawModes();
+  }
+  function questionCard(q) {
+    const mark = el('span', { className: 'got' });
+    const got = el('button', { type: 'button', className: 'btn small' });
+    const card = el('details', { className: 'card' });
+    const draw = () => {
+      const has = saved.questions.includes(q.id);
+      mark.textContent = has ? 'Known' : '';
+      got.textContent = has ? 'Practice this again' : 'I can say this';
+    };
+    got.addEventListener('click', () => {
+      const has = saved.questions.includes(q.id);
+      saved.questions = has ? saved.questions.filter((id) => id !== q.id) : [...saved.questions, q.id];
+      save();
+      draw();
+      drawModes();
+      if (!has) {
+        card.open = false;
+        card.querySelector('summary').focus();
+      }
+    });
+    card.append(el('summary', {}, el('span', {}, ...rich(q.q)), mark), ...q.a.map((t) => el('p', {}, ...rich(t))));
+    if (q.code) card.append(example(q.code));
+    if (q.here) card.append(el('p', { className: 'here' }, el('b', { textContent: 'In this project: ' }), ...rich(q.here)));
+    card.append(got);
+    draw();
+    return card;
+  }
+  $('only-left').addEventListener('change', drawQuestions);
+
+  // ---------------------------------------------------------------- which part of the page is open
+  const firstLeft = (items) => items.find((l) => !saved.done.includes(l.id)) ?? items[0];
+  const byId = (id) => [...LESSONS, ...CHALLENGES].find((l) => l.id === id);
+  const MODES = ['lessons', 'drills', 'interview', 'questions'];
+
+  function route(focus) {
+    const id = location.hash.slice(1);
+    const item = byId(id);
+    if (!item && !MODES.includes(id) && mode) return; // a link to another part of the page
+    mode = item ? (CHALLENGES.includes(item) ? 'interview' : 'lessons') : MODES.includes(id) ? id : 'lessons';
+    const coding = mode === 'lessons' || mode === 'interview';
+    $('coding').hidden = !coding;
+    $('drills-view').hidden = mode !== 'drills';
+    $('questions-view').hidden = mode !== 'questions';
+    if (coding) return openLesson((item ?? firstLeft(mode === 'interview' ? CHALLENGES : LESSONS)).id, focus);
+    running?.abort();
+    stopClock();
+    if (mode === 'drills') openDrill(nextDrill(), focus);
+    else drawQuestions();
+    if (focus) $('modes').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+  addEventListener('hashchange', () => route(true));
   $('bank').src = 'learn/bank'; // set here, not in the HTML: the frame needs simulator.js to be ready
-  openLesson(fromHash()?.id);
+  route(false);
 })();

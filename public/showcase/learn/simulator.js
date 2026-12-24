@@ -5,8 +5,8 @@
 // Playwright's rules (roles, accessible names, substring text). playwright/bank/learn-playwright.spec.ts
 // runs every lesson's solution through both this and real Playwright, so the two can't drift apart.
 (() => {
-  const { Interpreter, CodeError, KIND, parse, isPromise, missingAwait } = window.LearnInterpreter;
-  const { Bank, BankError, RULES, formatCents } = window.LedgerlineEngine;
+  const { Interpreter, CodeError, KIND, PARAMS, parse, didYouMean, isPromise, missingAwait } = window.LearnInterpreter;
+  const { Bank, BankError, RULES, formatCents, parseAmountToCents } = window.LedgerlineEngine;
 
   const LOCATOR = Symbol('locator');
   const BANK_URL = 'https://bank.kevinvtran.dev/bank/';
@@ -18,32 +18,61 @@
 
   // ---------------------------------------------------------------- the bank behind the frame
   // Bugs a lesson can plant to check that a learner's test notices them.
-  const BUGS = ['login-button-gone', 'login-broken', 'wrong-password-accepted', 'wrong-amount'];
-  let bank = new Bank();
-  let session = null;
+  // `engine`: the bug is a switch in the bank's own rules (lib/demo-bank/bugs.js). `css`: it hides part of the page.
+  const PLANTS = {
+    'login-button-gone': {},
+    'login-broken': {},
+    'wrong-password-accepted': {},
+    'wrong-amount': {},
+    'savings-not-credited': {},
+    'memo-lost': {},
+    'logout-keeps-session': {},
+    'api-open-to-all': {},
+    'overdraft-allowed': {},
+    'negative-accepted': { engine: 'F06' },
+    'no-lockout': { engine: 'F01' },
+    'transfer-error-hidden': { css: '#transfer-error { display: none; }' },
+    'savings-balance-wrong': {},
+  };
+  const BUGS = Object.keys(PLANTS);
+  const newBank = (plant) => new Bank({ bugs: { has: (id) => id === PLANTS[plant]?.engine } });
+  let bank = newBank(null);
+  let browserJar = { token: null }; // the sign-in cookie of the browser; request fixtures get their own
+  let routes = []; // page.route() handlers of the running test
+  let watchers = []; // page.waitForResponse() calls still waiting
   let bug = null;
 
   const accountView = (a) => ({ id: a.id, type: a.type, name: a.name, number: `••••${a.number}`, balanceCents: a.balanceCents, balance: formatCents(a.balanceCents) });
 
-  function bankApi(method, url, body) {
+  // With 'savings-not-credited', the money leaves checking but savings still shows the old balance.
+  // With 'savings-balance-wrong', the list drops a digit from the savings balance.
+  const listed = (a) => {
+    if (a.type !== 'savings') return accountView(a);
+    if (bug === 'savings-not-credited') return accountView({ ...a, balanceCents: 1_240_000 });
+    if (bug === 'savings-balance-wrong') return accountView({ ...a, balanceCents: Math.trunc(a.balanceCents / 10) });
+    return accountView(a);
+  };
+
+  function bankApi(jar, method, url, body, headers) {
     const route = `${method} ${url}`;
     if (route === 'POST /login') {
       if (bug === 'login-broken') throw new BankError(500, 'Something went wrong');
       const signIn = bug === 'wrong-password-accepted' ? ['demo_user', 'demo_pass'] : [body.username, body.password];
       const { token, customer } = bank.login(...signIn);
-      session = token;
+      jar.token = token;
       return { name: customer.name, username: customer.username };
     }
     if (route === 'POST /logout') {
-      bank.logout(session);
-      session = null;
+      if (bug === 'logout-keeps-session') return null;
+      bank.logout(jar.token);
+      jar.token = null;
       return null;
     }
-    const customer = bank.customerForSession(session);
+    const customer = bank.customerForSession(jar.token) ?? (bug === 'api-open-to-all' ? bank.customers.get('demo_user') : null);
     if (!customer) throw new BankError(401, 'Please sign in');
     if (route === 'GET /me') return { name: customer.name, username: customer.username };
     if (route === 'GET /accounts') {
-      return { accounts: bank.accountsFor(customer).map(accountView), dailyLimit: formatCents(RULES.dailyTransferLimitCents), transferredToday: formatCents(bank.transferredToday(customer)) };
+      return { accounts: bank.accountsFor(customer).map(listed), dailyLimit: formatCents(RULES.dailyTransferLimitCents), transferredToday: formatCents(bank.transferredToday(customer)) };
     }
     const history = url.match(/^\/accounts\/([\w-]+)\/transactions$/);
     if (history) {
@@ -53,7 +82,16 @@
       };
     }
     if (route === 'POST /transfers') {
-      const { transfer, balances } = bank.transfer(customer, body);
+      const from = bank.accounts.get(body.fromAccountId);
+      if (bug === 'overdraft-allowed' && parseAmountToCents(body.amount) > from.balanceCents) {
+        const amountCents = parseAmountToCents(body.amount);
+        const to = bank.accounts.get(body.toAccountId);
+        from.balanceCents -= amountCents;
+        to.balanceCents += amountCents;
+        const balance = (a) => [a.id, { balance: formatCents(a.balanceCents) }];
+        return { transfer: { reference: 'LL-0000', fromAccountId: from.id, toAccountId: to.id, amountCents, amount: formatCents(amountCents) }, balances: Object.fromEntries([balance(from), balance(to)]) };
+      }
+      const { transfer, balances } = bank.transfer(customer, { ...body, memo: bug === 'memo-lost' ? '' : body.memo }, headers['Idempotency-Key']);
       const shown = transfer.amountCents + (bug === 'wrong-amount' ? 100 : 0);
       return { transfer: { ...transfer, amount: formatCents(shown) }, balances: Object.fromEntries(Object.entries(balances).map(([id, c]) => [id, { balance: formatCents(c) }])) };
     }
@@ -61,19 +99,41 @@
     throw new BankError(503, 'Ask Ledger is switched off in this practice bank');
   }
 
-  async function bankFetch(url, { method = 'GET', body } = {}) {
-    await sleep(40); // a real server takes a moment: this is what makes waiting matter
-    let status = 200;
-    let data;
+  /** One API call, answered like the real server (lib/demo-bank/router.js). */
+  function answer(jar, method, path, body, headers = {}) {
     try {
-      data = bankApi(method, String(url).replace(/^\/bank\/api/, ''), body ? JSON.parse(body) : {});
-      if (data === null) status = 204;
+      const data = bankApi(jar, method, path, body ?? {}, headers);
+      return { status: data === null ? 204 : `${method} ${path}` === 'POST /transfers' ? 201 : 200, data };
     } catch (err) {
       if (!(err instanceof BankError)) throw err;
-      status = err.status;
-      data = { error: err.message, field: err.field };
+      return { status: err.status, data: { error: err.message, ...(err.field ? { field: err.field } : {}) } };
     }
-    return new Response(data === null ? null : JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  /** What the bank page's own fetch() calls reach: page.route() handlers first, then the bank. */
+  async function bankFetch(url, { method = 'GET', body, headers } = {}) {
+    const jar = browserJar;
+    await sleep(40); // a real server takes a moment: this is what makes waiting matter
+    if (jar !== browserJar) return new Promise(() => {}); // the next test began, so this page is gone
+    const full = new URL(url, BANK_URL).href;
+    const request = { [KIND]: 'request', url: () => full, method: () => method, postData: () => body ?? null, postDataJSON: () => (body ? JSON.parse(body) : null) };
+    const real = () => answer(jar, method, String(url).replace(/^\/bank\/api/, ''), body ? JSON.parse(body) : {}, headers);
+    const route = routes.findLast((r) => r.matches(full));
+    const { status, data, text } = route ? await route.handle(request, real) : real();
+    const payload = text ?? (data === null || data === undefined ? null : JSON.stringify(data));
+    const seen = { [KIND]: 'response', url: () => full, status: () => status, ok: () => status >= 200 && status < 300, request: () => request, json: async () => JSON.parse(payload), text: async () => payload ?? '' };
+    for (const w of [...watchers]) w(seen);
+    return new Response(status === 204 ? null : payload, { status, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  /** Playwright's URL patterns: a RegExp, a function, or text where ** is anything and * stops at a slash. */
+  function urlMatcher(want) {
+    if (want instanceof RegExp) return (url) => want.test(url);
+    if (typeof want === 'function') return (url) => Boolean(want(new URL(url)));
+    if (typeof want !== 'string') throw new CodeError('A web address pattern goes here, in quotes.');
+    if (!want.includes('*')) return (url) => url === new URL(want, BANK_URL).href;
+    const source = want.split(/(\*\*\/?|\*)/).map((part) => (part === '**/' ? '(.*/)?' : part === '**' ? '.*' : part === '*' ? '[^/]*' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))).join('');
+    return (url) => new RegExp(`^${source}$`).test(url);
   }
 
   // ---------------------------------------------------------------- finding elements
@@ -164,6 +224,7 @@
       if (signal?.aborted) throw new CodeError('Stopped.');
     };
     let opened = false;
+    let routeError; // a mistake inside a page.route() handler, reported when the test ends
 
     async function step(name, text, body) {
       stopped();
@@ -185,7 +246,6 @@
     }
 
     async function openBank() {
-      session = null; // like Playwright's fresh browser for each test
       await loadFrame();
       opened = true;
     }
@@ -206,6 +266,11 @@
       style.rel = 'stylesheet';
       style.href = '/showcase/learn/frame.css';
       doc.head.append(style);
+      if (PLANTS[plant]?.css) {
+        const sheet = new frame.contentWindow.CSSStyleSheet();
+        sheet.replaceSync(PLANTS[plant].css);
+        doc.adoptedStyleSheets = [sheet];
+      }
       if (plant === 'login-button-gone') doc.querySelector('#login-form button').remove();
     }
 
@@ -298,7 +363,19 @@
         first: () => makeLocator((d) => find(d).slice(0, 1), `${label}.first()`),
         last: () => makeLocator((d) => find(d).slice(-1), `${label}.last()`),
         nth: (i) => makeLocator((d) => find(d).slice(i, i === -1 ? undefined : i + 1), `${label}.nth(${i})`),
-        filter: ({ hasText } = {}) => makeLocator((d) => find(d).filter((el) => hasText === undefined || matcher(hasText)(squash(el.textContent))), `${label}.filter({ hasText: ${show(hasText)} })`),
+        filter: (options = {}) => {
+          const { hasText, hasNotText, has, hasNot } = options;
+          const says = (el, want) => matcher(want)(squash(el.textContent));
+          const holds = (el, inner) => inner[LOCATOR].find(el).length > 0;
+          const keep = (el) => (hasText === undefined || says(el, hasText)) && (hasNotText === undefined || !says(el, hasNotText)) && (!has || holds(el, has)) && (!hasNot || !holds(el, hasNot));
+          const text = Object.entries(options).map(([k, v]) => `${k}: ${v?.[LOCATOR]?.label ?? show(v)}`).join(', ');
+          return makeLocator((d) => find(d).filter(keep), `${label}.filter({ ${text} })`);
+        },
+        all: async () => query().map((_, i) => locator.nth(i)),
+        allTextContents: () => step('allTextContents', `Read every text of ${label}`, async () => query().map((el) => el.textContent)),
+        allInnerTexts: () => step('allInnerTexts', `Read every text of ${label}`, async () => query().map((el) => el.innerText)),
+        getAttribute: (name) => step('getAttribute', `Read ${name} of ${label}`, async () => (await present('locator.getAttribute')).getAttribute(name)),
+        isEnabled: () => step('isEnabled', `Look whether ${label} can be used`, async () => !(await present('locator.isEnabled')).disabled),
         getByRole: narrow('role'), getByText: narrow('text'), getByLabel: narrow('label'), getByPlaceholder: narrow('placeholder'), getByTestId: narrow('testId'), locator: narrow('css'),
       };
       const present = async (what) => {
@@ -311,7 +388,7 @@
           await sleep(40);
         }
       };
-      Object.defineProperty(locator, LOCATOR, { value: { query, strict, label } });
+      Object.defineProperty(locator, LOCATOR, { value: { query, strict, label, find } });
       return locator;
     }
 
@@ -324,6 +401,47 @@
       if (typeof arg !== 'string' && !(arg instanceof RegExp)) throw new CodeError('A locator needs text in quotes, so it knows what to look for.');
       return makeLocator((doc) => FINDERS[kind](doc, arg, options), describeCall(kind, arg, options));
     };
+
+    /** Runs a page.route() handler and returns the answer it picked. */
+    async function handleRoute(handler, request, real) {
+      let picked;
+      const pick = (name, value) => async (...args) => {
+        if (picked) throw new CodeError('This call was already answered. Use fulfill, continue or abort once.', { raw: 'Error: Route is already handled!' });
+        picked = await value(...args);
+        calls.push(name);
+      };
+      const route = {
+        [KIND]: 'route',
+        request: () => request,
+        fulfill: pick('route.fulfill', ({ status = 200, json, body } = {}) => ({ status, data: json, text: body })),
+        continue: pick('route.continue', () => real()),
+        abort: pick('route.abort', () => ({ aborted: true })),
+      };
+      try {
+        await handler(route, request);
+        if (!picked) throw new CodeError('The route handler never answered. End it with await route.fulfill(...), route.continue() or route.abort().');
+      } catch (err) {
+        routeError ??= plainError(err);
+        throw err;
+      }
+      if (picked.aborted) throw new TypeError('Failed to fetch');
+      return picked;
+    }
+
+    /** The `request` fixture: calls the bank's API with no browser. */
+    function makeRequest(jar) {
+      const send = (method) => (url, { data, headers } = {}) => step(`request.${method.toLowerCase()}`, `Send ${method} ${url}`, async () => {
+        const target = new URL(url, BANK_URL);
+        if (target.origin !== new URL(BANK_URL).origin || !target.pathname.startsWith('/bank/api/')) throw new CodeError(`This practice page can only call the bank's API, which starts with ${BANK_URL}api/`);
+        await sleep(40);
+        const path = target.pathname.slice('/bank/api'.length);
+        const known = /^(POST \/(login|logout|transfers)|GET \/(me|accounts|accounts\/[\w-]+\/transactions))$/.test(`${method} ${path}`);
+        const { status, data: got } = known ? answer(jar(), method, path, data, headers) : { status: 404, data: { error: `No bank API route for ${method} ${path}` } };
+        const text = got === null ? '' : JSON.stringify(got);
+        return { [KIND]: 'response', url: () => target.href, status: () => status, ok: () => status >= 200 && status < 300, json: async () => JSON.parse(text), text: async () => text };
+      });
+      return { [KIND]: 'request', get: send('GET'), post: send('POST'), put: send('PUT'), patch: send('PATCH'), delete: send('DELETE') };
+    }
 
     const makePage = () => ({
       [KIND]: 'page',
@@ -344,6 +462,36 @@
       reload: () => step('reload', 'Reload the page', () => loadFrame()),
       title: () => step('title', 'Read the tab title', async () => (opened ? frame.contentDocument.title : '')),
       url: () => currentUrl(),
+      waitForURL: (want) => step('waitForURL', `Wait for the address ${show(want)}`, async () => {
+        const end = Date.now() + ACTION_TIMEOUT;
+        while (!urlMatcher(want)(currentUrl())) {
+          stopped();
+          if (Date.now() > end) throw new CodeError(`The address never became ${show(want)}. It is ${show(currentUrl())}.`, { raw: 'TimeoutError: page.waitForURL: Timeout exceeded.' });
+          await sleep(40);
+        }
+      }),
+      waitForResponse: (want) => step('waitForResponse', `Listen for an answer from ${typeof want === 'function' ? 'the server' : show(want)}`, () => new Promise((resolve, reject) => {
+        const fits = typeof want === 'function' ? want : (r) => urlMatcher(want)(r.url());
+        const watch = (r) => {
+          if (!fits(r)) return;
+          finishWatch();
+          resolve(r);
+        };
+        const timer = setTimeout(() => {
+          finishWatch();
+          reject(new CodeError('The answer this test waits for never came. Start waiting before the click that causes it.', { raw: 'TimeoutError: page.waitForResponse: Timeout exceeded while waiting for event "response"' }));
+        }, ACTION_TIMEOUT + 2 * pace);
+        const finishWatch = () => {
+          clearTimeout(timer);
+          watchers = watchers.filter((w) => w !== watch);
+        };
+        watchers.push(watch);
+      })),
+      route: (want, handler) => step('route', `Answer calls to ${show(want)} myself`, async () => {
+        if (typeof handler !== 'function') throw new CodeError('page.route() needs a pattern, then a function: async (route) => { ... }');
+        routes.push({ matches: urlMatcher(want), handle: (request, real) => handleRoute(handler, request, real) });
+      }),
+      request: makeRequest(() => browserJar),
       waitForTimeout: (ms) => step('waitForTimeout', `Wait ${ms} ms`, () => sleep(Math.min(Number(ms) || 0, 5000))),
       getByRole: finder('role'), getByText: finder('text'), getByLabel: finder('label'), getByPlaceholder: finder('placeholder'), getByTestId: finder('testId'), locator: finder('css'),
     });
@@ -378,6 +526,13 @@
       };
       const check = (name, text, probe, expected) => step(`expect.${negate ? 'not.' : ''}${name}`, `Check ${label} ${negate ? 'not ' : ''}${text}`, () => settle(name, label, negate, probe, expected));
       const textCheck = (name, exact) => (want) => {
+        if (Array.isArray(want)) {
+          return check(name, `say ${show(want)}`, () => {
+            const got = query().map((el) => squash(el.textContent));
+            const fits = (text, w) => (w instanceof RegExp ? matcher(w)(text) : exact ? text === squash(w) : text.includes(squash(w)));
+            return { pass: got.length === want.length && got.every((t, i) => fits(t, want[i])), received: show(got), why: `The texts on the page are ${show(got)}.` };
+          }, want);
+        }
         if (typeof want !== 'string' && !(want instanceof RegExp)) throw new CodeError(`${name}() needs the text you expect, in quotes.`);
         const ok = want instanceof RegExp ? matcher(want) : exact ? (s) => s === squash(want) : (s) => s.includes(squash(want));
         return check(name, `says ${show(want)}`, one((el) => {
@@ -399,6 +554,10 @@
           const n = query().length;
           return { pass: n === want, received: n, why: `Found ${n} on the page, not ${want}.` };
         }, want),
+        toHaveAttribute: (attr, want) => check('toHaveAttribute', `has ${attr} ${show(want)}`, one((el) => {
+          const got = el.getAttribute(attr);
+          return { pass: want === undefined ? got !== null : got !== null && matcher(want, true)(got), received: show(got), why: `${attr} is ${show(got)}, not ${show(want)}.` };
+        }), want),
         toBeEnabled: () => check('toBeEnabled', 'can be used', one((el) => ({ pass: !el.disabled, received: 'disabled', why: `${label} is switched off (disabled).` }))),
         toBeDisabled: () => check('toBeDisabled', 'is switched off', one((el) => ({ pass: Boolean(el.disabled), received: 'enabled', why: `${label} can still be used.` }))),
       };
@@ -433,6 +592,16 @@
         toMatch: check('toMatch', (w) => (w instanceof RegExp ? w.test(got) : got.includes(w))),
         toBeTruthy: check('toBeTruthy', () => Boolean(got)),
         toBeFalsy: check('toBeFalsy', () => !got),
+        toHaveLength: check('toHaveLength', (w) => got?.length === w),
+        toHaveProperty: check('toHaveProperty', (w) => got !== null && typeof got === 'object' && w in got),
+        toBeDefined: check('toBeDefined', () => got !== undefined),
+        toBeNull: check('toBeNull', () => got === null),
+        toBeOK: async () => {
+          if (got?.[KIND] !== 'response') throw new CodeError('toBeOK() checks a server response.');
+          if (got.ok() === negate) throw new CodeError(`The server answered ${got.status()}, which ${got.ok() ? 'means it worked' : 'isn\'t a success code (200 to 299)'}.`, { raw: `Error: expect(response)${negate ? '.not' : ''}.toBeOK() failed\nResponse status: ${got.status()}` });
+          calls.push('expect.toBeOK');
+        },
+        toBeGreaterThanOrEqual: check('toBeGreaterThanOrEqual', (w) => got >= w),
         toBeGreaterThan: check('toBeGreaterThan', (w) => got > w),
         toBeLessThan: check('toBeLessThan', (w) => got < w),
       };
@@ -453,60 +622,148 @@
     const needFunction = (fn, what) => {
       if (typeof fn !== 'function') throw new CodeError(`${what} needs a function: async ({ page }) => { ... }`);
     };
-    const test = (title, fn) => {
-      if (typeof title !== 'string') throw new CodeError('A test needs a name in quotes first, then its function.');
-      needFunction(fn, 'test()');
-      if (tests.some((t) => t.title === title && t.group === group)) throw new CodeError(`Two tests are called ${show(title)}. Give each its own name.`, { raw: `Error: duplicate test title "${title}"` });
-      tests.push({ title, fn, group });
-    };
-    Object.assign(test, {
-      [KIND]: 'test',
-      describe: (title, fn) => {
+    /** `layers`: fixtures added by test.extend(), oldest first. Every version of `test` shares one file's tests. */
+    const makeTest = (layers) => {
+      const add = (mode) => (title, fn) => {
+        if (typeof title !== 'string') throw new CodeError('A test needs a name in quotes first, then its function.');
+        needFunction(fn, 'test()');
+        if (tests.some((t) => t.title === title && t.group === group)) throw new CodeError(`Two tests are called ${show(title)}. Give each its own name.`, { raw: `Error: duplicate test title "${title}"` });
+        tests.push({ title, fn, group, layers, mode });
+      };
+      const hook = (list, name) => (fn) => {
+        needFunction(fn, name);
+        group[list].push({ fn, layers });
+      };
+      const describe = (title, fn) => {
         const parent = group;
         group = { title, before: [], after: [], parent };
         fn();
         group = parent;
-      },
-      beforeEach: (fn) => {
-        needFunction(fn, 'test.beforeEach()');
-        group.before.push(fn);
-      },
-      afterEach: (fn) => {
-        needFunction(fn, 'test.afterEach()');
-        group.after.push(fn);
-      },
-      step: (title, fn) => fn(),
-    });
+      };
+      describe.configure = () => {}; // tests always run one by one here
+      return Object.assign(add('run'), {
+        [KIND]: 'test',
+        describe,
+        beforeEach: hook('before', 'test.beforeEach()'),
+        afterEach: hook('after', 'test.afterEach()'),
+        only: add('only'),
+        skip: add('skip'),
+        fixme: add('skip'),
+        step: (title, fn) => fn(),
+        extend: (fixtures) => {
+          if (!fixtures || typeof fixtures !== 'object') throw new CodeError('test.extend() needs an object of fixtures: test.extend({ name: async ({ page }, use) => { ... } })');
+          calls.push('extend');
+          return makeTest([...layers, fixtures]);
+        },
+      });
+    };
+    const test = makeTest([]);
+
+    /** Builds the fixtures one test asks for, and tears them down in reverse. */
+    function fixtureSet() {
+      const ready = new Map();
+      const closing = [];
+      const builtIn = { page: () => makePage(), request: () => { const jar = { token: null }; return makeRequest(() => jar); } };
+
+      async function get(name, layers) {
+        let at = layers.length - 1;
+        while (at >= 0 && !Object.hasOwn(layers[at], name)) at -= 1;
+        const key = `${at}:${name}`;
+        if (ready.has(key)) return ready.get(key);
+        let value;
+        if (at < 0) {
+          if (!builtIn[name]) {
+            const names = [...Object.keys(builtIn), ...layers.flatMap((l) => Object.keys(l))];
+            throw new CodeError(`There is no fixture called \`${name}\`.${didYouMean(name, names)}`, { raw: `Error: Test has unknown parameter "${name}".` });
+          }
+          value = builtIn[name]();
+        } else {
+          const made = layers[at][name];
+          const fn = Array.isArray(made) ? made[0] : made;
+          value = typeof fn === 'function' ? await start(name, fn, layers, at) : fn;
+        }
+        ready.set(key, value);
+        return value;
+      }
+
+      async function start(name, fn, layers, at) {
+        // A fixture that asks for its own name gets the version underneath it.
+        const needs = await args(fn, layers, (n) => (n === name ? layers.slice(0, at) : layers));
+        let release;
+        const held = new Promise((r) => (release = r));
+        let done;
+        const value = await new Promise((resolve, reject) => {
+          done = fn(needs, (v) => {
+            resolve(v);
+            return held;
+          });
+          Promise.resolve(done).then(() => reject(new CodeError(`The fixture \`${name}\` never called \`await use(...)\`, so the test got nothing.`)), reject);
+        });
+        closing.unshift(async () => {
+          release();
+          await done;
+        });
+        return value;
+      }
+
+      async function args(fn, layers, layersFor = () => layers) {
+        if (fn[PARAMS] === null) throw new CodeError('Put curly brackets around the first parameter: async ({ page }) => { ... }', { raw: 'Error: First argument must use the object destructuring pattern' });
+        const out = {};
+        for (const name of fn[PARAMS] ?? []) out[name] = await get(name, layersFor(name));
+        return out;
+      }
+
+      return {
+        call: async ({ fn, layers }) => fn(await args(fn, layers)),
+        close: async () => {
+          for (const end of closing) await end();
+        },
+      };
+    }
 
     const plainError = (err) => (err instanceof CodeError ? err : new CodeError(err?.message ?? String(err), { raw: String(err) }));
     const results = [];
     const finish = (error) => ({ ok: !error && results.length > 0 && results.every((r) => r.ok), error, tests: results, calls });
 
     try {
-      const interpreter = new Interpreter({ modules: { '@playwright/test': { test, expect } } });
+      const interpreter = new Interpreter({ modules: { '@playwright/test': { [KIND]: '@playwright/test', test, expect } } });
       await interpreter.run(parse(code));
       if (!tests.length) throw new CodeError('There is no test in this file yet. Start one with test(\'name\', async ({ page }) => { ... });');
-      for (const { title, fn, group: own } of tests) {
+      const only = tests.some((t) => t.mode === 'only');
+      for (const { title, fn, group: own, layers, mode } of tests) {
+        if (only ? mode !== 'only' : mode === 'skip') continue;
         bug = plant;
-        bank = new Bank();
+        bank = newBank(plant);
+        browserJar = { token: null }; // like Playwright's fresh browser for each test
+        routes = [];
+        watchers = [];
+        routeError = undefined;
         opened = false;
         frame.contentDocument?.body.replaceChildren();
         const chain = [];
         for (let g = own; g; g = g.parent) chain.unshift(g);
         calls.push('test');
         onEvent({ type: 'test', title });
-        const fixtures = { page: makePage() };
+        const fixtures = fixtureSet();
         let error;
-        try {
+        const attempt = async (body) => {
+          try {
+            await body();
+          } catch (err) {
+            error ??= plainError(err);
+          }
+        };
+        await attempt(async () => {
           for (const hook of chain.flatMap((g) => g.before)) {
             calls.push('beforeEach');
-            await hook(fixtures);
+            await fixtures.call(hook);
           }
-          await fn(fixtures);
-          for (const hook of chain.flatMap((g) => g.after)) await hook(fixtures);
-        } catch (err) {
-          error = plainError(err);
-        }
+          await fixtures.call({ fn, layers });
+        });
+        // Clean-up runs even when the test failed, as in Playwright.
+        for (const hook of chain.flatMap((g) => g.after)) await attempt(() => fixtures.call(hook));
+        await attempt(() => fixtures.close());
+        error = routeError ?? error;
         results.push({ title, ok: !error, error });
         onEvent({ type: 'test-end', title, ok: !error, error });
         if (signal?.aborted) break;
@@ -516,6 +773,8 @@
       return finish(plainError(err));
     } finally {
       bug = null;
+      routes = [];
+      watchers = [];
     }
   }
 

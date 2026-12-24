@@ -10,6 +10,8 @@
 })(typeof self !== 'undefined' ? self : this, (acorn) => {
   const MAX_STEPS = 200_000;
   const KIND = Symbol('kind'); // names a Playwright-like object in messages, e.g. "page"
+  const PARAMS = Symbol('params'); // the names a function takes out of its first { } argument, or null
+  const CLASS = Symbol('class'); // marks a class written by the learner
   const BLOCKED = new Set(['constructor', '__proto__', 'prototype']);
 
   class CodeError extends Error {
@@ -56,6 +58,13 @@
       .map((o) => [distance(name.toLowerCase(), o.toLowerCase()), o])
       .sort((x, y) => x[0] - y[0])[0];
     return best && best[0] <= Math.max(2, Math.floor(name.length / 3)) ? ` Did you mean \`${best[1]}\`?` : '';
+  }
+
+  /** Suggests a method of the learner's own class when a name is misspelled. */
+  function methodHint(self, name) {
+    const names = [];
+    for (let p = self; p && typeof p === 'object' && p !== Object.prototype && !Array.isArray(p); p = Object.getPrototypeOf(p)) names.push(...Object.getOwnPropertyNames(p));
+    return name && names.length ? didYouMean(name, names) : '';
   }
 
   const isPromise = (v) => v !== null && typeof v === 'object' && typeof v.then === 'function';
@@ -144,8 +153,10 @@
 
     makeFunction(node, scope) {
       const interp = this;
-      const body = function* (args) {
+      const arrow = node.type === 'ArrowFunctionExpression';
+      const body = function* (args, self) {
         const local = new Scope(scope);
+        if (!arrow) local.declare('this', self, true);
         for (let i = 0; i < node.params.length; i++) {
           const p = node.params[i];
           if (p.type === 'RestElement') yield* interp.bind(p.argument, args.slice(i), local, false);
@@ -156,7 +167,44 @@
         return out?.signal === RETURN ? out.value : undefined;
       };
       if (node.generator) throw new CodeError('Generator functions aren\'t supported on this practice page.', { line: node.loc.start.line });
-      return node.async ? (...args) => interp.driveAsync(body(args)) : (...args) => interp.driveSync(body(args));
+      const fn = node.async
+        ? function (...args) { return interp.driveAsync(body(args, this)); }
+        : function (...args) { return interp.driveSync(body(args, this)); };
+      const first = node.params[0];
+      fn[PARAMS] = !first ? [] : first.type === 'ObjectPattern' ? first.properties.map((p) => p.key?.name) : null;
+      return fn;
+    }
+
+    /** A learner's class. `init` fills in a new object; methods live on `proto`, so `extends` works. */
+    * makeClass(node, scope) {
+      const interp = this;
+      const parent = node.superClass ? yield* this.ev(node.superClass, scope) : null;
+      if (parent && !parent[CLASS]) throw new CodeError('A class here can only extend another class from this file.', { line: node.loc.start.line });
+      const local = new Scope(scope);
+      const cls = { [CLASS]: true, name: node.id?.name ?? 'class', proto: Object.create(parent?.proto ?? Object.prototype) };
+      if (node.id) local.declare(node.id.name, cls, true);
+      if (parent) local.declare('super', parent, true);
+      let ctor = null;
+      const fields = [];
+      for (const m of node.body.body) {
+        if (m.static || m.computed || m.key?.type === 'PrivateIdentifier' || !['MethodDefinition', 'PropertyDefinition'].includes(m.type)) throw this.unsupported(m);
+        if (m.type === 'PropertyDefinition') fields.push(m);
+        else if (m.kind === 'constructor') ctor = this.makeFunction(m.value, local);
+        else if (m.kind === 'method') cls.proto[m.key.name] = this.makeFunction(m.value, local);
+        else Object.defineProperty(cls.proto, m.key.name, { [m.kind]: this.makeFunction(m.value, local), configurable: true });
+      }
+      cls.init = (self, args) => {
+        const setFields = () => {
+          const own = new Scope(local);
+          own.declare('this', self, true);
+          for (const f of fields) self[f.key.name] = f.value ? interp.driveSync(interp.ev(f.value, own)) : undefined;
+        };
+        if (!parent) setFields();
+        if (ctor) ctor.apply(self, args);
+        else if (parent) parent.init(self, args);
+        if (parent) setFields();
+      };
+      return cls;
     }
 
     * bind(pattern, value, scope, constant) {
@@ -253,6 +301,9 @@
           return undefined;
         case 'FunctionDeclaration':
         case 'EmptyStatement':
+          return undefined;
+        case 'ClassDeclaration':
+          scope.declare(node.id.name, yield* this.makeClass(node, scope), true);
           return undefined;
         case 'BlockStatement':
           return yield* this.block(node.body, new Scope(scope));
@@ -367,6 +418,10 @@
           }
           return owner.vars.get(node.name).value;
         }
+        case 'ThisExpression':
+          return scope.find('this')?.vars.get('this').value;
+        case 'ClassExpression':
+          return yield* this.makeClass(node, scope);
         case 'AwaitExpression': {
           const value = yield* this.ev(node.argument, scope);
           try {
@@ -391,6 +446,11 @@
           return yield* this.call(node, scope);
         case 'NewExpression': {
           const Ctor = yield* this.ev(node.callee, scope);
+          if (Ctor?.[CLASS]) {
+            const made = Object.create(Ctor.proto);
+            Ctor.init(made, yield* this.args(node.arguments, scope));
+            return made;
+          }
           if (![Date, RegExp, Error, Map, Set, Array].includes(Ctor)) throw this.unsupported(node);
           return new Ctor(...(yield* this.args(node.arguments, scope)));
         }
@@ -452,14 +512,23 @@
       let fn;
       const at = node.callee.type === 'MemberExpression' ? node.callee.property : node.callee;
       const line = at.loc.start.line;
-      if (node.callee.type === 'MemberExpression') {
+      if (node.callee.type === 'Super') {
+        const parent = scope.find('super').vars.get('super').value;
+        parent.init(scope.find('this').vars.get('this').value, yield* this.args(node.arguments, scope));
+        return undefined;
+      }
+      if (node.callee.type === 'MemberExpression' && node.callee.object.type === 'Super') {
+        self = scope.find('this').vars.get('this').value;
+        fn = scope.find('super').vars.get('super').value.proto[node.callee.property.name];
+      } else if (node.callee.type === 'MemberExpression') {
         self = yield* this.ev(node.callee.object, scope);
         if (node.callee.optional && (self === undefined || self === null)) return undefined;
         const key = node.callee.computed ? yield* this.ev(node.callee.property, scope) : node.callee.property.name;
         fn = this.get(self, key, line);
       } else fn = yield* this.ev(node.callee, scope);
       if (node.optional && (fn === undefined || fn === null)) return undefined;
-      if (typeof fn !== 'function') throw new CodeError(`\`${at.name ?? 'This'}\` isn't something you can call with ( ).`, { line, raw: `TypeError: ${at.name ?? 'value'} is not a function` });
+      if (fn?.[CLASS]) throw new CodeError(`\`${fn.name}\` is a class. Make one with \`new ${fn.name}(...)\`.`, { line, raw: `TypeError: Class constructor ${fn.name} cannot be invoked without 'new'` });
+      if (typeof fn !== 'function') throw new CodeError(`\`${at.name ?? 'This'}\` isn't something you can call with ( ).${methodHint(self, at.name)}`, { line, raw: `TypeError: ${at.name ?? 'value'} is not a function` });
       const args = yield* this.args(node.arguments, scope);
       try {
         return fn.apply(self, args);
@@ -470,5 +539,5 @@
     }
   }
 
-  return { Interpreter, CodeError, KIND, parse, isPromise, missingAwait };
+  return { Interpreter, CodeError, KIND, PARAMS, parse, didYouMean, isPromise, missingAwait };
 });
