@@ -236,6 +236,9 @@ test.describe('@site-scan Bugsight backend', () => {
     test('ui: a floated label with the headline wrapping around it is not "overlapping text"', async () => {
       expect(await uiTitles('overlap-float-label.html', /overlaps/)).toEqual([]);
     });
+    test('ui: a save button on a card that is one big link is not "buttons on top of each other"', async () => {
+      expect(await uiTitles('stacked-card-link.html', /on top of each other/)).toEqual([]);
+    });
     test('ui: a solid banner whose hidden message hangs below it is not "see-through"', async () => {
       expect(await uiTitles('seethrough-stray-text.html', /See-through/)).toEqual([]);
     });
@@ -300,6 +303,11 @@ test.describe('@site-scan Bugsight backend', () => {
         expect(f?.where).toContain('Second');
       } finally { await local.close(); }
     });
+    for (const [name, what] of [['stacked-card-covers', 'a card link that covers its save button'], ['stacked-card-text', "a save button on top of the card's text"]]) {
+      test(`ui: ${what} is still "buttons on top of each other"`, async () => {
+        expect(await uiTitles(`${name}.html`, /on top of each other/)).toHaveLength(1);
+      });
+    }
     test('ui: a label positioned over the headline text is still "overlapping text"', async () => {
       expect(await uiTitles('overlap-label-over-text.html', /overlaps/)).toHaveLength(1);
     });
