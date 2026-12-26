@@ -1,0 +1,12 @@
+{
+  "name": "kevin-tran-qa",
+  "description": "QA tools for Claude Code by Kevin Tran",
+  "owner": { "name": "Kevin Tran" },
+  "plugins": [
+    {
+      "name": "break-it",
+      "source": "./plugins/break-it",
+      "description": "Breaks your app on purpose, one small change at a time, and shows which breaks your tests don't notice."
+    }
+  ]
+}

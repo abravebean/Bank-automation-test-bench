@@ -1,0 +1,9 @@
+{
+  "name": "break-it",
+  "version": "1.0.0",
+  "description": "Breaks your app on purpose, one small change at a time, and shows which breaks your tests don't notice.",
+  "author": { "name": "Kevin Tran", "url": "https://kevinvtran.dev" },
+  "homepage": "https://bank.kevinvtran.dev/showcase/",
+  "repository": "https://github.com/abravebean/Bank-automation-test-bench",
+  "license": "MIT"
+}
