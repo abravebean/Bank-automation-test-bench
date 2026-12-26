@@ -140,6 +140,9 @@ test.describe('Ledger integrity', { tag: '@R21' }, () => {
     const bank = new Bank();
     const customers = Array.from({ length: 5 }, () => customerWith(bank, 200_000, 200_000));
     const before = bank.totalHoldingsCents();
+    // A known total first: comparing only before with after also passes when both are missing (break-it found this).
+    const opening = [...bank.accounts.values()].reduce((sum, a) => sum + a.balanceCents, 0);
+    expect(before).toBe(opening);
     let ok = 0;
     for (let i = 0; i < 500; i++) {
       const { customer, checking, savings } = customers[Math.floor(rand() * customers.length)]!;

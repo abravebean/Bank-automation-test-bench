@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Break it: do your tests really work? · Bugsight</title>
+  <meta name="description" content="A free Claude Code skill that breaks your app on purpose, one small change at a time, to see if your tests notice." />
+  <meta name="theme-color" content="#0a0e1a" />
+  <link rel="stylesheet" href="home.css?v=2026-12-17" />
+  <style>
+    .code{background:#0d1324;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0;font:14px/1.7 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    .code del{color:var(--red);text-decoration:none}.code ins{color:var(--green);text-decoration:none}
+    .three{grid-template-columns:repeat(3,1fr)}
+    .how h2{font-size:18px;letter-spacing:0;margin:12px 0 4px}
+    @media (max-width:760px){.three{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#install">Skip to install</a>
+  <header class="top">
+    <a class="brand" href="/showcase/"><img class="logo" src="favicon.svg" width="26" height="26" alt=""> Bugsight</a>
+    <nav aria-label="Main">
+      <a href="./">Scan a site</a>
+      <a href="learn.html">Learn Playwright</a>
+      <a href="about.html">How it works</a>
+      <a href="https://github.com/abravebean/Bank-automation-test-bench/tree/main/plugins/break-it">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="sec">
+      <h1>Do your tests <span class="cyan">really work?</span></h1>
+      <p class="sec-lede">A test that passes might not be checking anything. Break it is a free Claude Code skill that breaks your app on purpose, one small change at a time, and sees if your tests notice.</p>
+      <ol class="how three">
+        <li><h2>Break one thing</h2><p>It changes one small piece of your app, like turning “at most” into “less than”.</p></li>
+        <li><h2>Run your tests</h2><p>If a test fails, the break was caught. If they all pass, a bug like that could ship.</p></li>
+        <li><h2>Close the gap</h2><p>It puts your code back, writes the missing test, and proves the new test catches the break.</p></li>
+      </ol>
+    </section>
+
+    <section class="sec" aria-labelledby="found">
+      <h2 id="found">What it found here</h2>
+      <p class="sec-lede">The practice bank has a test that 500 random transfers never create or destroy money. Break it removed the bank's total, and the test still passed: it compared “nothing” before with “nothing” after.</p>
+      <div class="code"><span>  const before = bank.totalHoldingsCents();</span>
+<ins>+ expect(before).toBe(opening);</ins></div>
+      <p class="sec-lede">Comparing it with a known total closed the gap. In all, it tried 25 breaks on the bank's rules and 25 on the job search in <a href="https://applypilot.kevinvtran.dev">ApplyPilot</a>. It found one real gap in each. The other misses were harmless or caught by other tests.</p>
+    </section>
+
+    <section class="sec" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install it</h2>
+      <p class="sec-lede">Type these two lines in Claude Code:</p>
+      <div class="code">/plugin marketplace add abravebean/Bank-automation-test-bench
+/plugin install break-it@kevin-tran-qa</div>
+      <p class="sec-lede">Then ask: “Use break-it to check whether my tests really work.” It works on JavaScript and TypeScript projects that use Playwright, Vitest, Jest or another test tool.</p>
+    </section>
+  </main>
+
+  <footer class="foot">Free and open source. <a href="https://github.com/abravebean/Bank-automation-test-bench/tree/main/plugins/break-it">Code on GitHub</a></footer>
+</body>
+</html>
