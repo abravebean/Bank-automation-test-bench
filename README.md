@@ -15,6 +15,8 @@
 
 A QA automation portfolio project: **Ledgerline**, a fictional demo bank with accounts and transfers, tested at every layer (UI, API, database, security, accessibility, performance), with audit-ready compliance evidence generated on every commit.
 
+**Who did what:** AI wrote the code and the tests. Kevin Tran picked the 20 bugs to plant, tested the bank by hand, ran the tests and looked into failures.
+
 **[▶ Try to break Ledgerline](https://abravebean.github.io/Bank-automation-test-bench/)**: the live site, rebuilt by CI on every push to `main`. Attack the bank in your browser (overdrafts, IDOR, double-clicks, a 20-request race, password guessing) and see the test that blocks each one, then explore every requirement and its latest results. The playground runs Ledgerline's real rules engine, bundled for the browser, and the page has its own Playwright tests (`playwright/site/`).
 
 ![A 30-second walkthrough: the Test Bench dashboard runs a transfer test live and saves the result, then the Ledgerline bank signs in, rejects a transfer for insufficient funds, completes a valid transfer with a receipt and shows the transaction history, then the compliance report traces 28 requirements to tests with one gap flagged.](docs/demo.gif)
@@ -31,7 +33,7 @@ A QA automation portfolio project: **Ledgerline**, a fictional demo bank with ac
 | **Test types** | UI end-to-end, BDD (Gherkin), REST API contracts, business rules (boundary values, equivalence partitions), SQL data integrity, ledger reconciliation, security (IDOR, lockout, injection, session cookies), race conditions, accessibility (WCAG 2.1 AA), performance (p95), infrastructure |
 | **Traceability** | 45 requirements, each mapped to a control (OWASP Top 10, WCAG, CWE) and linked to the tests that prove it |
 | **CI/CD** | GitHub Actions, 6 jobs on every push: tests, Docker build, infrastructure checks, merged compliance report, publish to Pages. A [`Jenkinsfile`](Jenkinsfile) runs the same pipeline on Jenkins. A separate Bug Hunt workflow scores the scripted agents on every PR |
-| **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs, Claude agents scored on recall, precision and cost, with a dashboard tab |
+| **AI benchmark** | [Ledgerline Bug Hunt](#ledgerline-bug-hunt-ai-agent-benchmark): 20 seeded bugs picked by Kevin, agents scored on recall, precision and cost, with a dashboard tab. Only scripted agents have run so far, no Claude model yet |
 | **Stack** | TypeScript, JavaScript, Playwright, Selenium, Postman/Newman, Apache JMeter, PostgreSQL, Docker, AWS CDK |
 | **Java companion suite** | [ledgerline-api-tests](https://github.com/abravebean/ledgerline-api-tests): 153 test runs (API, BDD scenarios and unit tests) for Ledgerline in Java 17 with REST Assured, JUnit 5, Cucumber and Maven, run in CI against a fresh Ledgerline server |
 
@@ -146,15 +148,15 @@ Most checks sit at the bottom, where they are fast and point straight at the cau
 
 ```
                  ┌───────────────────────────┐
-                 │   UI / end-to-end  (49)   │  bank UI, dashboard, a11y, login specs, 23 BDD scenarios
+                 │      UI / end-to-end      │  bank UI, dashboard, a11y, login specs, BDD scenarios
              ┌───┴───────────────────────────┴───┐
-             │     Service / API  (68 + Postman)  │  dashboard API 41, bank API 27, 60 Postman assertions
+             │      Service / API + Postman       │  dashboard API, bank API, Postman assertions
          ┌───┴───────────────────────────────────┴───┐
-         │              Unit  (119)                   │  rules, ledger, reporters, clean-up, contracts
+         │                   Unit                     │  rules, ledger, reporters, clean-up, contracts
          └────────────────────────────────────────────┘
 ```
 
-Counts are Playwright tests per layer from `npx playwright test --list` when this section was written (236 in total; the login specs run once per browser). The totals in [At a glance](#at-a-glance) are kept true by a unit test; these per-layer numbers are not, so treat them as the shape of the pyramid.
+The total is in [At a glance](#at-a-glance), and a unit test keeps it true.
 
 ### Test strategy
 
@@ -1132,4 +1134,4 @@ In Docker, the image leaves `bugs/` out on purpose, so the answer key never ship
 
 ---
 
-Built by [Kevin Tran](https://github.com/abravebean) · [LinkedIn](https://linkedin.com/in/kevi-tran)
+A project by [Kevin Tran](https://github.com/abravebean). AI wrote the code and tests · [LinkedIn](https://linkedin.com/in/kevi-tran)

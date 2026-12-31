@@ -232,7 +232,7 @@
         <li><b>Run it.</b> Copy the code into <code>tests/negative.spec.ts</code> and run:<pre class="cmd">npx playwright test</pre>It passes on the normal bank. Switch bug F06 on and the same test fails: <i>Expected: visible, Received: hidden</i>.</li>
       </ol>
       <details class="tell">
-        <summary>Tell me more: how I clean up recorded code</summary>
+        <summary>Tell me more: how recorded code is cleaned up</summary>
         <p>Raw recordings have your password in them and some wasted steps. A small clean-up script (<a href="https://github.com/abravebean/Bank-automation-test-bench/blob/main/lib/recording.js">lib/recording.js</a>) fixes that before the test is saved. This is its real output for the recording above:</p>
         <ul class="rep" id="rec-report"></ul>
         <pre class="code-clean" id="rec-clean"></pre>

@@ -16,10 +16,19 @@ function readmeCount(label: string): number {
   return Number(match[1]);
 }
 
+/** Every count of `what` the showcase pages state: "694 Playwright tests" or a KPI tile. */
+function pageCounts(what: string): number[] {
+  return ['case-study.html', 'observatory.html'].flatMap((file) => {
+    const text = readFileSync(path.join(root, 'public', 'showcase', file), 'utf8').replace(/<[^>]+>/g, ' ');
+    return [...text.matchAll(new RegExp(`(\\d+)\\s+(?:${what})`, 'g'))].map((m) => Number(m[1]));
+  });
+}
+
 test.describe('README numbers', () => {
   test('the requirement count matches compliance/requirements.json', () => {
     const catalog = JSON.parse(readFileSync(path.join(root, 'compliance', 'requirements.json'), 'utf8'));
     expect(readmeCount('requirements')).toBe(catalog.requirements.length);
+    expect(pageCounts('(?:traced )?requirements')).toEqual(Array(3).fill(catalog.requirements.length));
   });
 
   test('the Playwright test and run counts match playwright test --list', () => {
@@ -45,5 +54,6 @@ test.describe('README numbers', () => {
     };
     (JSON.parse(out.slice(out.indexOf('{'))).suites as Suite[]).forEach(walk);
     expect({ tests: readmeCount('Playwright tests'), runs: readmeCount('runs across') }).toEqual({ tests: unique.size, runs });
+    expect(pageCounts('Playwright (?:\\+ TypeScript )?tests')).toEqual(Array(3).fill(unique.size));
   });
 });
